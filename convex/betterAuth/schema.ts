@@ -126,6 +126,23 @@ export const tables = {
 		count: v.number(),
 		lastRequest: v.number(),
 	}).index('key', ['key']),
+	// Device sign-in for the desktop app (deviceAuthorization plugin). The
+	// generator adds no indexes for it; these cover every lookup the plugin
+	// makes (by device code, by device code and status, by user code).
+	deviceCode: defineTable({
+		deviceCode: v.string(),
+		userCode: v.string(),
+		userId: v.optional(v.union(v.null(), v.string())),
+		expiresAt: v.number(),
+		status: v.string(),
+		lastPolledAt: v.optional(v.union(v.null(), v.number())),
+		pollingInterval: v.optional(v.union(v.null(), v.number())),
+		clientId: v.optional(v.union(v.null(), v.string())),
+		scope: v.optional(v.union(v.null(), v.string())),
+	})
+		.index('deviceCode_status', ['deviceCode', 'status'])
+		.index('userCode', ['userCode'])
+		.index('expiresAt', ['expiresAt']),
 }
 
 const schema = defineSchema(tables)

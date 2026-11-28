@@ -108,6 +108,7 @@ mutation functions/site/users:generateAvatarUploadUrl
 mutation functions/site/users:generateProfileBannerUploadUrl
 mutation functions/site/users:updateAdminUser
 mutation functions/site/users:updateProfile
+mutation functions/social/appLibrary:setSaved
 mutation functions/social/collections:addItem
 mutation functions/social/collections:create
 mutation functions/social/collections:remove
@@ -247,6 +248,9 @@ query    functions/site/users:getMyMinecraftVersion
 query    functions/site/users:getMyProfile
 query    functions/site/users:getPublicProfileByUsername
 query    functions/site/users:listAdmin
+query    functions/social/appLibrary:getSaved
+query    functions/social/appLibrary:list
+query    functions/social/appLibrary:viewer
 query    functions/social/collections:getByRef
 query    functions/social/collections:listByUsername
 query    functions/social/collections:listItems

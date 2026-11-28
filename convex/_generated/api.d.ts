@@ -67,6 +67,7 @@ import type * as functions_site_analytics from "../functions/site/analytics.js";
 import type * as functions_site_audit from "../functions/site/audit.js";
 import type * as functions_site_creatorAnalytics from "../functions/site/creatorAnalytics.js";
 import type * as functions_site_creators from "../functions/site/creators.js";
+import type * as functions_site_deviceCodes from "../functions/site/deviceCodes.js";
 import type * as functions_site_discordAnnouncementDelivery from "../functions/site/discordAnnouncementDelivery.js";
 import type * as functions_site_discordAnnouncements from "../functions/site/discordAnnouncements.js";
 import type * as functions_site_downloadLog from "../functions/site/downloadLog.js";
@@ -82,6 +83,7 @@ import type * as functions_site_siteAnalytics from "../functions/site/siteAnalyt
 import type * as functions_site_trending from "../functions/site/trending.js";
 import type * as functions_site_users from "../functions/site/users.js";
 import type * as functions_social_alerts from "../functions/social/alerts.js";
+import type * as functions_social_appLibrary from "../functions/social/appLibrary.js";
 import type * as functions_social_cleanup from "../functions/social/cleanup.js";
 import type * as functions_social_collections from "../functions/social/collections.js";
 import type * as functions_social_digest from "../functions/social/digest.js";
@@ -225,6 +227,7 @@ declare const fullApi: ApiFromModules<{
   "functions/site/audit": typeof functions_site_audit;
   "functions/site/creatorAnalytics": typeof functions_site_creatorAnalytics;
   "functions/site/creators": typeof functions_site_creators;
+  "functions/site/deviceCodes": typeof functions_site_deviceCodes;
   "functions/site/discordAnnouncementDelivery": typeof functions_site_discordAnnouncementDelivery;
   "functions/site/discordAnnouncements": typeof functions_site_discordAnnouncements;
   "functions/site/downloadLog": typeof functions_site_downloadLog;
@@ -240,6 +243,7 @@ declare const fullApi: ApiFromModules<{
   "functions/site/trending": typeof functions_site_trending;
   "functions/site/users": typeof functions_site_users;
   "functions/social/alerts": typeof functions_social_alerts;
+  "functions/social/appLibrary": typeof functions_social_appLibrary;
   "functions/social/cleanup": typeof functions_social_cleanup;
   "functions/social/collections": typeof functions_social_collections;
   "functions/social/digest": typeof functions_social_digest;

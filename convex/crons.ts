@@ -32,6 +32,13 @@ crons.daily(
 	{},
 )
 
+crons.daily(
+	'cleanup-expired-device-codes',
+	{ hourUTC: 3, minuteUTC: 45 },
+	internal.functions.site.deviceCodes.cleanupExpired,
+	{},
+)
+
 // Homepage counters. They read every published server and online status,
 // so they refresh every 15 minutes rather than after every round of checks.
 crons.interval(

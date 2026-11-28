@@ -8,7 +8,9 @@ import { type BetterAuthOptions, betterAuth } from 'better-auth'
 import { APIError, createAuthMiddleware } from 'better-auth/api'
 import {
 	admin,
+	bearer,
 	captcha,
+	deviceAuthorization,
 	organization,
 	twoFactor,
 	username,
@@ -30,6 +32,9 @@ import { recordOrgEvent } from './lib/orgAudit'
 import { afterOwnerPictureWrite } from './lib/ownerPictures'
 
 const siteUrl = process.env.SITE_URL || 'http://localhost:3000'
+
+/** The OAuth client ID the desktop app (BedrockNexus/app) signs in with. */
+export const DESKTOP_APP_CLIENT_ID = 'bedrocknexus-app'
 
 // Lets Runqora (runqora.dev) list and manage users, sessions and
 // organizations through signed requests to /api/auth/runqora. Off until the
@@ -344,6 +349,13 @@ export const createAuthOptions = (ctx: GenericCtx<DataModel>) => {
 				'/reset-password/*': { window: 60, max: 10 },
 				'/verify-email': { window: 60, max: 10 },
 				'/is-username-available': { window: 60, max: 30 },
+				// Desktop app sign-in. The app polls /device/token every 5s;
+				// user codes are short, so checking them is limited.
+				'/device/code': { window: 60, max: 10 },
+				'/device/token': { window: 60, max: 30 },
+				'/device': { window: 60, max: 20 },
+				'/device/approve': { window: 60, max: 10 },
+				'/device/deny': { window: 60, max: 10 },
 				// Session reads happen on every server render and are only
 				// useful with a valid session cookie.
 				'/get-session': false,
@@ -369,6 +381,20 @@ export const createAuthOptions = (ctx: GenericCtx<DataModel>) => {
 			// Codes from an authenticator app, plus one-time backup codes.
 			// The issuer is the name shown in the authenticator app.
 			twoFactor({ issuer: 'BedrockNexus' }),
+			// The desktop app signs in with a code the user approves on
+			// /device (app/(public)/device). Only the app's client ID is
+			// accepted, and codes expire after 15 minutes.
+			deviceAuthorization({
+				expiresIn: '15m',
+				interval: '5s',
+				verificationUri: `${siteUrl}/device`,
+				validateClient: (clientId) => clientId === DESKTOP_APP_CLIENT_ID,
+			}),
+			// The app sends its session token as a bearer token (to
+			// /convex/token and /sign-out) because it has no cookie jar.
+			// Browsers never attach this header on their own, so it adds no
+			// cross-site risk to cookie sessions.
+			bearer(),
 			...(runqoraSecret ? [runqora({ secret: runqoraSecret })] : []),
 			...(turnstileSecret
 				? [
