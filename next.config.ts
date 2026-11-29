@@ -49,7 +49,7 @@ const nextConfig: NextConfig = {
 			{ source: '/dashboard/settings', destination: '/account/settings' },
 			{
 				source: '/dashboard/settings/providers',
-				destination: '/account/settings/sign-in-methods',
+				destination: '/account/settings/account',
 			},
 			{
 				source: '/dashboard/settings/sessions',

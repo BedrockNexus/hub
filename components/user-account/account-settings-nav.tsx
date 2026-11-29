@@ -1,5 +1,4 @@
 import {
-	LockKeyIcon,
 	Notification03Icon,
 	SecurityCheckIcon,
 	SmartPhone01Icon,
@@ -33,13 +32,8 @@ export const ACCOUNT_SETTINGS: {
 		description:
 			'Email, password, two-step login, and deleting your account.',
 	},
-	{
-		title: 'Sign-in methods',
-		url: '/account/settings/sign-in-methods',
-		icon: LockKeyIcon,
-		description:
-			'Other accounts linked to this one that you can log in with.',
-	},
+	// Sign-in methods (/account/settings/sign-in-methods, linked accounts) is
+	// hidden for now; its page redirects to Account & security.
 	{
 		title: 'Devices',
 		url: '/account/settings/devices',

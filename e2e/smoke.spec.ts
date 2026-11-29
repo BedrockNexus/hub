@@ -112,7 +112,6 @@ test.describe('authenticated smoke', () => {
 			'/account/friends',
 			'/account/settings/account',
 			'/account/settings/profile',
-			'/account/settings/sign-in-methods',
 			'/account/settings/devices',
 			'/account/settings/privacy',
 		]) {
