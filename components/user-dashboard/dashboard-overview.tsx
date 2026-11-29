@@ -132,7 +132,7 @@ const QUICK_ACTIONS = [
 	{
 		label: 'Settings',
 		description: 'Manage your profile',
-		href: '/dashboard/settings/profile',
+		href: '/account/settings/profile',
 		icon: Settings01Icon,
 	},
 ]

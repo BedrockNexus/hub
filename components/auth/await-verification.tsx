@@ -25,7 +25,7 @@ export function AwaitVerification() {
 				const { data: session } = await authClient.getSession()
 				if (session && !done) {
 					done = true
-					window.location.replace('/dashboard')
+					window.location.replace('/account')
 				}
 			} catch {
 				// Offline or the request failed: the next check tries again.

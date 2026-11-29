@@ -138,13 +138,13 @@ export default function PrivacyPage() {
 			<h2>Analytics and counts</h2>
 			<p>
 				On public pages (the home page, add-ons, resource packs,
-				plugins, servers, creators, organizations, networks, server
-				software, trending, picks, tools and the collections directory)
-				we send usage events to our own analytics service, OpenPanel,
-				which we host ourselves. An event holds the page address without
-				its query string, the referring site&apos;s domain only, the
-				length of a catalog search but not its words, and download
-				button clicks. It sets no cookies. Account, sign-in, dashboard,
+				plugins, servers, creators, organizations, server software,
+				trending, picks, tools and the collections directory) we send
+				usage events to our own analytics service, OpenPanel, which we
+				host ourselves. An event holds the page address without its
+				query string, the referring site&apos;s domain only, the length
+				of a catalog search but not its words, and download button
+				clicks. It sets no cookies. Account, sign-in, dashboard,
 				moderation and admin pages, user profiles and individual
 				collections are not tracked, and session recording is off.
 			</p>

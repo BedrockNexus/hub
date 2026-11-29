@@ -143,4 +143,51 @@ export const tables = {
 		.index('by_userId', ['userId'])
 		.index('by_digest', ['digest'])
 		.index('by_unsubscribeToken', ['unsubscribeToken']),
+
+	// ---------------------------------------------------------------------------
+	// FRIENDS (social/friends.ts). Private between the two people; never shown
+	// on profiles or counted anywhere public.
+	// ---------------------------------------------------------------------------
+
+	// A pending request. Accepting or declining deletes it.
+	friendRequests: defineTable({
+		fromUserId: v.string(),
+		toUserId: v.string(),
+		createdAt: v.number(),
+	})
+		.index('by_fromUserId_and_toUserId', ['fromUserId', 'toUserId'])
+		.index('by_fromUserId_and_createdAt', ['fromUserId', 'createdAt'])
+		.index('by_toUserId_and_createdAt', ['toUserId', 'createdAt']),
+
+	// Two rows per friendship, one from each side, so either can list theirs.
+	friendships: defineTable({
+		userId: v.string(),
+		friendId: v.string(),
+		createdAt: v.number(),
+	})
+		.index('by_userId_and_friendId', ['userId', 'friendId'])
+		.index('by_userId_and_createdAt', ['userId', 'createdAt']),
+
+	// The blocked person can't send requests; neither side sees the other's
+	// status. Only the blocker can see or lift a block.
+	friendBlocks: defineTable({
+		userId: v.string(),
+		blockedId: v.string(),
+		createdAt: v.number(),
+	})
+		.index('by_userId_and_blockedId', ['userId', 'blockedId'])
+		.index('by_userId_and_createdAt', ['userId', 'createdAt'])
+		.index('by_blockedId', ['blockedId']),
+
+	// What the desktop app reports, and the person's sharing choices. Online
+	// or not comes from the presence component; this only changes when the
+	// game starts or stops or the person joins another server.
+	friendStatus: defineTable({
+		userId: v.string(),
+		playing: v.boolean(),
+		serverId: v.optional(v.id('servers')),
+		appearOffline: v.boolean(),
+		shareServer: v.boolean(),
+		updatedAt: v.number(),
+	}).index('by_userId', ['userId']),
 }

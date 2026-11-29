@@ -85,33 +85,6 @@ type PublicRelease = FunctionReturnType<
 	typeof api.functions.projects.versions.listPublic
 >[number]
 
-/** Whether the latest release declares the version the visitor plays. */
-function VersionMatch({
-	declared,
-	mine,
-}: {
-	declared: string[]
-	mine: string | null | undefined
-}) {
-	if (!mine || declared.length === 0) {
-		return null
-	}
-	const matches = declared.includes(mine)
-	return (
-		<p
-			className={
-				matches
-					? 'text-center font-medium text-online text-sm'
-					: 'text-center text-muted-foreground text-sm'
-			}
-		>
-			{matches
-				? `Made for your version (${mine})`
-				: `Not marked for your version (${mine})`}
-		</p>
-	)
-}
-
 function ProjectHero({
 	content,
 	latestRelease,
@@ -122,11 +95,6 @@ function ProjectHero({
 	const typeKey = normalizeProjectType(content.type)
 	const typeLabel = PROJECT_TYPE_LABELS[typeKey]
 	const latest = content.latestVersion
-	const myVersion = useQuery(
-		api.functions.site.users.getMyMinecraftVersion,
-		{},
-	)
-	const declared = latest?.gameVersions ?? []
 	const extension = latest?.fileName?.split('.').pop()
 	const releaseFacts = [
 		latest ? `v${latest.version}` : null,
@@ -253,7 +221,6 @@ function ProjectHero({
 								))}
 							</p>
 						) : null}
-						<VersionMatch declared={declared} mine={myVersion} />
 					</div>
 				</div>
 			</div>

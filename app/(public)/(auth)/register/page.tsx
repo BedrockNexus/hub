@@ -12,7 +12,7 @@ export default async function Register() {
 	])
 
 	if (authenticated) {
-		redirect('/dashboard')
+		redirect('/account')
 	}
 
 	if (!features.registrationEnabled) {

@@ -98,7 +98,7 @@ export const sendServerAlert = internalAction({
 				? `Your server has not answered BedrockNexus status checks since ${when}. Players see it as offline until it answers again.`
 				: `Your server answered again at ${when}${args.durationMs ? ` after about ${formatDuration(args.durationMs)} offline` : ''}.`,
 			ctaLabel: 'Open the server page',
-			note: `You get this because you manage this server. Turn off instant alert emails in notification settings (${base}/dashboard/settings/notifications) or stop them here: ${base}/notifications/unsubscribe?token=${details.unsubscribeToken}`,
+			note: `You get this because you manage this server. Turn off instant alert emails in notification settings (${base}/account/settings/notifications) or stop them here: ${base}/notifications/unsubscribe?token=${details.unsubscribeToken}`,
 		})
 		const [html, text] = await Promise.all([
 			render(template),

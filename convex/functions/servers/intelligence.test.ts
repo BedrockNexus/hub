@@ -158,33 +158,3 @@ describe('history and health', () => {
 		])
 	})
 })
-
-describe('networks', () => {
-	it('groups servers with the same owner on one page', async () => {
-		const t = createTest()
-		const { owner, serverId } = await owned(t, 'hub-one')
-		const second = await insertServer(t, { slug: 'hub-two', ownerId: owner.userId })
-		const foreign = await insertServer(t, { slug: 'not-mine' })
-		const { _id, publicId } = await owner.mutation(api.functions.servers.networks.create, {
-			name: 'Nexus Network',
-			website: 'https://example.com',
-		})
-		await owner.mutation(api.functions.servers.networks.setServerNetwork, { serverId, networkId: _id })
-		await owner.mutation(api.functions.servers.networks.setServerNetwork, { serverId: second, networkId: _id })
-		await expect(
-			owner.mutation(api.functions.servers.networks.setServerNetwork, { serverId: foreign, networkId: _id }),
-		).rejects.toThrow()
-
-		const page = await t.query(api.functions.servers.networks.getByRef, { ref: publicId })
-		expect(page?.servers.map((server) => server.slug).sort()).toEqual(['hub-one', 'hub-two'])
-		const overview = await t.query(api.functions.servers.intelligence.getOverview, { serverId })
-		expect(overview?.network).toEqual({ publicId, name: 'Nexus Network' })
-
-		const stranger = await signIn(t, 'stranger')
-		await expect(
-			stranger.mutation(api.functions.servers.networks.remove, { networkId: _id }),
-		).rejects.toThrow('Network not found')
-		await owner.mutation(api.functions.servers.networks.remove, { networkId: _id })
-		expect(await t.query(api.functions.servers.networks.getByRef, { ref: publicId })).toBeNull()
-	})
-})

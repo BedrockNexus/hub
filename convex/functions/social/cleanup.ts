@@ -2,11 +2,12 @@ import { v } from 'convex/values'
 import { internal } from '../../_generated/api'
 import { internalMutation, type MutationCtx } from '../../_generated/server'
 import { adjustFollowerCount, removeFollowsOf } from '../../lib/follows'
+import { removeFriendDataOf } from '../../lib/friends'
 import { followTargetType } from '../../schemas/social'
 
 /**
- * Removes a deleted account's follows, library, collections, notifications
- * and preferences, and everyone's follows of the account. Scheduled from the
+ * Removes a deleted account's follows, library, collections, notifications,
+ * preferences and friends data, and everyone's follows of the account. Scheduled from the
  * Better Auth user delete trigger (auth.ts). Runs in bounded batches and
  * reschedules itself until nothing is left.
  */
@@ -68,6 +69,9 @@ export const removeUserData = internalMutation({
 			.withIndex('by_userId', (q) => q.eq('userId', userId))
 			.unique()
 		if (preferences) await ctx.db.delete(preferences._id)
+
+		if (await removeFriendDataOf(ctx, userId, BATCH))
+			return reschedule(ctx, userId)
 
 		if (await removeFollowsOf(ctx, { targetType: 'user', targetId: userId }))
 			return reschedule(ctx, userId)

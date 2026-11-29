@@ -1,8 +1,3 @@
-import {
-	customCtx,
-	customMutation,
-	customQuery,
-} from 'convex-helpers/server/customFunctions'
 import { paginationOptsValidator } from 'convex/server'
 import { ConvexError, v } from 'convex/values'
 import {
@@ -12,13 +7,12 @@ import {
 import { normalizeProjectType } from '../../../lib/project-artifacts'
 import type { Doc } from '../../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../../_generated/server'
-import { mutation, query } from '../../_generated/server'
 import {
 	isPublicPlugin,
 	isPublicProject,
 	isPublicServer,
 } from '../../lib/contentVisibility'
-import { requireUser } from '../../lib/functions'
+import { appMutation, appQuery } from '../../lib/functions'
 import { ownerDisplayName } from '../../lib/ownerName'
 import { resolveCdnObjectUrl } from '../../lib/r2'
 import { enforceRateLimit } from '../../lib/rateLimits'
@@ -32,29 +26,6 @@ import { enforceRateLimit } from '../../lib/rateLimits'
  *
  * The same `favourites` rows as the website's library (social/library.ts).
  */
-
-/**
- * Like authedQuery and authedMutation, but a missing or unverified session
- * is a structured error the API turns into a 401, so the app signs out.
- */
-async function appUser(ctx: QueryCtx | MutationCtx) {
-	try {
-		return await requireUser(ctx)
-	} catch {
-		throw new ConvexError({
-			code: 'UNAUTHENTICATED',
-			message: 'Sign in to BedrockNexus.',
-		})
-	}
-}
-const appQuery = customQuery(
-	query,
-	customCtx(async (ctx) => ({ user: await appUser(ctx) })),
-)
-const appMutation = customMutation(
-	mutation,
-	customCtx(async (ctx) => ({ user: await appUser(ctx) })),
-)
 
 const MAX_PAGE_SIZE = 50
 const MAX_ID_LENGTH = 64

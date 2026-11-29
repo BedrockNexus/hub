@@ -48,7 +48,7 @@ export type ListingTargetType = 'project' | 'server' | 'plugin'
 type ActionSize = 'sm' | 'default' | 'lg'
 
 /** Sends signed-out visitors to sign in and back. Returns false when it did. */
-function useRequireSession() {
+export function useRequireSession() {
 	const { data: session } = authClient.useSession()
 	const router = useRouter()
 	return (message: string) => {

@@ -4,18 +4,16 @@ import {
 	Bookmark02Icon,
 	CheckmarkCircle01Icon,
 	DashboardBrowsingIcon,
-	OfficeIcon,
-	Package01Icon,
-	PaintBrush01Icon,
-	PlugSocketIcon,
-	ServerStack01Icon,
+	Notification01Icon,
+	Settings01Icon,
 	Shield01Icon,
 	UserIcon,
+	UserMultiple02Icon,
 } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { useQuery } from 'convex/react'
+import type { ReactElement } from 'react'
 import type { UserButtonLink } from '@/components/ba-ui/user/user-button'
-import { api } from '@/convex/_generated/api'
+import { DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import { canModerate, isAdminRole } from '@/convex/lib/roles'
 import { authClient } from '@/lib/auth-client'
 
@@ -23,57 +21,42 @@ function linkIcon(icon: typeof UserIcon) {
 	return <HugeiconsIcon className="text-muted-foreground" icon={icon} />
 }
 
-const ACCOUNT_LINKS: (UserButtonLink & { pluginsOnly?: boolean })[] = [
-	{
-		label: 'Profile',
-		href: '/dashboard/settings/profile',
-		icon: linkIcon(UserIcon),
-		visibility: 'authenticated',
-	},
-	{
-		label: 'Dashboard',
-		href: '/dashboard',
-		icon: linkIcon(DashboardBrowsingIcon),
-		visibility: 'authenticated',
-	},
+export type AccountMenuEntry = UserButtonLink | ReactElement
+
+/** Your own things, all under /account. */
+const PERSONAL_LINKS: UserButtonLink[] = [
 	{
 		label: 'Library',
-		href: '/dashboard/library',
+		href: '/account/library',
 		icon: linkIcon(Bookmark02Icon),
 		visibility: 'authenticated',
 	},
 	{
-		label: 'Servers',
-		href: '/dashboard/servers',
-		icon: linkIcon(ServerStack01Icon),
+		label: 'Friends',
+		href: '/account/friends',
+		icon: linkIcon(UserMultiple02Icon),
 		visibility: 'authenticated',
 	},
 	{
-		label: 'Addons',
-		href: '/dashboard/addons',
-		icon: linkIcon(Package01Icon),
+		label: 'Notifications',
+		href: '/account/notifications',
+		icon: linkIcon(Notification01Icon),
 		visibility: 'authenticated',
 	},
 	{
-		label: 'Resource Packs',
-		href: '/dashboard/resource-packs',
-		icon: linkIcon(PaintBrush01Icon),
-		visibility: 'authenticated',
-	},
-	{
-		label: 'Plugins',
-		href: '/dashboard/plugins',
-		icon: linkIcon(PlugSocketIcon),
-		visibility: 'authenticated',
-		pluginsOnly: true,
-	},
-	{
-		label: 'Organization',
-		href: '/dashboard/organizations',
-		icon: linkIcon(OfficeIcon),
+		label: 'Settings',
+		href: '/account/settings/profile',
+		icon: linkIcon(Settings01Icon),
 		visibility: 'authenticated',
 	},
 ]
+
+const CREATOR_LINK: UserButtonLink = {
+	label: 'Creator dashboard',
+	href: '/dashboard',
+	icon: linkIcon(DashboardBrowsingIcon),
+	visibility: 'authenticated',
+}
 
 const MODERATION_LINK: UserButtonLink = {
 	label: 'Moderation',
@@ -90,24 +73,35 @@ const ADMIN_LINK: UserButtonLink = {
 }
 
 /**
- * The account menu's links, the same in the site navbar and every dashboard
- * header. Plugins shows while the Plugins feature is on; Moderation and Admin
- * show for the roles that can open them (the pages check the role again).
+ * The account menu, the same in the site navbar and every workspace header:
+ * your public profile and your own things (/account), then the places you
+ * work in: the creator dashboard, and Moderation and Admin for the roles that
+ * can open them (the pages check the role again). Pass `hideSettings` to the
+ * UserButton, since this list has its own Settings entry.
  */
-export function useAccountLinks(initialPluginsEnabled = false) {
-	const features = useQuery(api.functions.site.settings.getFeatures, {})
+export function useAccountLinks(): AccountMenuEntry[] {
 	const { data: session } = authClient.useSession()
-	const role = session?.user.role
-	const pluginsEnabled = features
-		? features.pluginsEnabled === true
-		: initialPluginsEnabled
-	const links = ACCOUNT_LINKS.filter(
-		(link) => pluginsEnabled || !link.pluginsOnly,
-	).map(({ pluginsOnly: _pluginsOnly, ...link }) => link)
-	if (canModerate(role)) {
+	if (!session) {
+		return []
+	}
+	const username = (session.user as { username?: string | null }).username
+	const links: AccountMenuEntry[] = [
+		{
+			label: 'Your profile',
+			href: username
+				? `/user/${encodeURIComponent(username)}`
+				: '/account/settings/profile',
+			icon: linkIcon(UserIcon),
+			visibility: 'authenticated',
+		},
+		...PERSONAL_LINKS,
+		<DropdownMenuSeparator key="workspaces" />,
+		CREATOR_LINK,
+	]
+	if (canModerate(session.user.role)) {
 		links.push(MODERATION_LINK)
 	}
-	if (isAdminRole(role)) {
+	if (isAdminRole(session.user.role)) {
 		links.push(ADMIN_LINK)
 	}
 	return links

@@ -6,7 +6,7 @@ export default async function ForgotPassword() {
 	const authenticated = await isAuthenticated()
 
 	if (authenticated) {
-		redirect('/dashboard')
+		redirect('/account')
 	}
 
 	return (

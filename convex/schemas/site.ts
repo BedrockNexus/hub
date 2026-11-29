@@ -42,8 +42,8 @@ export const tables = {
 		location: v.optional(v.string()),
 		website: v.optional(v.string()),
 		minecraftUsername: v.optional(v.string()),
-		// The Bedrock version the user plays, e.g. "1.21.80". Marks compatible
-		// releases and is the default version filter.
+		// No longer used: profiles stopped asking for the version you play
+		// (2026-11-28). Kept so profiles that saved one still match the schema.
 		minecraftVersion: v.optional(v.string()),
 		bannerR2Key: v.optional(v.string()),
 

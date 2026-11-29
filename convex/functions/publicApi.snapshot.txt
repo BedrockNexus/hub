@@ -76,9 +76,6 @@ mutation functions/servers/gallery:generateUploadUrl
 mutation functions/servers/gallery:remove
 mutation functions/servers/gallery:reorder
 mutation functions/servers/gallery:updateCaption
-mutation functions/servers/networks:create
-mutation functions/servers/networks:remove
-mutation functions/servers/networks:setServerNetwork
 mutation functions/servers/reviews:remove
 mutation functions/servers/reviews:upsert
 mutation functions/servers/servers:create
@@ -116,6 +113,16 @@ mutation functions/social/collections:removeItem
 mutation functions/social/collections:update
 mutation functions/social/follows:toggle
 mutation functions/social/follows:toggleOwner
+mutation functions/social/friends:acceptRequest
+mutation functions/social/friends:block
+mutation functions/social/friends:cancelRequest
+mutation functions/social/friends:declineRequest
+mutation functions/social/friends:disconnect
+mutation functions/social/friends:heartbeat
+mutation functions/social/friends:removeFriend
+mutation functions/social/friends:sendRequest
+mutation functions/social/friends:unblock
+mutation functions/social/friends:updateSettings
 mutation functions/social/library:toggle
 mutation functions/social/notifications:markAllRead
 mutation functions/social/notifications:markRead
@@ -199,8 +206,6 @@ query    functions/servers/intelligence:listEvents
 query    functions/servers/intelligence:listHourly
 query    functions/servers/listing:browse
 query    functions/servers/listing:sitemapEntries
-query    functions/servers/networks:getByRef
-query    functions/servers/networks:listMine
 query    functions/servers/ping:findListing
 query    functions/servers/reviews:getStats
 query    functions/servers/reviews:getUserReview
@@ -244,7 +249,6 @@ query    functions/site/settings:getSocials
 query    functions/site/settings:getStats
 query    functions/site/siteAnalytics:overview
 query    functions/site/users:getAdminUserStats
-query    functions/site/users:getMyMinecraftVersion
 query    functions/site/users:getMyProfile
 query    functions/site/users:getPublicProfileByUsername
 query    functions/site/users:listAdmin
@@ -260,6 +264,13 @@ query    functions/social/collections:membership
 query    functions/social/follows:getOwnerState
 query    functions/social/follows:getState
 query    functions/social/follows:listMine
+query    functions/social/friends:getRelationship
+query    functions/social/friends:getSettings
+query    functions/social/friends:incomingCount
+query    functions/social/friends:list
+query    functions/social/friends:listBlocked
+query    functions/social/friends:listRequests
+query    functions/social/friends:listWithStatus
 query    functions/social/library:getState
 query    functions/social/library:listMine
 query    functions/social/notifications:getMyPreferences

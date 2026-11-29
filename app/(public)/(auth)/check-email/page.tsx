@@ -12,7 +12,7 @@ export default async function CheckEmailPage({
 	const authenticated = await isAuthenticated()
 
 	if (authenticated) {
-		redirect('/dashboard')
+		redirect('/account')
 	}
 
 	const params = (await searchParams) ?? {}

@@ -23,7 +23,7 @@ export function UnsubscribeForm({ token }: { token: string }) {
 				back on in{' '}
 				<Link
 					className="text-ember-text underline"
-					href="/dashboard/settings/notifications"
+					href="/account/settings/notifications"
 				>
 					notification settings
 				</Link>
@@ -37,7 +37,7 @@ export function UnsubscribeForm({ token }: { token: string }) {
 				This link is not valid any more. Sign in and change emails in{' '}
 				<Link
 					className="text-ember-text underline"
-					href="/dashboard/settings/notifications"
+					href="/account/settings/notifications"
 				>
 					notification settings
 				</Link>

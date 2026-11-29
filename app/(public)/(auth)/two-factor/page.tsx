@@ -7,7 +7,7 @@ export default async function TwoFactor() {
 	const authenticated = await isAuthenticated()
 
 	if (authenticated) {
-		redirect('/dashboard')
+		redirect('/account')
 	}
 
 	return (

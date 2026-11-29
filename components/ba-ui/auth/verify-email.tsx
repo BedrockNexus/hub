@@ -15,7 +15,7 @@ type VerifyState =
   | { status: "verified" }
   | { status: "error"; message: string }
 
-const DEFAULT_DESTINATION = "/dashboard"
+const DEFAULT_DESTINATION = "/account"
 
 /**
  * Where to go once logged in: the page the link asked for when it is a real

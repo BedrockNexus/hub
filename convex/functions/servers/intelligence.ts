@@ -63,7 +63,7 @@ export const getOverview = query({
 	handler: async (ctx, args) => {
 		const server = await publicServer(ctx, args.serverId)
 		if (!server) return null
-		const [hours, days, stats, status, latestSnapshot, network] =
+		const [hours, days, stats, status, latestSnapshot] =
 			await Promise.all([
 				newestHours(ctx, server._id, 24),
 				newestDays(ctx, server._id, HEALTH_WINDOW_DAYS),
@@ -82,7 +82,6 @@ export const getOverview = query({
 					)
 					.order('desc')
 					.first(),
-				server.networkId ? ctx.db.get(server.networkId) : null,
 			])
 		return {
 			uptime24h: uptimeOf(hours),
@@ -93,9 +92,6 @@ export const getOverview = query({
 			incidents30d: latestSnapshot?.incidents30d ?? null,
 			peakPlayersEver: status?.peakPlayersEver ?? null,
 			incidentOpenSince: status?.incidentOpenSince ?? null,
-			network: network
-				? { publicId: network.publicId, name: network.name }
-				: null,
 		}
 	},
 })

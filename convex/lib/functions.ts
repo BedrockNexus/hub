@@ -86,3 +86,30 @@ export const authedMutation = customMutation(
 	mutation,
 	customCtx(async (ctx) => ({ user: await requireUser(ctx) })),
 )
+
+/**
+ * Like authedQuery and authedMutation, but a missing or unverified session
+ * is a structured error (`code: 'UNAUTHENTICATED'`) that the public API turns
+ * into a 401, so the desktop app signs out. Use for functions the app calls
+ * through `/v1/me`; the website handles the error like any other.
+ */
+async function requireAppUser(ctx: QueryCtx | MutationCtx) {
+	try {
+		return await requireUser(ctx)
+	} catch {
+		throw new ConvexError({
+			code: 'UNAUTHENTICATED',
+			message: 'Sign in to BedrockNexus.',
+		})
+	}
+}
+
+export const appQuery = customQuery(
+	query,
+	customCtx(async (ctx) => ({ user: await requireAppUser(ctx) })),
+)
+
+export const appMutation = customMutation(
+	mutation,
+	customCtx(async (ctx) => ({ user: await requireAppUser(ctx) })),
+)

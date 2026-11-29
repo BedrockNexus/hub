@@ -106,7 +106,7 @@ function NotificationPreview({ onNavigate }: { onNavigate: () => void }) {
 			<PreviewBody onOpen={open} rows={visible} status={status} />
 			<Link
 				className="border-t pt-3 text-center font-medium text-ember-text text-sm hover:text-foreground"
-				href="/dashboard/notifications"
+				href="/account/notifications"
 				onClick={onNavigate}
 			>
 				See all notifications

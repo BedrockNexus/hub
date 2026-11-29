@@ -139,7 +139,8 @@ export const tables = {
 		// When it was left out of listings for being offline too long; cleared by
 		// its next successful status check. See isListedServer.
 		offlineHiddenAt: v.optional(v.number()),
-		// The network page this server is grouped under (serverNetworks).
+		// No longer used: networks were removed (2026-11-28). Kept, with the
+		// serverNetworks table, so existing data still matches the schema.
 		networkId: v.optional(v.id('serverNetworks')),
 
 		// Name, summary, tags, category and software names; see lib/discovery.ts.
@@ -348,7 +349,8 @@ export const tables = {
 		incidents30d: v.number(),
 	}).index('by_serverId_and_dayKey', ['serverId', 'dayKey']),
 
-	// Several servers run by one owner, shown together on one page.
+	// No longer used: networks were removed (2026-11-28). Kept so existing
+	// rows still match the schema; nothing reads or writes it.
 	serverNetworks: defineTable({
 		ownerType: v.union(v.literal('user'), v.literal('organization')),
 		ownerId: v.string(),

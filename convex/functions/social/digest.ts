@@ -168,8 +168,8 @@ export const send = internalAction({
 			frequency: args.frequency,
 			items: content.items,
 			moreCount: content.moreCount,
-			notificationsUrl: `${base}/dashboard/notifications`,
-			settingsUrl: `${base}/dashboard/settings/notifications`,
+			notificationsUrl: `${base}/account/notifications`,
+			settingsUrl: `${base}/account/settings/notifications`,
 			unsubscribeUrl,
 		})
 		const [html, text] = await Promise.all([

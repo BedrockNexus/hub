@@ -28,7 +28,7 @@ export default async function AdminLayout({
 	const user = await fetchAuthQuery(api.auth.getCurrentUser)
 
 	if (user?.role !== 'admin') {
-		redirect('/dashboard')
+		redirect('/account')
 	}
 
 	return (

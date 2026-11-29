@@ -22,6 +22,7 @@ import { PluginGrid } from '@/components/plugins/plugin-card'
 import { ProfileHero, ProfileSection } from '@/components/profiles/profile-hero'
 import { ProjectCard } from '@/components/projects/project-card'
 import { ServerCard } from '@/components/servers/server-card'
+import { FriendButton } from '@/components/social/friend-button'
 import { FollowButton } from '@/components/social/social-buttons'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/convex/_generated/api'
@@ -203,7 +204,15 @@ export default function PublicUserProfilePage() {
 		<main className="flex-1">
 			<ProfileHero
 				actions={
-					<FollowButton targetId={profile.id} targetType="user" />
+					<>
+						{profile.username ? (
+							<FriendButton
+								userId={profile.id}
+								username={profile.username}
+							/>
+						) : null}
+						<FollowButton targetId={profile.id} targetType="user" />
+					</>
 				}
 				avatar={
 					<UserAvatarImage

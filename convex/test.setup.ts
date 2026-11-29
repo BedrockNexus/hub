@@ -2,6 +2,7 @@ import type { FunctionReference } from 'convex/server'
 /// <reference types="vite/client" />
 
 import aggregate from '@convex-dev/aggregate/test'
+import presence from '@convex-dev/presence/test'
 import rateLimiter from '@convex-dev/rate-limiter/test'
 import shardedCounter from '@convex-dev/sharded-counter/test'
 import { convexTest } from 'convex-test'
@@ -21,6 +22,7 @@ export function createTest() {
 	const t = convexTest(schema, modules)
 	rateLimiter.register(t)
 	t.registerComponent('betterAuth', betterAuthSchema, betterAuthModules)
+	presence.register(t)
 	// Plugin registry counters (convex/lib/plugins).
 	aggregate.register(t, 'pluginsBySoftware')
 	aggregate.register(t, 'pluginsByOwner')

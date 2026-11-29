@@ -57,7 +57,7 @@ export default function NotificationsPage() {
 								<Link
 									{...props}
 									href={
-										'/dashboard/settings/notifications' as Route
+										'/account/settings/notifications' as Route
 									}
 								/>
 							)}

@@ -5,7 +5,7 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import { useEffect, useRef } from 'react'
 
 const PUBLIC_PATH =
-	/^\/(addons|resource-packs|plugins|servers|server|creators|organizations|tools|networks|software|trending|picks)(\/|$)/
+	/^\/(addons|resource-packs|plugins|servers|server|creators|organizations|tools|software|trending|picks)(\/|$)/
 // Only the public directory: a single collection can be private or unlisted.
 // Profiles (/user) stay untracked.
 const COLLECTIONS_INDEX = /^\/collections$/

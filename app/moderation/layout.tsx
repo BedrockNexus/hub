@@ -26,7 +26,7 @@ export default async function ModerationLayout({
 
 	const user = await fetchAuthQuery(api.auth.getCurrentUser)
 	if (!canModerate(user?.role)) {
-		redirect('/dashboard')
+		redirect('/account')
 	}
 	const isAdmin = isAdminRole(user?.role)
 

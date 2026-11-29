@@ -78,7 +78,7 @@ export function NextAuthProvider({
       }}
       basePaths={{
         auth: "",
-        settings: "/dashboard/settings",
+        settings: "/account/settings",
         organization: "/dashboard/organizations"
       }}
       viewPaths={{
@@ -91,7 +91,7 @@ export function NextAuthProvider({
         },
         settings: {
           account: "account",
-          security: "sessions"
+          security: "devices"
         }
       }}
       Link={Link}

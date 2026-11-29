@@ -108,10 +108,13 @@ test.describe('authenticated smoke', () => {
 
 		for (const path of [
 			'/dashboard',
-			'/dashboard/settings/account',
-			'/dashboard/settings/profile',
-			'/dashboard/settings/providers',
-			'/dashboard/settings/sessions',
+			'/account/library',
+			'/account/friends',
+			'/account/settings/account',
+			'/account/settings/profile',
+			'/account/settings/sign-in-methods',
+			'/account/settings/devices',
+			'/account/settings/privacy',
 		]) {
 			await page.goto(path)
 			await expectPageReady(page)

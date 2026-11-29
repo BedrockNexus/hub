@@ -14,7 +14,6 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import { useQuery } from 'convex/react'
 import type { FunctionReturnType } from 'convex/server'
 import { formatDistanceToNowStrict } from 'date-fns'
-import type { Route } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { RecordView } from '@/components/analytics/record-view'
@@ -42,7 +41,6 @@ import { ListingSocialActions } from '@/components/social/social-buttons'
 import { buttonVariants } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/convex/_generated/api'
-import type { Id } from '@/convex/_generated/dataModel'
 
 export type ServerDetailTab = 'description' | 'gallery' | 'reviews'
 
@@ -129,7 +127,6 @@ function ServerHero({ server, status, online }: ServerPartProps) {
 									Owner verified
 								</span>
 							) : null}
-							<NetworkLink serverId={server._id} />
 						</div>
 						{server.smallDescription ? (
 							<p className="text-[17px] text-muted-foreground">
@@ -260,24 +257,6 @@ function LiveStatusCard({ server, status, online }: ServerPartProps) {
 				) : null}
 			</dl>
 		</SideCard>
-	)
-}
-
-/** "Part of" a network, when the owner grouped this server with others. */
-function NetworkLink({ serverId }: { serverId: Id<'servers'> }) {
-	const overview = useQuery(api.functions.servers.intelligence.getOverview, {
-		serverId,
-	})
-	if (!overview?.network) {
-		return null
-	}
-	return (
-		<Link
-			className="text-ember-text text-sm hover:text-foreground"
-			href={`/networks/${overview.network.publicId}` as Route}
-		>
-			Part of {overview.network.name}
-		</Link>
 	)
 }
 

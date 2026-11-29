@@ -1,15 +1,15 @@
 'use client'
 
-import type { UserButtonLink } from '@/components/ba-ui/user/user-button'
 import { UserButton } from '@/components/ba-ui/user/user-button'
 import { BrandMark } from '@/components/brand-mark'
+import type { AccountMenuEntry } from '@/components/layout/account-links'
 import { NotificationBell } from '@/components/social/notification-bell'
 import { Separator } from '@/components/ui/separator'
 import { SidebarTrigger } from '@/components/ui/sidebar'
 
 interface WorkspaceHeaderProps {
 	label: string
-	links: UserButtonLink[]
+	links: AccountMenuEntry[]
 	/** False on pages shown without a sidebar. */
 	showSidebarTrigger?: boolean
 }
@@ -36,7 +36,12 @@ export function WorkspaceHeader({
 			</div>
 			<div className="flex items-center gap-2">
 				<NotificationBell />
-				<UserButton align="end" links={links} size="icon" />
+				<UserButton
+					align="end"
+					hideSettings
+					links={links}
+					size="icon"
+				/>
 			</div>
 		</header>
 	)

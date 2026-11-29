@@ -58,6 +58,28 @@ const limits = {
 		period: MINUTE,
 		capacity: 30,
 	},
+	// Friends (functions/social/friends). Requests reach another person, so
+	// they are limited much harder than accepting, removing or blocking.
+	friendRequest: {
+		kind: 'token bucket',
+		rate: 30,
+		period: 24 * HOUR,
+		capacity: 10,
+	},
+	friendMutation: {
+		kind: 'token bucket',
+		rate: 120,
+		period: MINUTE,
+		capacity: 30,
+	},
+	// The desktop app beats once a minute and again when the game starts,
+	// stops or joins a server.
+	presenceHeartbeat: {
+		kind: 'token bucket',
+		rate: 20,
+		period: MINUTE,
+		capacity: 10,
+	},
 	collectionMutation: {
 		kind: 'token bucket',
 		rate: 240,
@@ -69,12 +91,6 @@ const limits = {
 		rate: 20,
 		period: 24 * HOUR,
 		capacity: 10,
-	},
-	networkCreate: {
-		kind: 'token bucket',
-		rate: 10,
-		period: 24 * HOUR,
-		capacity: 5,
 	},
 	// Per requester (user or hashed client address), across all releases.
 	versionDownload: {

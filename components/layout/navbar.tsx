@@ -165,7 +165,7 @@ export function Navbar({
 	// Phones fit five buttons, so the content listings share one menu.
 	const [serversNavigation, ...contentNavigation] = desktopNavigation
 	const mobileNavigation = [homeNavigation, serversNavigation]
-	const accountLinks = useAccountLinks(initialPluginsEnabled)
+	const accountLinks = useAccountLinks()
 
 	return (
 		<>
@@ -206,7 +206,11 @@ export function Navbar({
 					<div className="ml-auto flex items-center gap-2.5">
 						<NotificationBell />
 						<CreateMenu />
-						<UserButton links={accountLinks} size="icon" />
+						<UserButton
+							hideSettings
+							links={accountLinks}
+							size="icon"
+						/>
 					</div>
 				</nav>
 			</header>
@@ -266,6 +270,7 @@ export function Navbar({
 						<UserButton
 							align="center"
 							className="size-5"
+							hideSettings
 							links={accountLinks}
 							sideOffset={12}
 							size="icon"

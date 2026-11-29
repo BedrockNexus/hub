@@ -10,6 +10,7 @@
 
 import type * as auth from "../auth.js";
 import type * as crons from "../crons.js";
+import type * as devFriendsSeed from "../devFriendsSeed.js";
 import type * as devSeed from "../devSeed.js";
 import type * as functions_email from "../functions/email.js";
 import type * as functions_moderation_history from "../functions/moderation/history.js";
@@ -54,7 +55,6 @@ import type * as functions_servers_index from "../functions/servers/index.js";
 import type * as functions_servers_intelligence from "../functions/servers/intelligence.js";
 import type * as functions_servers_listing from "../functions/servers/listing.js";
 import type * as functions_servers_migrations from "../functions/servers/migrations.js";
-import type * as functions_servers_networks from "../functions/servers/networks.js";
 import type * as functions_servers_ping from "../functions/servers/ping.js";
 import type * as functions_servers_reviews from "../functions/servers/reviews.js";
 import type * as functions_servers_servers from "../functions/servers/servers.js";
@@ -88,6 +88,7 @@ import type * as functions_social_cleanup from "../functions/social/cleanup.js";
 import type * as functions_social_collections from "../functions/social/collections.js";
 import type * as functions_social_digest from "../functions/social/digest.js";
 import type * as functions_social_follows from "../functions/social/follows.js";
+import type * as functions_social_friends from "../functions/social/friends.js";
 import type * as functions_social_library from "../functions/social/library.js";
 import type * as functions_social_notifications from "../functions/social/notifications.js";
 import type * as functions_storage from "../functions/storage.js";
@@ -112,6 +113,7 @@ import type * as lib_downloadAnalytics from "../lib/downloadAnalytics.js";
 import type * as lib_downloadEvents from "../lib/downloadEvents.js";
 import type * as lib_editorMedia from "../lib/editorMedia.js";
 import type * as lib_follows from "../lib/follows.js";
+import type * as lib_friends from "../lib/friends.js";
 import type * as lib_functions from "../lib/functions.js";
 import type * as lib_gallery from "../lib/gallery.js";
 import type * as lib_media from "../lib/media.js";
@@ -170,6 +172,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   crons: typeof crons;
+  devFriendsSeed: typeof devFriendsSeed;
   devSeed: typeof devSeed;
   "functions/email": typeof functions_email;
   "functions/moderation/history": typeof functions_moderation_history;
@@ -214,7 +217,6 @@ declare const fullApi: ApiFromModules<{
   "functions/servers/intelligence": typeof functions_servers_intelligence;
   "functions/servers/listing": typeof functions_servers_listing;
   "functions/servers/migrations": typeof functions_servers_migrations;
-  "functions/servers/networks": typeof functions_servers_networks;
   "functions/servers/ping": typeof functions_servers_ping;
   "functions/servers/reviews": typeof functions_servers_reviews;
   "functions/servers/servers": typeof functions_servers_servers;
@@ -248,6 +250,7 @@ declare const fullApi: ApiFromModules<{
   "functions/social/collections": typeof functions_social_collections;
   "functions/social/digest": typeof functions_social_digest;
   "functions/social/follows": typeof functions_social_follows;
+  "functions/social/friends": typeof functions_social_friends;
   "functions/social/library": typeof functions_social_library;
   "functions/social/notifications": typeof functions_social_notifications;
   "functions/storage": typeof functions_storage;
@@ -272,6 +275,7 @@ declare const fullApi: ApiFromModules<{
   "lib/downloadEvents": typeof lib_downloadEvents;
   "lib/editorMedia": typeof lib_editorMedia;
   "lib/follows": typeof lib_follows;
+  "lib/friends": typeof lib_friends;
   "lib/functions": typeof lib_functions;
   "lib/gallery": typeof lib_gallery;
   "lib/media": typeof lib_media;
@@ -353,6 +357,7 @@ export declare const components: {
   resend: import("@convex-dev/resend/_generated/component.js").ComponentApi<"resend">;
   r2: import("@convex-dev/r2/_generated/component.js").ComponentApi<"r2">;
   betterAuth: import("../betterAuth/_generated/component.js").ComponentApi<"betterAuth">;
+  presence: import("@convex-dev/presence/_generated/component.js").ComponentApi<"presence">;
   pluginsBySoftware: import("@convex-dev/aggregate/_generated/component.js").ComponentApi<"pluginsBySoftware">;
   pluginsByOwner: import("@convex-dev/aggregate/_generated/component.js").ComponentApi<"pluginsByOwner">;
   pluginDownloadCounts: import("@convex-dev/sharded-counter/_generated/component.js").ComponentApi<"pluginDownloadCounts">;
