@@ -148,16 +148,20 @@ async function pluginsAreEnabled(ctx: QueryCtx) {
 
 /**
  * The most active creators or organizations, best first, for /creators and
- * /organizations. Ordered by the hourly rank in lib/creatorRank.ts; owners
- * listed since the last refresh come last until it runs.
+ * /organizations; without `ownerType`, both together (the home page). Ordered
+ * by the hourly rank in lib/creatorRank.ts; owners listed since the last
+ * refresh come last until it runs.
  */
 export const listPopular = query({
 	args: {
-		ownerType: v.union(v.literal('user'), v.literal('organization')),
+		ownerType: v.optional(
+			v.union(v.literal('user'), v.literal('organization')),
+		),
 		limit: v.optional(v.number()),
 	},
 	returns: v.array(
 		v.object({
+			ownerType: v.union(v.literal('user'), v.literal('organization')),
 			slug: v.string(),
 			name: v.string(),
 			pictureUrl: v.optional(v.string()),
@@ -174,17 +178,32 @@ export const listPopular = query({
 			Math.max(Math.floor(args.limit ?? POPULAR_LIMIT), 1),
 			POPULAR_LIMIT,
 		)
-		const [listings, pluginsEnabled] = await Promise.all([
-			ctx.db
-				.query('creatorListings')
-				.withIndex('by_ownerType_and_rankScore', (q) =>
-					q.eq('ownerType', args.ownerType),
-				)
-				.order('desc')
-				// Room for the plugin-only owners dropped below.
-				.take(limit * 2),
+		const ownerTypes = args.ownerType
+			? [args.ownerType]
+			: (['user', 'organization'] as const)
+		const [ranked, pluginsEnabled] = await Promise.all([
+			Promise.all(
+				ownerTypes.map((ownerType) =>
+					ctx.db
+						.query('creatorListings')
+						.withIndex('by_ownerType_and_rankScore', (q) =>
+							q.eq('ownerType', ownerType),
+						)
+						.order('desc')
+						// Room for the plugin-only owners dropped below.
+						.take(limit * 2),
+				),
+			),
 			pluginsAreEnabled(ctx),
 		])
+		// Each list is already best first; merged lists are re-sorted by rank,
+		// with the unranked (listed since the last refresh) last.
+		const listings =
+			ranked.length === 1
+				? ranked[0]
+				: ranked
+						.flat()
+						.sort((a, b) => (b.rankScore ?? -1) - (a.rankScore ?? -1))
 		return listings
 			.filter(
 				(listing) =>
@@ -193,6 +212,7 @@ export const listPopular = query({
 			)
 			.slice(0, limit)
 			.map((listing) => ({
+				ownerType: listing.ownerType,
 				slug: listing.slug,
 				name: listing.name,
 				pictureUrl: listing.pictureUrl,

@@ -428,6 +428,7 @@ describe('creator listings', () => {
 
 		expect(await popular()).toEqual([
 			{
+				ownerType: 'user',
 				slug: 'modder',
 				name: 'modder',
 				serverCount: 0,
@@ -438,6 +439,7 @@ describe('creator listings', () => {
 				followerCount: 0,
 			},
 			{
+				ownerType: 'user',
 				slug: 'host',
 				name: 'host',
 				serverCount: 1,
@@ -453,5 +455,44 @@ describe('creator listings', () => {
 				ownerType: 'organization',
 			}),
 		).toEqual([])
+	})
+
+	it('lists creators and organizations together by rank', async () => {
+		const t = createTest()
+		await t.run(async (ctx) => {
+			const listing = (
+				ownerType: 'user' | 'organization',
+				slug: string,
+				rankScore?: number,
+			) =>
+				ctx.db.insert('creatorListings', {
+					ownerType,
+					ownerId: `${slug}-id`,
+					slug,
+					name: slug,
+					searchText: slug,
+					serverCount: 1,
+					projectCount: 0,
+					pluginCount: 0,
+					rankScore,
+					updatedAt: 0,
+				})
+			await listing('user', 'small-creator', 10)
+			await listing('organization', 'big-studio', 500)
+			await listing('user', 'top-creator', 900)
+			await listing('organization', 'new-studio')
+		})
+
+		const both = await t.query(api.functions.site.creators.listPopular, {})
+		expect(both.map((item) => [item.ownerType, item.slug])).toEqual([
+			['user', 'top-creator'],
+			['organization', 'big-studio'],
+			['user', 'small-creator'],
+			['organization', 'new-studio'],
+		])
+		const top = await t.query(api.functions.site.creators.listPopular, {
+			limit: 2,
+		})
+		expect(top.map((item) => item.slug)).toEqual(['top-creator', 'big-studio'])
 	})
 })
