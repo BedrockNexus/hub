@@ -42,8 +42,10 @@ export const DESKTOP_APP_CLIENT_ID = 'bedrocknexus-app'
 // secret, and that would fail every auth request.
 const runqoraSecret = process.env.RUNQORA_AUTH_SECRET
 
-// Cloudflare Turnstile on the requests that send email to an address the
-// visitor typed, so bots cannot use the site to mail other people. Set it
+// Cloudflare Turnstile on password sign-in (against password guessing) and on
+// the requests that send email to an address the visitor typed, so bots cannot
+// use the site to mail other people. The launcher signs in through the device
+// flow (/device/*), which a browser approves, so it is not checked. Set it
 // together with TURNSTILE_SITE_KEY on the Hub (lib/captcha-plugin.tsx): with
 // only the secret, those forms send no token and every request is refused.
 const turnstileSecret = process.env.TURNSTILE_SECRET_KEY
@@ -402,6 +404,8 @@ export const createAuthOptions = (ctx: GenericCtx<DataModel>) => {
 							provider: 'cloudflare-turnstile',
 							secretKey: turnstileSecret,
 							endpoints: [
+								'/sign-in/email',
+								'/sign-in/username',
 								'/sign-up/email',
 								'/request-password-reset',
 								'/send-verification-email',

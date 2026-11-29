@@ -41,8 +41,8 @@ function TurnstileWidget({
 
 /**
  * A Cloudflare Turnstile check on the register, login and forgot-password
- * forms. Better Auth checks the token on sign-up, password reset and
- * verification emails (captcha in convex/auth.ts), so bots cannot use the
- * site to send mail to addresses that are not theirs.
+ * forms. Better Auth checks the token on password sign-in, sign-up, password
+ * reset and verification emails (captcha in convex/auth.ts), against password
+ * guessing and so bots cannot send mail to addresses that are not theirs.
  */
 export const turnstilePlugin = captchaPlugin({ render: TurnstileWidget })

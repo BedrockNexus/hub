@@ -40,6 +40,9 @@ it is tested by the participating plugin developers.
 
 Production writes are opt-in and target only `https://bedrocknexus.com` and its
 existing production Convex deployment. No backend code deployment is needed.
+Production requires Turnstile on password sign-in, so the fixtures' direct
+`/api/auth/sign-in/email` calls are refused there; they work against
+development, which has no Turnstile secret.
 In PowerShell, after obtaining authorization:
 
 ```powershell
