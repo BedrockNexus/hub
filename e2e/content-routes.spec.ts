@@ -74,11 +74,15 @@ for (const catalog of catalogs) {
 			.getAttribute('href')
 		expect(new URL(canonical as string).pathname).toBe(catalog.path)
 		await page.setViewportSize({ width: 390, height: 844 })
+		const mobileNav = page.getByRole('navigation', {
+			name: 'Mobile navigation',
+		})
 		await expect(
-			page
-				.getByRole('navigation', { name: 'Mobile navigation' })
-				.getByRole('link', { name: 'Resource Packs', exact: true }),
-		).toHaveText('Packs')
+			mobileNav.getByRole('button', { name: 'Projects' }),
+		).toBeVisible()
+		await expect(
+			mobileNav.getByRole('button', { name: CREATE_MENU_PATTERN }),
+		).toBeVisible()
 		expect(
 			await page.evaluate(
 				() => document.documentElement.scrollWidth <= window.innerWidth,

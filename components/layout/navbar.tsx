@@ -162,9 +162,8 @@ export function Navbar({
 	const desktopNavigation = pluginsEnabled
 		? [...publicNavigation, pluginsNavigation]
 		: publicNavigation
-	// Phones fit five buttons, so the content listings share one menu.
-	const [serversNavigation, ...contentNavigation] = desktopNavigation
-	const mobileNavigation = [homeNavigation, serversNavigation]
+	// Phones fit five buttons: Home, Projects (servers and every content
+	// listing), the "+" add menu in the middle, Tools and Account.
 	const accountLinks = useAccountLinks()
 
 	return (
@@ -225,40 +224,38 @@ export function Navbar({
 				className="fixed inset-x-0 bottom-0 z-50 border-t bg-card/95 px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] backdrop-blur lg:hidden"
 			>
 				<div className="mx-auto flex max-w-md items-stretch">
-					{mobileNavigation.map((item) => {
-						const isActive = isActiveRoute(pathname, item.href)
-
-						return (
-							<Link
-								aria-current={isActive ? 'page' : undefined}
-								aria-label={item.label}
-								className={cn(
-									MOBILE_LINK_CLASS,
-									isActive &&
-										'bg-primary text-primary-foreground',
-								)}
-								href={item.href}
-								key={item.href}
-							>
-								<HugeiconsIcon
-									aria-hidden
-									className="size-5"
-									icon={item.icon}
-									strokeWidth={2}
-								/>
-								<span className="max-w-full truncate font-medium text-[11px]">
-									{item.label}
-								</span>
-							</Link>
-						)
-					})}
+					<Link
+						aria-current={
+							isActiveRoute(pathname, homeNavigation.href)
+								? 'page'
+								: undefined
+						}
+						aria-label={homeNavigation.label}
+						className={cn(
+							MOBILE_LINK_CLASS,
+							isActiveRoute(pathname, homeNavigation.href) &&
+								'bg-primary text-primary-foreground',
+						)}
+						href={homeNavigation.href}
+					>
+						<HugeiconsIcon
+							aria-hidden
+							className="size-5"
+							icon={homeNavigation.icon}
+							strokeWidth={2}
+						/>
+						<span className="max-w-full truncate font-medium text-[11px]">
+							{homeNavigation.label}
+						</span>
+					</Link>
 					<NavMenu
 						icon={Layers01Icon}
-						items={contentNavigation}
+						items={desktopNavigation}
 						label="Projects"
 						mobile
 						pathname={pathname}
 					/>
+					<CreateMenu mobile />
 					<NavMenu
 						icon={Settings02Icon}
 						items={toolsNavigation}

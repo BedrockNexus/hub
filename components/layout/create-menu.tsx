@@ -10,7 +10,7 @@ import {
 import { HugeiconsIcon } from '@hugeicons/react'
 import { useQuery } from 'convex/react'
 import Link from 'next/link'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -18,6 +18,7 @@ import {
 	DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { api } from '@/convex/_generated/api'
+import { cn } from '@/lib/utils'
 
 const ITEMS = [
 	{
@@ -47,32 +48,63 @@ const PLUGIN_ITEM = {
 	icon: PlugSocketIcon,
 }
 
-/** Header "+" button: the one entry point for adding content. */
-export function CreateMenu() {
+/**
+ * The one entry point for adding content: the "+" button in the desktop
+ * header, and the "+" in the middle of the phone bottom bar (`mobile`).
+ */
+export function CreateMenu({ mobile = false }: { mobile?: boolean }) {
 	// Plugin publishing appears only while the feature is switched on.
 	const pluginsEnabled =
 		useQuery(api.functions.site.settings.getFeatures, {})
 			?.pluginsEnabled === true
 	const items = pluginsEnabled ? [...ITEMS, PLUGIN_ITEM] : ITEMS
+	const label = pluginsEnabled
+		? 'Add a server, addon, resource pack or plugin'
+		: 'Add a server, addon or resource pack'
 
 	return (
 		<DropdownMenu>
-			<DropdownMenuTrigger
-				render={
-					<Button
-						aria-label={
-							pluginsEnabled
-								? 'Add a server, addon, resource pack or plugin'
-								: 'Add a server, addon or resource pack'
-						}
-						size="icon-lg"
-						variant="brand"
-					/>
-				}
+			{mobile ? (
+				<DropdownMenuTrigger
+					aria-label={label}
+					className="flex min-w-0 flex-1 items-center justify-center rounded-md px-1"
+				>
+					<span
+						className={cn(
+							buttonVariants({
+								variant: 'brand',
+								size: 'icon-lg',
+							}),
+							'pointer-events-none',
+						)}
+					>
+						<HugeiconsIcon
+							aria-hidden
+							className="size-5"
+							icon={Add01Icon}
+							strokeWidth={2.5}
+						/>
+					</span>
+				</DropdownMenuTrigger>
+			) : (
+				<DropdownMenuTrigger
+					render={
+						<Button
+							aria-label={label}
+							size="icon-lg"
+							variant="brand"
+						/>
+					}
+				>
+					<HugeiconsIcon icon={Add01Icon} strokeWidth={2.5} />
+				</DropdownMenuTrigger>
+			)}
+			<DropdownMenuContent
+				align={mobile ? 'center' : 'end'}
+				className="w-72"
+				side={mobile ? 'top' : 'bottom'}
+				sideOffset={mobile ? 12 : 8}
 			>
-				<HugeiconsIcon icon={Add01Icon} strokeWidth={2.5} />
-			</DropdownMenuTrigger>
-			<DropdownMenuContent align="end" className="w-72" sideOffset={8}>
 				{items.map((item) => (
 					<DropdownMenuItem
 						className="items-start gap-3 py-2.5"
