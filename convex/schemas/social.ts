@@ -186,6 +186,13 @@ export const tables = {
 		userId: v.string(),
 		playing: v.boolean(),
 		serverId: v.optional(v.id('servers')),
+		// The game version running, as the desktop app reads it.
+		game: v.optional(
+			v.object({
+				edition: v.union(v.literal('release'), v.literal('preview')),
+				version: v.string(),
+			}),
+		),
 		appearOffline: v.boolean(),
 		shareServer: v.boolean(),
 		updatedAt: v.number(),

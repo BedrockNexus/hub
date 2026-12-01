@@ -47,6 +47,8 @@ import { enforceRateLimit } from '../../lib/rateLimits'
 const MAX_ID_LENGTH = 64
 const MAX_USERNAME_LENGTH = 64
 const SESSION_ID = /^[A-Za-z0-9_-]{8,64}$/
+// Bedrock version numbers such as 1.26.65 or 1.26.70.22.
+const GAME_VERSION = /^\d{1,3}(\.\d{1,5}){1,3}$/
 const MAX_TOKEN_LENGTH = 256
 const IMAGE_URL_EXPIRES_IN = 60 * 60 * 24 * 7
 
@@ -65,9 +67,16 @@ const friendServer = v.object({
 	iconUrl: v.union(v.string(), v.null()),
 })
 
+const gameVersion = v.object({
+	edition: v.union(v.literal('release'), v.literal('preview')),
+	version: v.string(),
+})
+
 const friendStatus = v.object({
 	online: v.boolean(),
 	playing: v.boolean(),
+	// The game version they're playing, so the app can offer to switch to it.
+	game: v.union(gameVersion, v.null()),
 	// When they were last seen in the app; null while online or hidden.
 	lastOnlineAt: v.union(v.number(), v.null()),
 	server: v.union(friendServer, v.null()),
@@ -136,6 +145,7 @@ async function readStatus(
 	const offline = {
 		online: false,
 		playing: false,
+		game: null,
 		lastOnlineAt: null,
 		server: null,
 	}
@@ -159,7 +169,8 @@ async function readStatus(
 		playing && row?.shareServer && row.serverId
 			? await toFriendServer(ctx, row.serverId)
 			: null
-	return { online: true, playing, lastOnlineAt: null, server }
+	const game = playing && row?.game ? row.game : null
+	return { online: true, playing, game, lastOnlineAt: null, server }
 }
 
 async function listFriendRows(ctx: QueryCtx, userId: string) {
@@ -556,6 +567,7 @@ export const heartbeat = appMutation({
 		sessionId: v.string(),
 		playing: v.boolean(),
 		serverId: v.optional(v.union(v.string(), v.null())),
+		game: v.optional(v.union(gameVersion, v.null())),
 	},
 	returns: v.object({ sessionToken: v.string(), intervalMs: v.number() }),
 	handler: async (ctx, args) => {
@@ -579,19 +591,30 @@ export const heartbeat = appMutation({
 			}
 		}
 
+		const game =
+			args.playing && args.game && GAME_VERSION.test(args.game.version)
+				? args.game
+				: undefined
 		const row = await getStatusRow(ctx, userId)
 		if (!row) {
 			await ctx.db.insert('friendStatus', {
 				userId,
 				playing: args.playing,
 				serverId,
+				game,
 				...DEFAULT_SETTINGS,
 				updatedAt: Date.now(),
 			})
-		} else if (row.playing !== args.playing || row.serverId !== serverId) {
+		} else if (
+			row.playing !== args.playing ||
+			row.serverId !== serverId ||
+			row.game?.edition !== game?.edition ||
+			row.game?.version !== game?.version
+		) {
 			await ctx.db.patch(row._id, {
 				playing: args.playing,
 				serverId,
+				game,
 				updatedAt: Date.now(),
 			})
 		}
@@ -621,6 +644,7 @@ export const disconnect = appMutation({
 			await ctx.db.patch(row._id, {
 				playing: false,
 				serverId: undefined,
+				game: undefined,
 				updatedAt: Date.now(),
 			})
 		}

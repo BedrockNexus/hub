@@ -156,21 +156,28 @@ describe('friends', () => {
 			sessionId: 'session-one',
 			playing: true,
 			serverId: server,
+			game: { edition: 'preview', version: '1.26.70.22' },
 		})
 		expect(beat.intervalMs).toBe(60_000)
 		expect(await statusOfSam()).toMatchObject({
 			online: true,
 			playing: true,
+			game: { edition: 'preview', version: '1.26.70.22' },
 			server: { id: server, name: 'hive', host: 'hive.example.com', port: 19_132 },
 		})
 
-		// Servers that aren't public are never shown.
+		// Servers that aren't public are never shown, nor versions that aren't one.
 		await sam.mutation(friends.heartbeat, {
 			sessionId: 'session-one',
 			playing: true,
 			serverId: draft,
+			game: { edition: 'release', version: 'not a version' },
 		})
-		expect(await statusOfSam()).toMatchObject({ playing: true, server: null })
+		expect(await statusOfSam()).toMatchObject({
+			playing: true,
+			game: null,
+			server: null,
+		})
 
 		await sam.mutation(friends.heartbeat, {
 			sessionId: 'session-one',
@@ -184,6 +191,7 @@ describe('friends', () => {
 		expect(await statusOfSam()).toEqual({
 			online: false,
 			playing: false,
+			game: null,
 			lastOnlineAt: null,
 			server: null,
 		})
