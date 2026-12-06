@@ -38,6 +38,10 @@ ARG NEXT_PUBLIC_CONVEX_URL
 ARG NEXT_PUBLIC_CONVEX_SITE_URL
 ARG NEXT_PUBLIC_SITE_URL
 ARG NEXT_PUBLIC_API_URL
+# Optional: without it the Sentry SDK sends nothing.
+ARG NEXT_PUBLIC_SENTRY_DSN
+# The commit being built; Sentry groups errors by this release.
+ARG SENTRY_RELEASE
 
 ENV NEXT_TELEMETRY_DISABLED=1
 
@@ -45,9 +49,13 @@ ENV NEXT_PUBLIC_CONVEX_URL=${NEXT_PUBLIC_CONVEX_URL}
 ENV NEXT_PUBLIC_CONVEX_SITE_URL=${NEXT_PUBLIC_CONVEX_SITE_URL}
 ENV NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL}
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+ENV NEXT_PUBLIC_SENTRY_DSN=${NEXT_PUBLIC_SENTRY_DSN}
+ENV SENTRY_RELEASE=${SENTRY_RELEASE}
 
 # Secrets are supplied by the deployment environment, never copied into images.
-RUN BROWSERSLIST_IGNORE_OLD_DATA=true node node_modules/next/dist/bin/next build
+# The optional SENTRY_AUTH_TOKEN build secret uploads source maps to Sentry;
+# without it the build skips the upload.
+RUN --mount=type=secret,id=SENTRY_AUTH_TOKEN,env=SENTRY_AUTH_TOKEN     BROWSERSLIST_IGNORE_OLD_DATA=true node node_modules/next/dist/bin/next build
 
 # Production image, copy all the files and run next
 FROM node:22-alpine AS runner

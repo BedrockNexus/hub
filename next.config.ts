@@ -1,3 +1,4 @@
+import { withSentryConfig } from '@sentry/nextjs/config'
 import type { NextConfig } from 'next'
 
 // Security headers for every response. The page Content-Security-Policy with
@@ -117,4 +118,14 @@ const nextConfig: NextConfig = {
 	skipTrailingSlashRedirect: true,
 }
 
-export default nextConfig
+export default withSentryConfig(nextConfig, {
+	org: 'amblydia',
+	project: 'bedrocknexus-hub',
+	// The commit (a Docker build arg in CI); detected from git otherwise.
+	release: { name: process.env.SENTRY_RELEASE || undefined },
+	// Source maps are uploaded only when SENTRY_AUTH_TOKEN is set at build time.
+	authToken: process.env.SENTRY_AUTH_TOKEN,
+	widenClientFileUpload: true,
+	// Only print source map upload logs in CI.
+	silent: !process.env.CI,
+})
