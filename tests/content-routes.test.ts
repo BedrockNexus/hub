@@ -6,6 +6,7 @@ const { fetchQuery, fetchAuthQuery, getSiteSeo } = vi.hoisted(() => ({
 	getSiteSeo: vi.fn(),
 }))
 
+vi.mock('server-only', () => ({}))
 vi.mock('convex/nextjs', () => ({ fetchQuery }))
 // The data cache needs a Next.js request; run the query directly in tests.
 vi.mock('next/cache', () => ({ unstable_cache: (load: unknown) => load }))

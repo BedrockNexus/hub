@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation'
 import { PluginDetailShell } from '@/components/plugins/detail/plugin-detail-shell'
 import { canonicalPlugin } from '@/lib/canonical-content'
 import type { ContentSearchParams } from '@/lib/content-routes'
+import { pluginReadmeUrlBase } from '@/lib/plugins/readme-urls'
+import { renderMarkdown } from '@/lib/rendered-markdown'
 import { absoluteUrl } from '@/lib/seo'
 
 interface Props {
@@ -37,11 +39,17 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 	}
 }
 export default async function Page(props: Props) {
-	const { slug, version } = await releaseData(props)
+	const { slug, version, detail, release } = await releaseData(props)
 	return (
 		<PluginDetailShell
 			activeTab="versions"
 			releaseVersion={version}
+			renderedMarkdown={renderMarkdown([
+				{
+					content: release.changelog,
+					relativeUrlBase: pluginReadmeUrlBase(detail.repository),
+				},
+			])}
 			slug={slug}
 		/>
 	)

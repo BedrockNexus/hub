@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import { ServerDetailShell } from '@/components/servers/detail/server-detail-shell'
 import { canonicalServer } from '@/lib/canonical-content'
 import type { ContentSearchParams } from '@/lib/content-routes'
+import { renderMarkdown } from '@/lib/rendered-markdown'
 import { absoluteUrl } from '@/lib/seo'
 import { serverHref } from '@/lib/server-routes'
 
@@ -51,7 +52,13 @@ export default async function ServerPage({
 				}}
 				type="application/ld+json"
 			/>
-			<ServerDetailShell activeTab="description" slug={slug} />
+			<ServerDetailShell
+				activeTab="description"
+				renderedMarkdown={renderMarkdown([
+					{ content: server.description },
+				])}
+				slug={slug}
+			/>
 		</>
 	)
 }

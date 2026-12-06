@@ -25,6 +25,7 @@ import {
 	SideCard,
 } from '@/components/detail/detail-parts'
 import { GalleryGrid } from '@/components/detail/gallery-grid'
+import type { RenderedMarkdown } from '@/components/editor/markdown'
 import { OwnerCard } from '@/components/owner/owner-card'
 import { ServerAbout } from '@/components/servers/detail/server-about'
 import { ServerReviews } from '@/components/servers/detail/server-reviews'
@@ -263,9 +264,12 @@ function LiveStatusCard({ server, status, online }: ServerPartProps) {
 export function ServerDetailShell({
 	activeTab,
 	slug,
+	renderedMarkdown,
 }: {
 	activeTab: ServerDetailTab
 	slug: string
+	/** The description, rendered by the page on the server. */
+	renderedMarkdown?: RenderedMarkdown
 }) {
 	const server = useQuery(api.functions.servers.servers.getPublishedBySlug, {
 		slug,
@@ -333,7 +337,10 @@ export function ServerDetailShell({
 			default:
 				return (
 					<>
-						<ServerAbout description={server.description} />
+						<ServerAbout
+							description={server.description}
+							renderedMarkdown={renderedMarkdown}
+						/>
 						<ServerStatusHistory serverId={server._id} />
 					</>
 				)

@@ -1,6 +1,8 @@
 import { PluginDetailShell } from '@/components/plugins/detail/plugin-detail-shell'
 import { canonicalPlugin } from '@/lib/canonical-content'
 import type { ContentSearchParams } from '@/lib/content-routes'
+import { pluginReadmeUrlBase } from '@/lib/plugins/readme-urls'
+import { renderMarkdown } from '@/lib/rendered-markdown'
 import { absoluteUrl } from '@/lib/seo'
 
 interface PluginPageProps {
@@ -45,7 +47,16 @@ export default async function PluginPage({
 				}}
 				type="application/ld+json"
 			/>
-			<PluginDetailShell activeTab="description" slug={slug} />
+			<PluginDetailShell
+				activeTab="description"
+				renderedMarkdown={renderMarkdown([
+					{
+						content: result.description,
+						relativeUrlBase: pluginReadmeUrlBase(result.repository),
+					},
+				])}
+				slug={slug}
+			/>
 		</>
 	)
 }

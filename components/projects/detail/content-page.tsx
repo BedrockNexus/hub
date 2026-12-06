@@ -12,6 +12,7 @@ import {
 } from '@/lib/content-routes'
 import { normalizeProjectType, type ProjectType } from '@/lib/project-artifacts'
 import { projectMetadataSeoProperties } from '@/lib/project-metadata'
+import { renderMarkdown } from '@/lib/rendered-markdown'
 import { absoluteUrl, truncateDescription } from '@/lib/seo'
 import { socialMetadata } from '@/lib/social-metadata'
 import {
@@ -113,6 +114,29 @@ export async function contentMetadata(
 	}
 }
 
+/** The Markdown the active tab shows, rendered here instead of in the browser. */
+async function tabMarkdown(
+	project: Awaited<ReturnType<typeof getContent>>,
+	tab: ProjectDetailTab,
+	version: string | undefined,
+) {
+	if (tab === 'description') {
+		return renderMarkdown([{ content: project.description }])
+	}
+	if (tab !== 'releases') {
+		return undefined
+	}
+	const releases = await cachedQuery(
+		api.functions.projects.versions.listPublic,
+		{ projectId: project._id },
+	)
+	return renderMarkdown(
+		(releases ?? [])
+			.filter((release) => !version || release.version === version)
+			.map((release) => ({ content: release.changelog })),
+	)
+}
+
 export async function ContentPage({
 	params,
 	searchParams,
@@ -183,6 +207,7 @@ export async function ContentPage({
 				activeTab={tab}
 				expectedType={type}
 				releaseVersion={version}
+				renderedMarkdown={await tabMarkdown(project, tab, version)}
 				slug={slug}
 			/>
 		</>

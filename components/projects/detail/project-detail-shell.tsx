@@ -16,6 +16,7 @@ import Link from 'next/link'
 import { RecordView } from '@/components/analytics/record-view'
 import { DetailTabs } from '@/components/detail/detail-parts'
 import { GalleryGrid } from '@/components/detail/gallery-grid'
+import type { RenderedMarkdown } from '@/components/editor/markdown'
 import { ProjectAbout } from '@/components/projects/detail/project-about'
 import { ProjectReleaseDetails } from '@/components/projects/detail/project-release-details'
 import { ProjectReleases } from '@/components/projects/detail/project-releases'
@@ -233,11 +234,14 @@ export function ProjectDetailShell({
 	activeTab,
 	releaseVersion,
 	slug,
+	renderedMarkdown,
 }: {
 	activeTab: ProjectDetailTab
 	expectedType: ProjectType
 	releaseVersion?: string
 	slug: string
+	/** The description and changelogs, rendered by the page on the server. */
+	renderedMarkdown?: RenderedMarkdown
 }) {
 	const content = useQuery(
 		api.functions.projects.projects.getPublishedBySlug,
@@ -314,12 +318,14 @@ export function ProjectDetailShell({
 						projectSlug={slug}
 						projectType={projectType}
 						release={selected}
+						renderedMarkdown={renderedMarkdown}
 					/>
 				) : (
 					<ProjectReleases
 						projectSlug={slug}
 						projectType={projectType}
 						releases={versions}
+						renderedMarkdown={renderedMarkdown}
 					/>
 				)
 			}
@@ -332,7 +338,12 @@ export function ProjectDetailShell({
 					/>
 				)
 			default:
-				return <ProjectAbout description={content.description} />
+				return (
+					<ProjectAbout
+						description={content.description}
+						renderedMarkdown={renderedMarkdown}
+					/>
+				)
 		}
 	})()
 

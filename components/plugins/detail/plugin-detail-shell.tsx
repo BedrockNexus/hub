@@ -29,7 +29,7 @@ import {
 import { GalleryGrid } from '@/components/detail/gallery-grid'
 import { ReleaseHistory } from '@/components/detail/release-history'
 import { VersionActions } from '@/components/detail/version-actions'
-import { RichTextViewer } from '@/components/editor/rich-text-viewer'
+import { Markdown, type RenderedMarkdown } from '@/components/editor/markdown'
 import { OwnerCard } from '@/components/owner/owner-card'
 import { PluginReviews } from '@/components/plugins/detail/plugin-reviews'
 import { RatingLabel, TagChip } from '@/components/servers/server-bits'
@@ -39,6 +39,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/convex/_generated/api'
 import { formatBytes } from '@/lib/plugins/format-registry'
+import { pluginReadmeUrlBase } from '@/lib/plugins/readme-urls'
 
 export type PluginDetailTab = 'description' | 'gallery' | 'versions' | 'reviews'
 
@@ -58,14 +59,6 @@ function downloadHref(slug: string, version: PluginVersion) {
 }
 
 /** README-style markdown: relative images and links point into the repo. */
-function relativeUrlBase(repository: PluginDetail['repository']) {
-	const branch = encodeURIComponent(repository.defaultBranch)
-	return {
-		images: `https://raw.githubusercontent.com/${repository.fullName}/${branch}/`,
-		links: `https://github.com/${repository.fullName}/blob/${branch}/`,
-	}
-}
-
 function DetailSkeleton() {
 	return (
 		<div className="flex-1">
@@ -223,9 +216,11 @@ function PluginHero({
 function PluginVersions({
 	detail,
 	selectedVersion,
+	renderedMarkdown,
 }: {
 	detail: PluginDetail
 	selectedVersion?: string
+	renderedMarkdown?: RenderedMarkdown
 }) {
 	const { project } = detail
 	const entries = detail.versions
@@ -254,11 +249,12 @@ function PluginVersions({
 							<h2 className="font-semibold text-lg">Changelog</h2>
 						) : null}
 						{version.changelog?.trim() ? (
-							<RichTextViewer
+							<Markdown
 								content={version.changelog}
-								relativeUrlBase={relativeUrlBase(
+								relativeUrlBase={pluginReadmeUrlBase(
 									detail.repository,
 								)}
+								rendered={renderedMarkdown}
 							/>
 						) : (
 							<p className="text-muted-foreground text-sm">
@@ -480,10 +476,13 @@ export function PluginDetailShell({
 	activeTab,
 	slug,
 	releaseVersion,
+	renderedMarkdown,
 }: {
 	activeTab: PluginDetailTab
 	slug: string
 	releaseVersion?: string
+	/** The description and changelogs, rendered by the page on the server. */
+	renderedMarkdown?: RenderedMarkdown
 }) {
 	const detail = useQuery(api.functions.plugins.catalog.getProject, { slug })
 	const gallery = useQuery(
@@ -531,6 +530,7 @@ export function PluginDetailShell({
 				return (
 					<PluginVersions
 						detail={detail}
+						renderedMarkdown={renderedMarkdown}
 						selectedVersion={releaseVersion}
 					/>
 				)
@@ -547,11 +547,12 @@ export function PluginDetailShell({
 					<Card>
 						<CardContent>
 							{detail.description?.trim() ? (
-								<RichTextViewer
+								<Markdown
 									content={detail.description}
-									relativeUrlBase={relativeUrlBase(
+									relativeUrlBase={pluginReadmeUrlBase(
 										detail.repository,
 									)}
+									rendered={renderedMarkdown}
 								/>
 							) : (
 								<p className="text-muted-foreground">

@@ -5,7 +5,7 @@ import {
 } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import Link from 'next/link'
-import { RichTextViewer } from '@/components/editor/rich-text-viewer'
+import { Markdown, type RenderedMarkdown } from '@/components/editor/markdown'
 import {
 	formatReleaseBytes,
 	type PublicProjectRelease,
@@ -29,11 +29,13 @@ export function ProjectReleaseDetails({
 	projectSlug,
 	projectType,
 	release,
+	renderedMarkdown,
 }: {
 	projectName: string
 	projectSlug: string
 	projectType: ProjectType
 	release: PublicProjectRelease
+	renderedMarkdown?: RenderedMarkdown
 }) {
 	const releasePolicy = getProjectReleasePolicy(projectType)
 
@@ -98,7 +100,10 @@ export function ProjectReleaseDetails({
 					<section className="space-y-3">
 						<h3 className="font-semibold text-lg">Changelog</h3>
 						{release.changelog ? (
-							<RichTextViewer content={release.changelog} />
+							<Markdown
+								content={release.changelog}
+								rendered={renderedMarkdown}
+							/>
 						) : (
 							<p className="text-muted-foreground text-sm">
 								No changelog was provided for this release.

@@ -1,5 +1,5 @@
 import { ReleaseHistory } from '@/components/detail/release-history'
-import { RichTextViewer } from '@/components/editor/rich-text-viewer'
+import { Markdown, type RenderedMarkdown } from '@/components/editor/markdown'
 import { ProjectVersionActions } from '@/components/projects/detail/project-version-actions'
 import type { Id } from '@/convex/_generated/dataModel'
 import { contentHref } from '@/lib/content-routes'
@@ -36,10 +36,12 @@ export function ProjectReleases({
 	projectType,
 	projectSlug,
 	releases,
+	renderedMarkdown,
 }: {
 	projectType: ProjectType
 	projectSlug: string
 	releases: PublicProjectRelease[] | undefined
+	renderedMarkdown?: RenderedMarkdown
 }) {
 	return (
 		<ReleaseHistory
@@ -53,7 +55,10 @@ export function ProjectReleases({
 				downloads: release.downloads,
 				size: formatReleaseBytes(release.fileSize),
 				notes: release.changelog?.trim() ? (
-					<RichTextViewer content={release.changelog} />
+					<Markdown
+						content={release.changelog}
+						rendered={renderedMarkdown}
+					/>
 				) : (
 					<p className="text-muted-foreground text-sm">
 						No changelog was provided for this release.
