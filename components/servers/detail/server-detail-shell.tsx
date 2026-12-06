@@ -14,6 +14,7 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import { useQuery } from 'convex/react'
 import type { FunctionReturnType } from 'convex/server'
 import { formatDistanceToNowStrict } from 'date-fns'
+import dynamic from 'next/dynamic'
 import Image from 'next/image'
 import Link from 'next/link'
 import { RecordView } from '@/components/analytics/record-view'
@@ -29,7 +30,6 @@ import type { RenderedMarkdown } from '@/components/editor/markdown'
 import { OwnerCard } from '@/components/owner/owner-card'
 import { ServerAbout } from '@/components/servers/detail/server-about'
 import { ServerReviews } from '@/components/servers/detail/server-reviews'
-import { ServerStatusHistory } from '@/components/servers/detail/server-status-history'
 import { ServerAddress } from '@/components/servers/server-address'
 import {
 	LogoTile,
@@ -42,6 +42,16 @@ import { ListingSocialActions } from '@/components/social/social-buttons'
 import { buttonVariants } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/convex/_generated/api'
+
+// The status history chart (charts, d3 and motion) loads after the page, so
+// it stays out of the code every server page needs before it can show.
+const ServerStatusHistory = dynamic(
+	() =>
+		import('@/components/servers/detail/server-status-history').then(
+			(module) => module.ServerStatusHistory,
+		),
+	{ ssr: false, loading: () => <Skeleton className="h-64" /> },
+)
 
 export type ServerDetailTab = 'description' | 'gallery' | 'reviews'
 

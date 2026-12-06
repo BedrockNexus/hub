@@ -1,7 +1,7 @@
 import {
+	addIntegration,
 	captureRouterTransitionStart,
 	init,
-	replayIntegration,
 } from '@sentry/nextjs'
 
 // Browser SDK. Without NEXT_PUBLIC_SENTRY_DSN (set at build time) nothing is
@@ -18,10 +18,32 @@ init({
 	// Every trace in development, 10% in production.
 	tracesSampleRate: process.env.NODE_ENV === 'development' ? 1.0 : 0.1,
 
-	integrations: [replayIntegration()],
-	// Replays only for sessions with an error (masked text and media).
+	// Replays only for sessions with an error (masked text and media). The
+	// integration itself is added below, once the page is idle.
 	replaysSessionSampleRate: 0,
 	replaysOnErrorSampleRate: 1.0,
 })
+
+/**
+ * Session Replay is about 40 KB and only matters once something goes wrong,
+ * so it loads when the browser is idle instead of with the code every page
+ * needs first. It starts buffering from then on; an error in the first
+ * moments of a visit is still reported, just without a replay.
+ */
+function loadReplay() {
+	import('@sentry/replay')
+		.then(({ replayIntegration }) => addIntegration(replayIntegration()))
+		.catch(() => {
+			// A failed chunk load only means this visit has no replay.
+		})
+}
+
+if (process.env.NEXT_PUBLIC_SENTRY_DSN && typeof window !== 'undefined') {
+	if ('requestIdleCallback' in window) {
+		window.requestIdleCallback(loadReplay, { timeout: 5000 })
+	} else {
+		setTimeout(loadReplay, 3000)
+	}
+}
 
 export const onRouterTransitionStart = captureRouterTransitionStart
