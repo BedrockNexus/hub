@@ -1,12 +1,12 @@
 import { ArrowRight02Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { fetchQuery } from 'convex/nextjs'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { HeaderStats } from '@/components/header-stats'
 import { PageShell } from '@/components/page-shell'
 import { SoftwareLogo } from '@/components/software/software-logo'
 import { api } from '@/convex/_generated/api'
+import { cachedQuery } from '@/lib/cached-query'
 import { getSiteFeatures } from '@/lib/site-settings'
 import { socialMetadata } from '@/lib/social-metadata'
 import { cn } from '@/lib/utils'
@@ -56,7 +56,7 @@ function CardStat({
 
 export default async function SoftwarePage() {
 	const [software, features] = await Promise.all([
-		fetchQuery(api.functions.servers.software.directory, {}),
+		cachedQuery(api.functions.servers.software.directory, {}),
 		getSiteFeatures(),
 	])
 	const totalServers = software.reduce(

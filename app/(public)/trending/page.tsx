@@ -1,10 +1,10 @@
-import { fetchQuery } from 'convex/nextjs'
 import type { Metadata } from 'next'
 import { SectionHeading } from '@/components/home/section-heading'
 import { PageShell } from '@/components/page-shell'
 import { ProjectCard } from '@/components/projects/project-card'
 import { ServerCard } from '@/components/servers/server-card'
 import { api } from '@/convex/_generated/api'
+import { cachedQuery } from '@/lib/cached-query'
 import { contentDirectory } from '@/lib/content-routes'
 import {
 	PROJECT_TYPE_PLURAL_LABELS,
@@ -33,16 +33,16 @@ const EMPTY_CLASS =
 
 export default async function TrendingPage() {
 	const [servers, addons, resourcePacks] = await Promise.all([
-		fetchQuery(api.functions.servers.listing.browse, {
+		cachedQuery(api.functions.servers.listing.browse, {
 			sort: 'trending',
 			paginationOpts: { cursor: null, numItems: SERVERS_SHOWN },
 		}),
-		fetchQuery(api.functions.projects.listing.browse, {
+		cachedQuery(api.functions.projects.listing.browse, {
 			type: 'addon',
 			sort: 'trending',
 			paginationOpts: { cursor: null, numItems: PROJECTS_SHOWN },
 		}),
-		fetchQuery(api.functions.projects.listing.browse, {
+		cachedQuery(api.functions.projects.listing.browse, {
 			type: 'resource_pack',
 			sort: 'trending',
 			paginationOpts: { cursor: null, numItems: PROJECTS_SHOWN },

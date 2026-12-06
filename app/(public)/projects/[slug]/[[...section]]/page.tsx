@@ -1,6 +1,6 @@
-import { fetchQuery } from 'convex/nextjs'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { api } from '@/convex/_generated/api'
+import { cachedQuery } from '@/lib/cached-query'
 import {
 	type ContentSearchParams,
 	contentHref,
@@ -18,7 +18,7 @@ export default async function Page({
 		params,
 		searchParams,
 	])
-	const project = await fetchQuery(
+	const project = await cachedQuery(
 		api.functions.projects.projects.getPublishedBySlug,
 		{ slug },
 	)

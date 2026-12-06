@@ -1,6 +1,5 @@
 import { DiscordIcon, GlobeIcon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { fetchQuery } from 'convex/nextjs'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -14,6 +13,7 @@ import { ServerCard } from '@/components/servers/server-card'
 import { FollowButton } from '@/components/social/social-buttons'
 import { buttonVariants } from '@/components/ui/button'
 import { api } from '@/convex/_generated/api'
+import { cachedQuery } from '@/lib/cached-query'
 import {
 	normalizeProjectType,
 	PROJECT_TYPE_PLURAL_LABELS,
@@ -31,7 +31,7 @@ export async function generateMetadata({
 	params,
 }: OrganizationPageProps): Promise<Metadata> {
 	const { slug } = await params
-	const organization = await fetchQuery(
+	const organization = await cachedQuery(
 		api.functions.site.organizations.getPublicBySlug,
 		{ slug },
 	)
@@ -62,7 +62,7 @@ export default async function OrganizationPage({
 	params,
 }: OrganizationPageProps) {
 	const { slug } = await params
-	const organization = await fetchQuery(
+	const organization = await cachedQuery(
 		api.functions.site.organizations.getPublicBySlug,
 		{ slug },
 	)
@@ -73,7 +73,7 @@ export default async function OrganizationPage({
 	const features = await getSiteFeatures()
 	const plugins = features.pluginsEnabled
 		? ((
-				await fetchQuery(
+				await cachedQuery(
 					api.functions.plugins.catalog.listByOrganizationSlug,
 					{ slug },
 				)

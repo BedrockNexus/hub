@@ -1,5 +1,4 @@
 import { SearchMinusIcon } from '@hugeicons/core-free-icons'
-import { fetchQuery } from 'convex/nextjs'
 import type { Metadata, Route } from 'next'
 import Link from 'next/link'
 import { Suspense } from 'react'
@@ -9,6 +8,7 @@ import { PluginGrid } from '@/components/plugins/plugin-card'
 import { PluginSearchFilters } from '@/components/plugins/plugin-search-filters'
 import { buttonVariants } from '@/components/ui/button'
 import { api } from '@/convex/_generated/api'
+import { cachedQuery } from '@/lib/cached-query'
 import { socialMetadata } from '@/lib/social-metadata'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -48,8 +48,8 @@ export default async function ExplorePage({
 	const requestedSort = first(params.sort)
 	const cursor = first(params.cursor) || null
 	const [allSoftware, categories] = await Promise.all([
-		fetchQuery(api.functions.plugins.catalog.listSoftware, {}),
-		fetchQuery(api.functions.plugins.categories.list, {}),
+		cachedQuery(api.functions.plugins.catalog.listSoftware, {}),
+		cachedQuery(api.functions.plugins.categories.list, {}),
 	])
 	const software = allSoftware.filter((item) => item.supportsPlugins)
 	const categorySlugs = list(
@@ -72,14 +72,14 @@ export default async function ExplorePage({
 		categorySlugs,
 		sort,
 	}
-	const result = await fetchQuery(
+	const result = await cachedQuery(
 		api.functions.plugins.catalog.explore,
 		queryArgs,
 	).catch((error: unknown) => {
 		if (!cursor) {
 			throw error
 		}
-		return fetchQuery(api.functions.plugins.catalog.explore, {
+		return cachedQuery(api.functions.plugins.catalog.explore, {
 			...queryArgs,
 			paginationOpts: { ...queryArgs.paginationOpts, cursor: null },
 		})

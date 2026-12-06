@@ -1,6 +1,5 @@
 import { LinkSquare01Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { fetchQuery } from 'convex/nextjs'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { HeaderStats } from '@/components/header-stats'
@@ -12,6 +11,7 @@ import { ServerCard } from '@/components/servers/server-card'
 import { SoftwareLogo } from '@/components/software/software-logo'
 import { buttonVariants } from '@/components/ui/button'
 import { api } from '@/convex/_generated/api'
+import { cachedQuery } from '@/lib/cached-query'
 import { getSiteFeatures } from '@/lib/site-settings'
 import { socialMetadata } from '@/lib/social-metadata'
 
@@ -25,7 +25,7 @@ const MIN_SERVERS_TO_INDEX = 3
 
 async function loadPage(slug: string) {
 	const [entry, features] = await Promise.all([
-		fetchQuery(api.functions.servers.software.getDirectoryEntry, { slug }),
+		cachedQuery(api.functions.servers.software.getDirectoryEntry, { slug }),
 		getSiteFeatures(),
 	])
 	if (!entry) {
@@ -33,7 +33,7 @@ async function loadPage(slug: string) {
 	}
 	const plugins = features.pluginsEnabled
 		? ((
-				await fetchQuery(api.functions.plugins.catalog.getSoftware, {
+				await cachedQuery(api.functions.plugins.catalog.getSoftware, {
 					slug,
 				})
 			)?.projects ?? [])

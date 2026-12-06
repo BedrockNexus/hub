@@ -1,16 +1,19 @@
-import { fetchQuery } from 'convex/nextjs'
 import { CreatorDirectory } from '@/components/creators/creator-directory'
 import { SectionHeading } from '@/components/home/section-heading'
 import { api } from '@/convex/_generated/api'
+import { cachedQuery } from '@/lib/cached-query'
 
 /**
  * The top creators and organizations together; nothing at all while nobody
  * has published.
  */
 export async function PopularCreatorsSection() {
-	const creators = await fetchQuery(api.functions.site.creators.listPopular, {
-		limit: 6,
-	}).catch(() => [])
+	const creators = await cachedQuery(
+		api.functions.site.creators.listPopular,
+		{
+			limit: 6,
+		},
+	).catch(() => [])
 	if (creators.length === 0) {
 		return null
 	}

@@ -1,8 +1,8 @@
-import { fetchQuery } from 'convex/nextjs'
 import type { Metadata } from 'next'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { cache } from 'react'
 import { api } from '@/convex/_generated/api'
+import { cachedQuery } from '@/lib/cached-query'
 import { projectReference } from '@/lib/content-reference'
 import {
 	type ContentSearchParams,
@@ -25,7 +25,7 @@ export interface ContentPageProps {
 }
 
 const getContent = cache(async (slug: string, type: ProjectType) => {
-	const project = await fetchQuery(
+	const project = await cachedQuery(
 		api.functions.projects.projects.getPublishedBySlug,
 		{ slug },
 	)
@@ -72,10 +72,13 @@ export async function contentMetadata(
 	const { tab, version } = resolveSection(section)
 	const project = await getContent(slug, type)
 	const release = version
-		? await fetchQuery(api.functions.projects.versions.getPublicByVersion, {
-				slug,
-				version,
-			})
+		? await cachedQuery(
+				api.functions.projects.versions.getPublicByVersion,
+				{
+					slug,
+					version,
+				},
+			)
 		: null
 	if (version && !release) {
 		notFound()
@@ -119,7 +122,7 @@ export async function ContentPage({
 	const { tab, version } = resolveSection(section)
 	const project = await getContent(slug, type)
 	if (version) {
-		const release = await fetchQuery(
+		const release = await cachedQuery(
 			api.functions.projects.versions.getPublicByVersion,
 			{ slug, version },
 		)

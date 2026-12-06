@@ -1,8 +1,8 @@
-import { fetchQuery } from 'convex/nextjs'
 import type { Metadata } from 'next'
 import { PageShell } from '@/components/page-shell'
 import { PickGrid, PicksDisclosure } from '@/components/picks/pick-grid'
 import { api } from '@/convex/_generated/api'
+import { cachedQuery } from '@/lib/cached-query'
 import { socialMetadata } from '@/lib/social-metadata'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -19,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function PicksPage() {
-	const picks = await fetchQuery(api.functions.site.picks.list, {})
+	const picks = await cachedQuery(api.functions.site.picks.list, {})
 
 	return (
 		<PageShell

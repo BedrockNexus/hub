@@ -1,7 +1,7 @@
-import { fetchQuery } from 'convex/nextjs'
 import type { Metadata } from 'next'
 import { CollectionView } from '@/components/collections/collection-view'
 import { api } from '@/convex/_generated/api'
+import { cachedQuery } from '@/lib/cached-query'
 import { decodeRouteParam } from '@/lib/route-params'
 import { truncateDescription } from '@/lib/seo'
 import { socialMetadata } from '@/lib/social-metadata'
@@ -15,7 +15,7 @@ export async function generateMetadata({
 }: CollectionPageProps): Promise<Metadata> {
 	const ref = decodeRouteParam((await params).ref)
 	// Signed-out view: private collections come back null here.
-	const collection = await fetchQuery(
+	const collection = await cachedQuery(
 		api.functions.social.collections.getByRef,
 		{
 			ref,

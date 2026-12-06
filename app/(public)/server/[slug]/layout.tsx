@@ -1,6 +1,6 @@
-import { fetchQuery } from 'convex/nextjs'
 import type { Metadata } from 'next'
 import { api } from '@/convex/_generated/api'
+import { cachedQuery } from '@/lib/cached-query'
 import { decodeRouteParam } from '@/lib/route-params'
 import { absoluteUrl, truncateDescription } from '@/lib/seo'
 import { serverHref } from '@/lib/server-routes'
@@ -15,7 +15,7 @@ export async function generateMetadata({
 	params,
 }: ServerLayoutProps): Promise<Metadata> {
 	const slug = decodeRouteParam((await params).slug)
-	const server = await fetchQuery(
+	const server = await cachedQuery(
 		api.functions.servers.servers.getPublishedBySlug,
 		{ slug },
 	)

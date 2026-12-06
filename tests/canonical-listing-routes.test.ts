@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({ query: vi.fn(), authQuery: vi.fn() }))
 vi.mock('server-only', () => ({}))
 vi.mock('convex/nextjs', () => ({ fetchQuery: mocks.query }))
+// The data cache needs a Next.js request; run the query directly in tests.
+vi.mock('next/cache', () => ({ unstable_cache: (load: unknown) => load }))
 vi.mock('@/lib/auth-server', () => ({ fetchAuthQuery: mocks.authQuery }))
 vi.mock('next/navigation', () => ({
 	notFound: () => {

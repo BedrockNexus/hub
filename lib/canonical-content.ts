@@ -3,10 +3,10 @@ import {
 	withContentSearch,
 } from '@/lib/content-routes'
 import 'server-only'
-import { fetchQuery } from 'convex/nextjs'
 import { notFound, permanentRedirect, redirect } from 'next/navigation'
 import { api } from '@/convex/_generated/api'
 import { fetchAuthQuery } from '@/lib/auth-server'
+import { cachedQuery } from '@/lib/cached-query'
 import { decodeRouteParam } from '@/lib/route-params'
 import { serverHref, serverReference } from '@/lib/server-routes'
 
@@ -16,7 +16,7 @@ export async function canonicalPlugin(
 	search: ContentSearchParams = {},
 ) {
 	const reference = decodeRouteParam(encodedReference)
-	const result = await fetchQuery(api.functions.plugins.catalog.getProject, {
+	const result = await cachedQuery(api.functions.plugins.catalog.getProject, {
 		slug: reference,
 	})
 	if (!result) {
@@ -39,7 +39,7 @@ export async function canonicalServer(
 	search: ContentSearchParams = {},
 ) {
 	const reference = decodeRouteParam(encodedReference)
-	const server = await fetchQuery(
+	const server = await cachedQuery(
 		api.functions.servers.servers.getPublishedBySlug,
 		{ slug: reference },
 	)
@@ -60,7 +60,7 @@ export async function legacyServer(
 	search: ContentSearchParams = {},
 ) {
 	const reference = decodeRouteParam(encodedReference)
-	const server = await fetchQuery(
+	const server = await cachedQuery(
 		api.functions.servers.servers.getPublishedBySlug,
 		{ slug: reference },
 	)

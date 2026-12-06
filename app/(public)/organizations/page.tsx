@@ -1,4 +1,3 @@
-import { fetchQuery } from 'convex/nextjs'
 import type { Metadata } from 'next'
 import {
 	CreatorDirectory,
@@ -6,6 +5,7 @@ import {
 } from '@/components/creators/creator-directory'
 import { PageShell } from '@/components/page-shell'
 import { api } from '@/convex/_generated/api'
+import { cachedQuery } from '@/lib/cached-query'
 import { socialMetadata } from '@/lib/social-metadata'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -22,7 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function OrganizationsPage() {
-	const organizations = await fetchQuery(
+	const organizations = await cachedQuery(
 		api.functions.site.creators.listPopular,
 		{ ownerType: 'organization' },
 	)

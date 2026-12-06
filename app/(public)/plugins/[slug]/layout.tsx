@@ -1,7 +1,7 @@
-import { fetchQuery } from 'convex/nextjs'
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { api } from '@/convex/_generated/api'
+import { cachedQuery } from '@/lib/cached-query'
 import { absoluteUrl, truncateDescription } from '@/lib/seo'
 import { socialMetadata } from '@/lib/social-metadata'
 
@@ -14,7 +14,7 @@ export async function generateMetadata({
 	params,
 }: PluginLayoutProps): Promise<Metadata> {
 	const { slug } = await params
-	const result = await fetchQuery(api.functions.plugins.catalog.getProject, {
+	const result = await cachedQuery(api.functions.plugins.catalog.getProject, {
 		slug,
 	})
 	if (!result) {

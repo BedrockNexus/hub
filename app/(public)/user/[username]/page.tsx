@@ -1,7 +1,7 @@
-import { fetchQuery } from 'convex/nextjs'
 import type { Metadata } from 'next'
 import PublicUserProfileClient from '@/components/user-profile/public-user-profile-client'
 import { api } from '@/convex/_generated/api'
+import { cachedQuery } from '@/lib/cached-query'
 import { absoluteUrl, truncateDescription } from '@/lib/seo'
 import { socialMetadata } from '@/lib/social-metadata'
 
@@ -13,7 +13,7 @@ export async function generateMetadata({
 	params,
 }: PublicUserProfilePageProps): Promise<Metadata> {
 	const { username } = await params
-	const profile = await fetchQuery(
+	const profile = await cachedQuery(
 		api.functions.site.users.getPublicProfileByUsername,
 		{ username },
 	)
