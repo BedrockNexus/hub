@@ -2,6 +2,7 @@
 
 import { Alert01Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
+import { captureException } from '@sentry/nextjs'
 import { useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 
@@ -12,7 +13,7 @@ interface PublicErrorProps {
 
 export default function PublicError({ error, reset }: PublicErrorProps) {
 	useEffect(() => {
-		console.error(error)
+		captureException(error)
 	}, [error])
 
 	return (

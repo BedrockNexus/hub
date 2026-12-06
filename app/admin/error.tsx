@@ -1,5 +1,6 @@
 'use client'
 
+import { captureException } from '@sentry/nextjs'
 import { useEffect } from 'react'
 import { AdminRouteErrorState } from '@/components/admin-dashboard/admin-route-state'
 
@@ -11,7 +12,7 @@ export default function AdminError({
 	reset: () => void
 }) {
 	useEffect(() => {
-		console.error(error)
+		captureException(error)
 	}, [error])
 
 	return <AdminRouteErrorState onReset={reset} />

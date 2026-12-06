@@ -11,13 +11,16 @@ init({
 	dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
 	environment: process.env.NODE_ENV,
 	tunnel: true,
+	// No IP addresses, user details or cookies (see the privacy policy); the
+	// project also has IP storage turned off in Sentry.
+	dataCollection: { userInfo: false, cookies: false },
 
 	// Every trace in development, 10% in production.
 	tracesSampleRate: process.env.NODE_ENV === 'development' ? 1.0 : 0.1,
 
 	integrations: [replayIntegration()],
-	// Replays for 10% of sessions, and for every session with an error.
-	replaysSessionSampleRate: 0.1,
+	// Replays only for sessions with an error (masked text and media).
+	replaysSessionSampleRate: 0,
 	replaysOnErrorSampleRate: 1.0,
 })
 

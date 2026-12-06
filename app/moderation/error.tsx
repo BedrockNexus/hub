@@ -1,5 +1,6 @@
 'use client'
 
+import { captureException } from '@sentry/nextjs'
 import { useEffect } from 'react'
 import {
 	AdminRouteErrorState,
@@ -14,7 +15,7 @@ export default function ModerationError({
 	reset: () => void
 }) {
 	useEffect(() => {
-		console.error(error)
+		captureException(error)
 	}, [error])
 
 	return <AdminRouteErrorState home={MODERATION_HOME} onReset={reset} />

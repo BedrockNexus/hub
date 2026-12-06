@@ -12,7 +12,7 @@ export default function PrivacyPage() {
 	return (
 		<LegalPage
 			description="This policy explains what information Bedrock Nexus handles when you browse the site, create an account, or publish community content."
-			lastUpdated="November 20, 2026"
+			lastUpdated="December 6, 2026"
 			title="Privacy Policy"
 		>
 			<h2>Information we collect</h2>
@@ -146,7 +146,8 @@ export default function PrivacyPage() {
 				of a catalog search but not its words, and download button
 				clicks. It sets no cookies. Account, sign-in, dashboard,
 				moderation and admin pages, user profiles and individual
-				collections are not tracked, and session recording is off.
+				collections are not tracked, and analytics never records
+				sessions.
 			</p>
 			<p>
 				We count page views and server address copies for each listing
@@ -170,6 +171,25 @@ export default function PrivacyPage() {
 				local storage. Blocking essential storage may prevent
 				registration, sign-in, account settings, organizations, and
 				creator dashboards from working.
+			</p>
+
+			<h2>Error monitoring</h2>
+			<p>
+				When something breaks on the site, in the API, or in the Bedrock
+				Nexus app, an error report is sent to Sentry, the error
+				monitoring service we use, which stores it in the United States.
+				A report holds the error, the page or request it happened on,
+				browser or device details, and timing data for a small share of
+				page loads. Reports never include your account details or
+				cookies. Sentry receives your IP address as part of the
+				connection but is set to discard it rather than store it.
+			</p>
+			<p>
+				If a page hits an error, Sentry also keeps a short replay of
+				what happened in that tab just before it, so we can reproduce
+				the problem. All text and form inputs in a replay are masked and
+				images are blocked. Sessions without an error are never
+				recorded. We use these reports only to find and fix problems.
 			</p>
 
 			<h2>Children</h2>
