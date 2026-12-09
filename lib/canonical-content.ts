@@ -7,13 +7,19 @@ import { notFound, permanentRedirect, redirect } from 'next/navigation'
 import { api } from '@/convex/_generated/api'
 import { fetchAuthQuery } from '@/lib/auth-server'
 import { cachedQuery } from '@/lib/cached-query'
+import { type PluginContentKind, pluginHref } from '@/lib/plugins/plugin-href'
 import { decodeRouteParam } from '@/lib/route-params'
 import { serverHref, serverReference } from '@/lib/server-routes'
 
+/**
+ * Loads a public plugin or mod, or 404s. Old references (the slug) and the
+ * wrong section (a mod opened under /plugins) redirect to its canonical URL.
+ */
 export async function canonicalPlugin(
 	encodedReference: string,
 	section = '',
 	search: ContentSearchParams = {},
+	kind: PluginContentKind = 'plugins',
 ) {
 	const reference = decodeRouteParam(encodedReference)
 	const result = await cachedQuery(api.functions.plugins.catalog.getProject, {
@@ -22,10 +28,17 @@ export async function canonicalPlugin(
 	if (!result) {
 		notFound()
 	}
-	if (reference !== result.project.publicId) {
+	if (
+		reference !== result.project.publicId ||
+		kind !== result.project.software.kind
+	) {
 		permanentRedirect(
 			withContentSearch(
-				`/plugins/${result.project.publicId}${section}`,
+				pluginHref(
+					result.project.software.kind,
+					result.project.publicId,
+					section,
+				),
 				search,
 			),
 		)

@@ -2,6 +2,8 @@ import { submissionFields } from './submissions'
 import { defineTable } from 'convex/server'
 import { v } from 'convex/values'
 
+export const pluginContentKind = v.union(v.literal('plugins'), v.literal('mods'))
+
 // Lifecycle (parity with projects)
 export const serverLifecycleStatus = v.union(
 	v.literal('draft'),
@@ -58,6 +60,9 @@ export const tables = {
 		repositoryUrl: v.optional(v.string()),
 		// CDN URL of the logo (functions/servers/software:confirmLogoUpload).
 		logoUrl: v.optional(v.string()),
+		// Which section entries built for it belong to: 'mods' (LeviLamina)
+		// lists them at /mods, anything else at /plugins. Unset means plugins.
+		contentKind: v.optional(pluginContentKind),
 		enabled: v.boolean(),
 		sortOrder: v.number(),
 		createdAt: v.number(),

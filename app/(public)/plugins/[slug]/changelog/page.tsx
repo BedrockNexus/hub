@@ -4,6 +4,7 @@ import {
 	type ContentSearchParams,
 	withContentSearch,
 } from '@/lib/content-routes'
+import { pluginHref } from '@/lib/plugins/plugin-href'
 
 export default async function Page({
 	params,
@@ -17,7 +18,11 @@ export default async function Page({
 	const detail = await canonicalPlugin(slug, '/versions', search)
 	permanentRedirect(
 		withContentSearch(
-			`/plugins/${detail.project.publicId}/versions`,
+			pluginHref(
+				detail.project.software.kind,
+				detail.project.publicId,
+				'/versions',
+			),
 			search,
 		),
 	)

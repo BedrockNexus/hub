@@ -3,6 +3,7 @@
 import { useQuery } from 'convex/react'
 import { api } from '@/convex/_generated/api'
 import { contentHref } from '@/lib/content-routes'
+import { pluginHref } from '@/lib/plugins/plugin-href'
 import { serverHref } from '@/lib/server-routes'
 
 export type HeroKind = 'server' | 'addon' | 'resource_pack' | 'plugin'
@@ -131,7 +132,7 @@ export function useHeroItems(pluginsEnabled: boolean) {
 		key: `plugin-${plugin.slug}`,
 		kind: 'plugin',
 		name: plugin.name,
-		href: `/plugins/${plugin.publicId ?? plugin.slug}`,
+		href: pluginHref(plugin.software.kind, plugin.publicId),
 		image: plugin.iconUrl,
 		detail: plugin.software.name,
 		metric: plugin.latestVersion

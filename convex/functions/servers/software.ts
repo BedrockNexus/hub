@@ -28,6 +28,7 @@ import { toCards } from './listing'
 import { recordAdminAction } from '../../lib/audit'
 import { assertOptionalHttpUrl } from '../../lib/contentValidation'
 import { adminMutation, adminQuery } from '../../lib/functions'
+import { pluginContentKind } from '../../schemas/servers'
 
 /**
  * Server software as structured data, managed by admins at
@@ -47,6 +48,8 @@ const softwareFields = {
 	description: v.string(),
 	websiteUrl: v.optional(v.string()),
 	repositoryUrl: v.optional(v.string()),
+	// Unset keeps plugins; 'mods' moves its entries to /mods.
+	contentKind: v.optional(pluginContentKind),
 	enabled: v.boolean(),
 	sortOrder: v.number(),
 }
@@ -130,6 +133,7 @@ export const create = adminMutation({
 		const now = Date.now()
 		const id = await ctx.db.insert('serverSoftware', {
 			...fields,
+			contentKind: args.contentKind ?? 'plugins',
 			enabled: args.enabled,
 			sortOrder: args.sortOrder,
 			createdAt: now,
@@ -173,8 +177,10 @@ export const update = adminMutation({
 			}
 		}
 
+		const contentKind = args.contentKind ?? software.contentKind ?? 'plugins'
 		await ctx.db.patch(args.id, {
 			...fields,
+			contentKind,
 			enabled: args.enabled,
 			sortOrder: args.sortOrder,
 			updatedAt: Date.now(),
@@ -189,6 +195,10 @@ export const update = adminMutation({
 				slug: fields.slug === software.slug ? undefined : fields.slug,
 				enabled:
 					args.enabled === software.enabled ? undefined : args.enabled,
+				contentKind:
+					contentKind === (software.contentKind ?? 'plugins')
+						? undefined
+						: contentKind,
 			},
 		})
 		return args.id

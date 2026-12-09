@@ -2,6 +2,10 @@ import { v } from 'convex/values'
 import { contentHref } from '../../../lib/content-routes'
 import type { AnnouncementContent } from '../../../lib/discord-announcements'
 import { createPluginDashboardId } from '../../../lib/plugins/plugin-dashboard-id'
+import {
+	pluginHref,
+	softwareContentKind,
+} from '../../../lib/plugins/plugin-href'
 import { serverHref, serverReference } from '../../../lib/server-routes'
 import { internal } from '../../_generated/api'
 import type { Doc } from '../../_generated/dataModel'
@@ -89,11 +93,15 @@ async function contentFor(
 	])
 	if (!release?.cdnKey || release.status !== 'published' || !repository)
 		return null
+	const kind = software ? softwareContentKind(software) : 'plugins'
 	return {
-		category: 'Plugin',
+		category: kind === 'mods' ? 'Mod' : 'Plugin',
 		name: plugin.name,
 		summary: plugin.summary,
-		path: `/plugins/${createPluginDashboardId(repository.githubRepositoryId)}`,
+		path: pluginHref(
+			kind,
+			createPluginDashboardId(repository.githubRepositoryId),
+		),
 		iconUrl: plugin.iconUrl,
 		version: version?.version,
 		software: software?.name,
@@ -107,6 +115,7 @@ const contentValidator = v.object({
 		v.literal('Add-on'),
 		v.literal('Resource pack'),
 		v.literal('Plugin'),
+		v.literal('Mod'),
 	),
 	name: v.string(),
 	summary: v.string(),

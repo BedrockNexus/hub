@@ -39,6 +39,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/convex/_generated/api'
 import { formatBytes } from '@/lib/plugins/format-registry'
+import { pluginHref, pluginSectionPath } from '@/lib/plugins/plugin-href'
 import { pluginReadmeUrlBase } from '@/lib/plugins/readme-urls'
 
 export type PluginDetailTab = 'description' | 'gallery' | 'versions' | 'reviews'
@@ -48,14 +49,28 @@ type PluginDetail = NonNullable<
 >
 type PluginVersion = PluginDetail['versions'][number]
 
-function tabHref(slug: string, tab: PluginDetailTab) {
-	return tab === 'description'
-		? `/plugins/${slug}`
-		: `/plugins/${slug}/${tab}`
+type PluginProject = PluginDetail['project']
+
+/** A section of this plugin's (or mod's) page. */
+function projectHref(project: PluginProject, section = '') {
+	return pluginHref(project.software.kind, project.publicId, section) as Route
 }
 
-function downloadHref(slug: string, version: PluginVersion) {
-	return `/plugins/${slug}/download/${version.normalizedVersion}` as Route
+function tabHref(project: PluginProject, tab: PluginDetailTab) {
+	return projectHref(project, tab === 'description' ? '' : `/${tab}`)
+}
+
+function versionHref(project: PluginProject, version: PluginVersion) {
+	return projectHref(
+		project,
+		`/versions/${encodeURIComponent(version.normalizedVersion)}`,
+	)
+}
+
+// Downloads stay under /plugins for every kind: the route serves both, and
+// published download links must keep working.
+function downloadHref(project: PluginProject, version: PluginVersion) {
+	return `/plugins/${project.publicId}/download/${version.normalizedVersion}` as Route
 }
 
 /** README-style markdown: relative images and links point into the repo. */
@@ -176,10 +191,7 @@ function PluginHero({
 										className: 'min-w-0 flex-1',
 									})}
 									data-track="download_clicked"
-									href={downloadHref(
-										project.publicId,
-										downloadable,
-									)}
+									href={downloadHref(project, downloadable)}
 									prefetch={false}
 									rel="nofollow"
 								>
@@ -233,7 +245,7 @@ function PluginVersions({
 			id: version.normalizedVersion,
 			version: version.version,
 			title: `${project.name} ${version.version}`,
-			href: `/plugins/${project.publicId}/versions/${encodeURIComponent(version.normalizedVersion)}`,
+			href: versionHref(project, version),
 			gameVersions: version.minecraftVersion
 				? [version.minecraftVersion]
 				: [],
@@ -290,10 +302,10 @@ function PluginVersions({
 			),
 			actions: (
 				<VersionActions
-					detailsHref={`/plugins/${project.publicId}/versions/${encodeURIComponent(version.normalizedVersion)}`}
+					detailsHref={versionHref(project, version)}
 					downloadUrl={
 						version.release?.asset
-							? downloadHref(project.publicId, version)
+							? downloadHref(project, version)
 							: undefined
 					}
 					fileName={version.release?.asset?.name}
@@ -306,7 +318,7 @@ function PluginVersions({
 			{selectedVersion ? (
 				<Link
 					className="text-muted-foreground text-sm hover:underline"
-					href={`/plugins/${project.publicId}/versions`}
+					href={projectHref(project, '/versions')}
 				>
 					Back to all versions
 				</Link>
@@ -348,7 +360,7 @@ function PluginSidebar({ detail }: { detail: PluginDetail }) {
 						{project.categories.map((category) => (
 							<Link
 								href={
-									`/plugins?category=${category.slug}` as Route
+									`${pluginSectionPath(project.software.kind)}?category=${category.slug}` as Route
 								}
 								key={category.slug}
 							>
@@ -579,25 +591,25 @@ export function PluginDetailShell({
 							{
 								value: 'description',
 								label: 'Description',
-								href: tabHref(slug, 'description'),
+								href: tabHref(project, 'description'),
 							},
 							{
 								value: 'gallery',
 								label: 'Gallery',
-								href: tabHref(slug, 'gallery'),
+								href: tabHref(project, 'gallery'),
 								count: gallery?.length,
 							},
 
 							{
 								value: 'versions',
 								label: 'Versions',
-								href: tabHref(slug, 'versions'),
+								href: tabHref(project, 'versions'),
 								count: detail.versions.length,
 							},
 							{
 								value: 'reviews',
 								label: 'Reviews',
-								href: tabHref(slug, 'reviews'),
+								href: tabHref(project, 'reviews'),
 								count: project.ratingCount,
 							},
 						]}

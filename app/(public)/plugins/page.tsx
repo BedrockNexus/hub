@@ -48,7 +48,9 @@ export default async function ExplorePage({
 	const requestedSort = first(params.sort)
 	const cursor = first(params.cursor) || null
 	const [allSoftware, categories] = await Promise.all([
-		cachedQuery(api.functions.plugins.catalog.listSoftware, {}),
+		cachedQuery(api.functions.plugins.catalog.listSoftware, {
+			kind: 'plugins',
+		}),
 		cachedQuery(api.functions.plugins.categories.list, {}),
 	])
 	const software = allSoftware.filter((item) => item.supportsPlugins)

@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { api } from '@/convex/_generated/api'
 import { cachedQuery } from '@/lib/cached-query'
+import { pluginHref } from '@/lib/plugins/plugin-href'
 import { absoluteUrl, truncateDescription } from '@/lib/seo'
 import { socialMetadata } from '@/lib/social-metadata'
 
@@ -26,7 +27,7 @@ export async function generateMetadata({
 	const { project } = result
 	const title = project.name
 	const description = truncateDescription(project.summary)
-	const path = `/plugins/${project.publicId}`
+	const path = pluginHref(project.software.kind, project.publicId)
 	return {
 		title,
 		description,

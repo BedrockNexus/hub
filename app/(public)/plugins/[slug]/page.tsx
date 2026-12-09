@@ -1,6 +1,7 @@
 import { PluginDetailShell } from '@/components/plugins/detail/plugin-detail-shell'
 import { canonicalPlugin } from '@/lib/canonical-content'
 import type { ContentSearchParams } from '@/lib/content-routes'
+import { pluginHref } from '@/lib/plugins/plugin-href'
 import { pluginReadmeUrlBase } from '@/lib/plugins/readme-urls'
 import { renderMarkdown } from '@/lib/rendered-markdown'
 import { absoluteUrl } from '@/lib/seo'
@@ -23,7 +24,7 @@ export default async function PluginPage({
 		'@type': 'SoftwareApplication',
 		name: project.name,
 		description: project.summary,
-		url: absoluteUrl(`/plugins/${project.publicId}`),
+		url: absoluteUrl(pluginHref(project.software.kind, project.publicId)),
 		image: project.iconUrl,
 		applicationCategory: 'GameApplication',
 		operatingSystem: project.software.name,

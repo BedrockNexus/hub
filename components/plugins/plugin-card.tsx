@@ -8,8 +8,8 @@ import { LISTING_GRID_CLASS } from '@/components/listings/listing-layout'
 import { RatingLabel, TagChip } from '@/components/servers/server-bits'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Skeleton } from '@/components/ui/skeleton'
+import { type PluginContentKind, pluginHref } from '@/lib/plugins/plugin-href'
 import { cn } from '@/lib/utils'
-
 export interface PublicPluginCard {
 	slug: string
 	publicId?: string
@@ -19,7 +19,7 @@ export interface PublicPluginCard {
 	categories: { slug: string; name: string }[]
 	ratingAverage: number
 	ratingCount: number
-	software: { slug: string; name: string }
+	software: { slug: string; name: string; kind?: PluginContentKind }
 	latestVersion: { version: string } | null
 }
 
@@ -73,7 +73,10 @@ export function PluginCard({ plugin }: { plugin: PublicPluginCard }) {
 					<Link
 						className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
 						href={
-							`/plugins/${plugin.publicId ?? plugin.slug}` as Route
+							pluginHref(
+								plugin.software.kind ?? 'plugins',
+								plugin.publicId ?? plugin.slug,
+							) as Route
 						}
 					>
 						{plugin.name}

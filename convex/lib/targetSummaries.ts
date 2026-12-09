@@ -2,6 +2,11 @@ import { v } from 'convex/values'
 import { contentHref } from '../../lib/content-routes'
 import { normalizeProjectType } from '../../lib/project-artifacts'
 import { serverHref } from '../../lib/server-routes'
+import { createPluginDashboardId } from '../../lib/plugins/plugin-dashboard-id'
+import {
+	pluginHref,
+	softwareContentKind,
+} from '../../lib/plugins/plugin-href'
 import { components } from '../_generated/api'
 import type { QueryCtx } from '../_generated/server'
 import { authComponent } from '../auth'
@@ -83,11 +88,21 @@ export async function summarizeTarget(
 			const id = ctx.db.normalizeId('plugins', target.targetId)
 			const plugin = id ? await ctx.db.get(id) : null
 			if (!plugin || !isPublicPlugin(plugin)) return null
+			const [software, repository] = await Promise.all([
+				ctx.db.get(plugin.softwareId),
+				ctx.db.get(plugin.repositoryId),
+			])
+			const pluginKind = software ? softwareContentKind(software) : 'plugins'
 			return {
 				...base,
-				kind: 'Plugin',
+				kind: pluginKind === 'mods' ? 'Mod' : 'Plugin',
 				name: plugin.name,
-				href: `/plugins/${encodeURIComponent(plugin.slug)}`,
+				href: repository
+					? pluginHref(
+							pluginKind,
+							createPluginDashboardId(repository.githubRepositoryId),
+						)
+					: `/plugins/${encodeURIComponent(plugin.slug)}`,
 				imageUrl: plugin.iconUrl,
 				ownerName: await ownerDisplayName(ctx, plugin.ownerType, plugin.ownerId),
 			}

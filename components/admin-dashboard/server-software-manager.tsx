@@ -50,6 +50,13 @@ import {
 } from '@/components/ui/empty'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
 	Table,
@@ -63,6 +70,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { api } from '@/convex/_generated/api'
 import type { Id } from '@/convex/_generated/dataModel'
 import { useSoftwareLogoUpload } from '@/hooks/use-picture-upload'
+import type { PluginContentKind } from '@/lib/plugins/plugin-href'
 import { resizeSquareImage } from '@/lib/resize-image'
 import { userFacingError } from '@/lib/user-facing-error'
 
@@ -76,6 +84,7 @@ interface SoftwareDraft {
 	description: string
 	websiteUrl: string
 	repositoryUrl: string
+	contentKind: PluginContentKind
 	/** A new logo picked in the form, uploaded when the entry is saved. */
 	logoFile: File | null
 	removeLogo: boolean
@@ -87,8 +96,16 @@ const EMPTY_DRAFT: SoftwareDraft = {
 	description: '',
 	websiteUrl: '',
 	repositoryUrl: '',
+	contentKind: 'plugins',
 	logoFile: null,
 	removeLogo: false,
+}
+
+const CONTENT_KINDS: PluginContentKind[] = ['plugins', 'mods']
+
+const CONTENT_KIND_LABELS: Record<PluginContentKind, string> = {
+	plugins: 'Plugins',
+	mods: 'Mods',
 }
 
 function errorMessage(error: unknown, fallback: string) {
@@ -110,6 +127,7 @@ function draftFor(editing: Software | null): SoftwareDraft {
 				description: editing.description,
 				websiteUrl: editing.websiteUrl ?? '',
 				repositoryUrl: editing.repositoryUrl ?? '',
+				contentKind: editing.contentKind ?? 'plugins',
 				logoFile: null,
 				removeLogo: false,
 			}
@@ -279,6 +297,32 @@ function SoftwareForm({
 					value={draft.repositoryUrl}
 				/>
 			</div>
+			<div className="flex flex-col gap-2">
+				<Label htmlFor="software-kind">Section</Label>
+				<Select
+					onValueChange={(value) =>
+						set('contentKind', value as PluginContentKind)
+					}
+					value={draft.contentKind}
+				>
+					<SelectTrigger className="w-full" id="software-kind">
+						<SelectValue>
+							{CONTENT_KIND_LABELS[draft.contentKind]}
+						</SelectValue>
+					</SelectTrigger>
+					<SelectContent>
+						{CONTENT_KINDS.map((kind) => (
+							<SelectItem key={kind} value={kind}>
+								{CONTENT_KIND_LABELS[kind]}
+							</SelectItem>
+						))}
+					</SelectContent>
+				</Select>
+				<p className="text-muted-foreground text-xs">
+					Where entries built for it are listed. Mods (LeviLamina) go
+					to /mods, everything else to /plugins.
+				</p>
+			</div>
 			<DialogFooter>
 				<Button onClick={onClose} type="button" variant="outline">
 					Cancel
@@ -337,6 +381,7 @@ export function ServerSoftwareManager() {
 				description: draft.description,
 				websiteUrl: draft.websiteUrl || undefined,
 				repositoryUrl: draft.repositoryUrl || undefined,
+				contentKind: draft.contentKind,
 			}
 			let id: Id<'serverSoftware'>
 			if (editing) {
@@ -381,6 +426,7 @@ export function ServerSoftwareManager() {
 				description: item.description,
 				websiteUrl: item.websiteUrl,
 				repositoryUrl: item.repositoryUrl,
+				contentKind: item.contentKind,
 				enabled: !item.enabled,
 				sortOrder: item.sortOrder,
 			})

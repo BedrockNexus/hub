@@ -2,6 +2,7 @@ import { fetchQuery } from 'convex/nextjs'
 import type { MetadataRoute } from 'next'
 import { api } from '@/convex/_generated/api'
 import { contentHref } from '@/lib/content-routes'
+import { pluginHref } from '@/lib/plugins/plugin-href'
 import { absoluteUrl } from '@/lib/seo'
 import { serverHref } from '@/lib/server-routes'
 import { getSiteFeatures } from '@/lib/site-settings'
@@ -94,7 +95,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 	}))
 
 	const pluginEntries: MetadataRoute.Sitemap = plugins.map((plugin) => ({
-		url: absoluteUrl(`/plugins/${plugin.slug}`),
+		url: absoluteUrl(pluginHref(plugin.kind, plugin.slug)),
 		lastModified: new Date(plugin.updatedAt),
 		changeFrequency: 'daily',
 		priority: 0.8,

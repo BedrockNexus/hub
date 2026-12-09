@@ -34,12 +34,25 @@ beforeEach(() => {
 })
 describe('canonical listing redirects', () => {
 	it('redirects public plugin slugs and keeps section links', async () => {
-		mocks.query.mockResolvedValue({ project: { publicId: 'p_6y1' } })
+		mocks.query.mockResolvedValue({
+			project: { publicId: 'p_6y1', software: { kind: 'plugins' } },
+		})
 		await expect(
 			canonicalPlugin('old-plugin', '/versions'),
 		).rejects.toThrow('PERMANENT:/plugins/p_6y1/versions')
 		await expect(
 			canonicalPlugin('p_6y1', '/versions'),
+		).resolves.toBeTruthy()
+	})
+	it('moves a mod opened under /plugins to /mods', async () => {
+		mocks.query.mockResolvedValue({
+			project: { publicId: 'p_6y1', software: { kind: 'mods' } },
+		})
+		await expect(
+			canonicalPlugin('p_6y1', '/versions'),
+		).rejects.toThrow('PERMANENT:/mods/p_6y1/versions')
+		await expect(
+			canonicalPlugin('p_6y1', '/versions', {}, 'mods'),
 		).resolves.toBeTruthy()
 	})
 	it('redirects old server paths and normalizes domains while keeping the tab', async () => {

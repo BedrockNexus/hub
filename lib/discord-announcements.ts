@@ -1,5 +1,5 @@
 export interface AnnouncementContent {
-	category: 'Server' | 'Add-on' | 'Resource pack' | 'Plugin'
+	category: 'Server' | 'Add-on' | 'Resource pack' | 'Plugin' | 'Mod'
 	name: string
 	summary: string
 	path: string

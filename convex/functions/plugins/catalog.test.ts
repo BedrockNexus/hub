@@ -144,6 +144,59 @@ function createTest() {
 }
 
 describe('public registry catalog', () => {
+	it('lists mod software entries under mods, not plugins', async () => {
+		const t = createTest()
+		await createPublishedFixture(t)
+		await t.run(async (ctx) => {
+			const software = await ctx.db
+				.query('serverSoftware')
+				.withIndex('by_slug', (q) => q.eq('slug', 'powernukkitx'))
+				.unique()
+			if (!software) throw new Error('Software fixture is missing.')
+			await ctx.db.patch('serverSoftware', software._id, {
+				contentKind: 'mods',
+			})
+		})
+
+		const explore = (
+			kind: 'plugins' | 'mods',
+			extra: { search?: string; softwareSlugs?: string[] } = {},
+		) =>
+			t.query(api.functions.plugins.catalog.explore, {
+				paginationOpts: { cursor: null, numItems: 12 },
+				sort: extra.search ? 'relevance' : 'latest',
+				kind,
+				...extra,
+			})
+
+		expect((await explore('plugins')).page).toHaveLength(0)
+		expect((await explore('plugins', { search: 'trusted' })).page).toHaveLength(0)
+		expect(
+			(await explore('plugins', { softwareSlugs: ['powernukkitx'] })).page,
+		).toHaveLength(0)
+		const mods = await explore('mods')
+		expect(mods.page).toHaveLength(1)
+		expect(mods.page[0]?.software).toMatchObject({ kind: 'mods' })
+		expect((await explore('mods', { search: 'trusted' })).page).toHaveLength(1)
+
+		const modSoftware = await t.query(
+			api.functions.plugins.catalog.listSoftware,
+			{ kind: 'mods' },
+		)
+		const pluginSoftware = await t.query(
+			api.functions.plugins.catalog.listSoftware,
+			{ kind: 'plugins' },
+		)
+		expect(modSoftware.map((item) => item.slug)).toEqual(['powernukkitx'])
+		expect(pluginSoftware).toHaveLength(0)
+
+		const sitemap = await t.query(
+			api.functions.plugins.catalog.sitemapEntries,
+			{},
+		)
+		expect(sitemap[0]).toMatchObject({ kind: 'mods' })
+	})
+
 	it('returns live public records and sanitized project content', async () => {
 		const t = createTest()
 		await createPublishedFixture(t)
