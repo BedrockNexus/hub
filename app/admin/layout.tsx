@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { AdminDashboardHeader } from '@/components/admin-dashboard/admin-dashboard-header'
 import { AdminDashboardSidebar } from '@/components/admin-dashboard/admin-dashboard-sidebar'
+import { AuthUiProvider } from '@/components/auth-ui-provider'
 import { WorkspaceLayout } from '@/components/workspace-layout'
 import { api } from '@/convex/_generated/api'
 import { fetchAuthQuery, isAuthenticated } from '@/lib/auth-server'
@@ -32,13 +33,15 @@ export default async function AdminLayout({
 	}
 
 	return (
-		<WorkspaceLayout
-			header={<AdminDashboardHeader />}
-			sidebar={
-				<AdminDashboardSidebar className="top-16 h-[calc(100svh-4rem)]" />
-			}
-		>
-			{children}
-		</WorkspaceLayout>
+		<AuthUiProvider>
+			<WorkspaceLayout
+				header={<AdminDashboardHeader />}
+				sidebar={
+					<AdminDashboardSidebar className="top-16 h-[calc(100svh-4rem)]" />
+				}
+			>
+				{children}
+			</WorkspaceLayout>
+		</AuthUiProvider>
 	)
 }

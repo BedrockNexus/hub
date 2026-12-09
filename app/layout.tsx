@@ -5,7 +5,6 @@ import { OpenPanelAnalytics } from '@/components/openpanel-analytics'
 import './globals.css'
 import { headers } from 'next/headers'
 import { NuqsAdapter } from 'nuqs/adapters/next/app'
-import { NextAuthProvider } from '@/components/ba-ui/provider/next-auth-provider'
 import { ConvexClientProvider } from '@/components/convex-client-provider'
 import { ThemeProvider } from '@/components/theme-provider'
 import { Toaster } from '@/components/ui/sonner'
@@ -155,31 +154,24 @@ export default async function RootLayout({
 				>
 					<TooltipProvider>
 						<ConvexClientProvider initialToken={initialToken}>
-							<NextAuthProvider
-								turnstileSiteKey={
-									process.env.TURNSTILE_SITE_KEY || undefined
-								}
-							>
-								{/* Listing filters and data tables keep their state in the URL. */}
-								<NuqsAdapter>
-									{process.env.OPENPANEL_BROWSER_CLIENT_ID ? (
-										<Suspense fallback={null}>
-											<OpenPanelAnalytics
-												apiUrl={
-													process.env
-														.OPENPANEL_API_URL ||
-													'https://api.openpanel.dev'
-												}
-												clientId={
-													process.env
-														.OPENPANEL_BROWSER_CLIENT_ID
-												}
-											/>
-										</Suspense>
-									) : null}
-									{children}
-								</NuqsAdapter>
-							</NextAuthProvider>
+							{/* Listing filters and data tables keep their state in the URL. */}
+							<NuqsAdapter>
+								{process.env.OPENPANEL_BROWSER_CLIENT_ID ? (
+									<Suspense fallback={null}>
+										<OpenPanelAnalytics
+											apiUrl={
+												process.env.OPENPANEL_API_URL ||
+												'https://api.openpanel.dev'
+											}
+											clientId={
+												process.env
+													.OPENPANEL_BROWSER_CLIENT_ID
+											}
+										/>
+									</Suspense>
+								) : null}
+								{children}
+							</NuqsAdapter>
 							<Toaster closeButton richColors />
 						</ConvexClientProvider>
 					</TooltipProvider>

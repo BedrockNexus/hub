@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { AuthUiProvider } from '@/components/auth-ui-provider'
 
 export const metadata: Metadata = {
 	robots: {
@@ -12,5 +13,5 @@ export default function AuthLayout({
 }: Readonly<{
 	children: React.ReactNode
 }>) {
-	return children
+	return <AuthUiProvider>{children}</AuthUiProvider>
 }

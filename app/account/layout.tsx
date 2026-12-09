@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
+import { AuthUiProvider } from '@/components/auth-ui-provider'
 import { AccountHeader } from '@/components/user-account/account-header'
 import { AccountSidebar } from '@/components/user-account/account-sidebar'
 import { WorkspaceLayout } from '@/components/workspace-layout'
@@ -24,13 +25,15 @@ export default async function AccountLayout({
 	}
 
 	return (
-		<WorkspaceLayout
-			header={<AccountHeader />}
-			sidebar={
-				<AccountSidebar className="top-16 h-[calc(100svh-4rem)]" />
-			}
-		>
-			{children}
-		</WorkspaceLayout>
+		<AuthUiProvider>
+			<WorkspaceLayout
+				header={<AccountHeader />}
+				sidebar={
+					<AccountSidebar className="top-16 h-[calc(100svh-4rem)]" />
+				}
+			>
+				{children}
+			</WorkspaceLayout>
+		</AuthUiProvider>
 	)
 }

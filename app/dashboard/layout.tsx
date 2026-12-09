@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
+import { AuthUiProvider } from '@/components/auth-ui-provider'
 import { DashboardHeader } from '@/components/user-dashboard/dashboard-header'
 import { DashboardSidebar } from '@/components/user-dashboard/dashboard-sidebar'
 import { WorkspaceLayout } from '@/components/workspace-layout'
@@ -28,16 +29,18 @@ export default async function DashboardLayout({
 	const socials = await getSiteSocials()
 
 	return (
-		<WorkspaceLayout
-			header={<DashboardHeader />}
-			sidebar={
-				<DashboardSidebar
-					className="top-16 h-[calc(100svh-4rem)]"
-					socials={socials}
-				/>
-			}
-		>
-			{children}
-		</WorkspaceLayout>
+		<AuthUiProvider>
+			<WorkspaceLayout
+				header={<DashboardHeader />}
+				sidebar={
+					<DashboardSidebar
+						className="top-16 h-[calc(100svh-4rem)]"
+						socials={socials}
+					/>
+				}
+			>
+				{children}
+			</WorkspaceLayout>
+		</AuthUiProvider>
 	)
 }

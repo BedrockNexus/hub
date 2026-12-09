@@ -9,9 +9,9 @@ import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react'
 import { useQuery } from 'convex/react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { UserButton } from '@/components/ba-ui/user/user-button'
 import { BrandMark } from '@/components/brand-mark'
 import { useAccountLinks } from '@/components/layout/account-links'
+import { AccountMenu } from '@/components/layout/account-menu'
 import { CreateMenu } from '@/components/layout/create-menu'
 import { NotificationBell } from '@/components/social/notification-bell'
 import {
@@ -205,7 +205,7 @@ export function Navbar({
 					<div className="ml-auto flex items-center gap-2.5">
 						<NotificationBell />
 						<CreateMenu />
-						<UserButton
+						<AccountMenu
 							hideSettings
 							links={accountLinks}
 							size="icon"
@@ -264,7 +264,7 @@ export function Navbar({
 						pathname={pathname}
 					/>
 					<div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 py-1.5 text-muted-foreground">
-						<UserButton
+						<AccountMenu
 							align="center"
 							className="size-5"
 							hideSettings
