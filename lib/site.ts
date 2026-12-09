@@ -1,4 +1,5 @@
 import {
+	Download04Icon,
 	Home01Icon,
 	Package01Icon,
 	PaintBrush01Icon,
@@ -46,6 +47,12 @@ export const toolsNavigation = [
 		label: 'Server Ping',
 		description: 'Check whether a Bedrock server is online.',
 		icon: Wifi01Icon,
+	},
+	{
+		href: '/download',
+		label: 'Desktop app',
+		description: 'Install versions, addons and packs in one click.',
+		icon: Download04Icon,
 	},
 ] as const
 

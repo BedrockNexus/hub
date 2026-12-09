@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { CategoryTiles } from '@/components/home/category-tiles'
 import { CreatorsSection } from '@/components/home/creators-section'
 import { Hero } from '@/components/home/hero'
+import { LauncherSection } from '@/components/home/launcher-section'
 import { PicksSection } from '@/components/home/picks-section'
 import { PluginListSection } from '@/components/home/plugin-list-section'
 import { PopularCreatorsSection } from '@/components/home/popular-creators-section'
@@ -35,6 +36,7 @@ export default async function Home() {
 				<div aria-hidden className="chunk-edge chunk-edge-dirt-stone" />
 				<div className="chunk-stone pb-16">
 					<PicksSection />
+					<LauncherSection />
 					<ServerListSection
 						href="/servers?sort=trending"
 						linkLabel="All trending servers"

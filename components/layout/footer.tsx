@@ -75,6 +75,7 @@ function footerColumns(
 		{
 			title: 'Project',
 			links: [
+				{ href: '/download', label: 'Desktop app' },
 				{ href: siteConfig.githubUrl, label: 'GitHub', external: true },
 				...legalNavigation,
 			],

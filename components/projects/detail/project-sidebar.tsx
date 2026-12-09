@@ -15,6 +15,7 @@ import {
 	KeyValue,
 	SideCard,
 } from '@/components/detail/detail-parts'
+import { GetAppCard } from '@/components/launcher/get-app-card'
 import { OwnerCard } from '@/components/owner/owner-card'
 import { ProjectTypeDetailsCard } from '@/components/projects/detail/project-type-details-card'
 import { TagChip } from '@/components/servers/server-bits'
@@ -96,6 +97,8 @@ export function ProjectSidebar(props: {
 					</p>
 				)}
 			</SideCard>
+
+			<GetAppCard />
 
 			<ProjectTypeDetailsCard metadata={props.metadata} />
 
