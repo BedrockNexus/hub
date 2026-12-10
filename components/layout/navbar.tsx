@@ -23,8 +23,8 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { api } from '@/convex/_generated/api'
 import {
-	appNavigation,
 	homeNavigation,
+	launcherNavigation,
 	modsNavigation,
 	pluginsNavigation,
 	publicNavigation,
@@ -192,33 +192,36 @@ export function Navbar({
 							label="Discover"
 							pathname={pathname}
 						/>
-						<NavMenu
-							icon={Settings02Icon}
-							items={toolsNavigation}
-							label="Tools"
-							pathname={pathname}
-						/>
 						<Link
 							aria-current={
-								isActiveRoute(pathname, appNavigation.href)
+								isActiveRoute(pathname, launcherNavigation.href)
 									? 'page'
 									: undefined
 							}
 							className={cn(
 								DESKTOP_LINK_CLASS,
 								'inline-flex items-center gap-1.5',
-								isActiveRoute(pathname, appNavigation.href) &&
+								isActiveRoute(
+									pathname,
+									launcherNavigation.href,
+								) &&
 									'bg-accent text-foreground shadow-[inset_0_-2px_0_var(--primary)]',
 							)}
-							href={appNavigation.href}
+							href={launcherNavigation.href}
 						>
 							<HugeiconsIcon
 								aria-hidden
 								className="size-4"
-								icon={appNavigation.icon}
+								icon={launcherNavigation.icon}
 							/>
-							{appNavigation.label}
+							{launcherNavigation.label}
 						</Link>
+						<NavMenu
+							icon={Settings02Icon}
+							items={toolsNavigation}
+							label="Tools"
+							pathname={pathname}
+						/>
 					</div>
 
 					<div className="ml-auto flex items-center gap-2.5">

@@ -55,10 +55,10 @@ export const toolsNavigation = [
 	},
 ] as const
 
-/** The desktop app's download page: its own link in the header. */
-export const appNavigation = {
-	href: '/download',
-	label: 'Desktop app',
+/** The desktop launcher's page: its own link in the header, after Discover. */
+export const launcherNavigation = {
+	href: '/launcher',
+	label: 'Launcher',
 	icon: Download04Icon,
 } as const
 

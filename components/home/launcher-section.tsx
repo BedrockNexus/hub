@@ -55,7 +55,7 @@ export function LauncherSection() {
 						size: 'xl',
 						className: 'shrink-0 self-start lg:self-auto',
 					})}
-					href="/download"
+					href="/launcher"
 				>
 					<HugeiconsIcon aria-hidden icon={WindowsNewIcon} />
 					Get the app

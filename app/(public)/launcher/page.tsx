@@ -21,14 +21,14 @@ import {
 import { socialMetadata } from '@/lib/social-metadata'
 
 export async function generateMetadata(): Promise<Metadata> {
-	const title = 'Desktop app'
+	const title = 'Launcher'
 	const description =
 		'The BedrockNexus app for Windows: install any Minecraft Bedrock version, add addons and resource packs in one click, and join your friends.'
 	return {
 		title,
 		description,
-		alternates: { canonical: '/download' },
-		...(await socialMetadata(title, description, '/download')),
+		alternates: { canonical: '/launcher' },
+		...(await socialMetadata(title, description, '/launcher')),
 	}
 }
 
@@ -169,8 +169,8 @@ export default async function DownloadPage() {
 									icon={Alert02Icon}
 								/>
 								<span>
-									The installer isn't code-signed yet, so
-									Windows may say it "protected your PC".
+									The installer isn’t code-signed yet, so
+									Windows may say it “protected your PC”.
 									Choose{' '}
 									<span className="font-medium text-foreground">
 										More info

@@ -13,7 +13,7 @@ export function GetAppCard() {
 			</p>
 			<Link
 				className="inline-flex items-center gap-1.5 self-start font-semibold text-primary text-sm hover:underline"
-				href="/download"
+				href="/launcher"
 			>
 				Get the app for Windows
 				<HugeiconsIcon

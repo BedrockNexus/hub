@@ -18,7 +18,7 @@ const staticRoutes = [
 	'/organizations',
 	'/software',
 	'/tools/server-ping',
-	'/download',
+	'/launcher',
 	'/privacy',
 	'/terms',
 ]
