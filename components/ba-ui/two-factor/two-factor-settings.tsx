@@ -44,51 +44,51 @@ export function TwoFactorSettings({ className }: TwoFactorSettingsProps) {
   const [regenerateOpen, setRegenerateOpen] = useState(false)
 
   return (
-    <div className={cn("flex flex-col gap-3", className)}>
-      <div className="flex items-end justify-between gap-3">
-        <h2 className="truncate text-sm font-semibold">
-          {twoFactorLocalization.twoFactor}
-        </h2>
-
-        <Button
-          className="shrink-0"
-          variant={isEnabled ? "destructive" : "default"}
-          disabled={isPending}
-          onClick={() =>
-            isEnabled ? setDisableOpen(true) : setEnableOpen(true)
-          }
-        >
-          {isEnabled
-            ? twoFactorLocalization.disableTwoFactor
-            : twoFactorLocalization.enableTwoFactor}
-        </Button>
-      </div>
+    <div className={cn("flex flex-col", className)}>
+      <h2 className="mb-3 truncate text-sm font-semibold">
+        {twoFactorLocalization.twoFactor}
+      </h2>
 
       <Card>
-        <CardContent className="flex flex-col gap-4">
-          {isPending ? (
-            <Skeleton className="h-5 w-48" />
-          ) : (
-            <p className="text-sm font-medium">
-              {isEnabled
-                ? twoFactorLocalization.twoFactorEnabled
-                : twoFactorLocalization.twoFactorDisabled}
+        <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            {isPending ? (
+              <Skeleton className="h-4 w-48" />
+            ) : (
+              <p className="text-sm font-medium leading-tight">
+                {isEnabled
+                  ? twoFactorLocalization.twoFactorEnabled
+                  : twoFactorLocalization.twoFactorDisabled}
+              </p>
+            )}
+
+            <p className="text-muted-foreground mt-0.5 text-xs">
+              {twoFactorLocalization.twoFactorDescription}
             </p>
-          )}
+          </div>
 
-          <p className="text-muted-foreground text-sm">
-            {twoFactorLocalization.twoFactorDescription}
-          </p>
+          <div className="flex shrink-0 flex-wrap gap-2">
+            {isEnabled && backupCodesEnabled && (
+              <Button
+                variant="outline"
+                onClick={() => setRegenerateOpen(true)}
+              >
+                {twoFactorLocalization.regenerateBackupCodes}
+              </Button>
+            )}
 
-          {isEnabled && backupCodesEnabled && (
             <Button
-              className="self-start"
-              variant="outline"
-              onClick={() => setRegenerateOpen(true)}
+              variant={isEnabled ? "destructive" : "default"}
+              disabled={isPending}
+              onClick={() =>
+                isEnabled ? setDisableOpen(true) : setEnableOpen(true)
+              }
             >
-              {twoFactorLocalization.regenerateBackupCodes}
+              {isEnabled
+                ? twoFactorLocalization.disableTwoFactor
+                : twoFactorLocalization.enableTwoFactor}
             </Button>
-          )}
+          </div>
         </CardContent>
       </Card>
 
