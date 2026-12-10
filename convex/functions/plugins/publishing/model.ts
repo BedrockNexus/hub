@@ -2347,40 +2347,65 @@ export const getMine = authedQuery({
 	},
 })
 
+/** The draft behind a dashboard URL id (`p_…`) or a raw draft id. */
+async function findDraftIdByReference(
+	ctx: QueryCtx,
+	reference: string,
+): Promise<Id<'pluginPublishingDrafts'> | null> {
+	const githubRepositoryId = parsePluginDashboardId(reference)
+	if (githubRepositoryId === null) {
+		return ctx.db.normalizeId('pluginPublishingDrafts', reference)
+	}
+	const repository = await ctx.db
+		.query('githubRepositories')
+		.withIndex('by_github_repository_id', (query) =>
+			query.eq('githubRepositoryId', githubRepositoryId),
+		)
+		.unique()
+	if (!repository) {
+		return null
+	}
+	const draft = await ctx.db
+		.query('pluginPublishingDrafts')
+		.withIndex('by_repository_id', (query) =>
+			query.eq('repositoryId', repository._id),
+		)
+		.unique()
+	return draft?._id ?? null
+}
+
 export const resolveMine = authedQuery({
 	args: { reference: v.string() },
 	returns: v.union(v.id('pluginPublishingDrafts'), v.null()),
 	handler: async (ctx, args) => {
-		const githubRepositoryId = parsePluginDashboardId(args.reference)
-		let draftId: Id<'pluginPublishingDrafts'> | null = null
-
-		if (githubRepositoryId !== null) {
-			const repository = await ctx.db
-				.query('githubRepositories')
-				.withIndex('by_github_repository_id', (query) =>
-					query.eq('githubRepositoryId', githubRepositoryId),
-				)
-				.unique()
-			if (repository) {
-				const draft = await ctx.db
-					.query('pluginPublishingDrafts')
-					.withIndex('by_repository_id', (query) =>
-						query.eq('repositoryId', repository._id),
-					)
-					.unique()
-				draftId = draft?._id ?? null
-			}
-		} else {
-			draftId = ctx.db.normalizeId(
-				'pluginPublishingDrafts',
-				args.reference,
-			)
-		}
-
+		const draftId = await findDraftIdByReference(ctx, args.reference)
 		if (!draftId) {
 			return null
 		}
 		await requireOwnedDraft(ctx, draftId, ctx.user)
 		return draftId
+	},
+})
+
+/**
+ * Like resolveMine, plus the dashboard section the listing belongs to, so a
+ * plugin's settings URL never shows a mod (and the other way round).
+ */
+export const resolveMineRoute = authedQuery({
+	args: { reference: v.string() },
+	returns: v.union(
+		v.object({
+			draftId: v.id('pluginPublishingDrafts'),
+			kind: pluginContentKind,
+		}),
+		v.null(),
+	),
+	handler: async (ctx, args) => {
+		const draftId = await findDraftIdByReference(ctx, args.reference)
+		if (!draftId) {
+			return null
+		}
+		const draft = await requireOwnedDraft(ctx, draftId, ctx.user)
+		return { draftId, kind: pluginKind(draft) }
 	},
 })

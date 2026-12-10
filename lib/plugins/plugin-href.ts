@@ -28,3 +28,12 @@ export function pluginHref(
 ) {
 	return `${pluginSectionPath(kind)}/${publicId}${section}`
 }
+
+/** A plugin's or mod's settings in the dashboard, plus an optional `/section`. */
+export function pluginDashboardHref(
+	kind: PluginContentKind,
+	dashboardId: string,
+	section = '',
+) {
+	return `/dashboard/${kind}/${dashboardId}${section}`
+}

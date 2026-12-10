@@ -6,8 +6,10 @@ import {
 	requireOrganizationManager,
 	requireOrganizationMember,
 } from '../../lib/plugins/authorization'
+import { pluginKind } from '../../../lib/plugins/plugin-href'
 import {
 	organizationRoleValidator,
+	pluginContentKind,
 	projectStatusValidator,
 	projectVisibilityValidator,
 } from '../../schemas/plugins'
@@ -31,6 +33,8 @@ const organizationPluginValidator = v.object({
 	summary: v.string(),
 	visibility: projectVisibilityValidator,
 	status: projectStatusValidator,
+	/** Plugins and mods have separate dashboard sections. */
+	kind: pluginContentKind,
 	/** For the plugin's dashboard link; absent if the repository is gone. */
 	githubRepositoryId: v.optional(v.number()),
 })
@@ -100,6 +104,7 @@ export const listPlugins = authedQuery({
 					summary: project.summary,
 					visibility: project.visibility,
 					status: project.status,
+					kind: pluginKind(project),
 					...(repository
 						? { githubRepositoryId: repository.githubRepositoryId }
 						: {}),

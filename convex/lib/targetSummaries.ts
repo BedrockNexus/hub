@@ -3,7 +3,11 @@ import { contentEditHref, contentHref } from '../../lib/content-routes'
 import { normalizeProjectType } from '../../lib/project-artifacts'
 import { serverEditHref, serverHref } from '../../lib/server-routes'
 import { createPluginDashboardId } from '../../lib/plugins/plugin-dashboard-id'
-import { pluginHref, pluginKind } from '../../lib/plugins/plugin-href'
+import {
+	pluginDashboardHref,
+	pluginHref,
+	pluginKind,
+} from '../../lib/plugins/plugin-href'
 import { components } from '../_generated/api'
 import type { QueryCtx } from '../_generated/server'
 import { authComponent } from '../auth'
@@ -93,7 +97,10 @@ export async function summarizeOwnListing(
 				...base,
 				kind: pluginKind(plugin) === 'mods' ? 'Mod' : 'Plugin',
 				name: plugin.name,
-				href: `/dashboard/plugins/${createPluginDashboardId(repository.githubRepositoryId)}`,
+				href: pluginDashboardHref(
+					pluginKind(plugin),
+					createPluginDashboardId(repository.githubRepositoryId),
+				),
 				imageUrl: plugin.iconUrl,
 			}
 		}

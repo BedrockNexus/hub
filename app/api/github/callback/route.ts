@@ -1,13 +1,21 @@
-import { NextResponse } from 'next/server'
+import { type NextRequest, NextResponse } from 'next/server'
 
 import { api } from '@/convex/_generated/api'
 import { logEvent } from '@/convex/lib/redact'
 import { fetchAuthAction, isAuthenticated } from '@/lib/auth-server'
 import { githubConnectFailureStatus } from '@/lib/plugins/github-connect-status'
+import {
+	GITHUB_RETURN_COOKIE,
+	githubReturnKind,
+	githubReturnPath,
+} from '@/lib/plugins/github-return'
 import { absoluteUrl } from '@/lib/seo'
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
 	const url = new URL(request.url)
+	const kind = githubReturnKind(
+		request.cookies.get(GITHUB_RETURN_COOKIE)?.value,
+	)
 	const code = url.searchParams.get('code')
 	const state = url.searchParams.get('state')
 	const installationIdValue = url.searchParams.get('installation_id')
@@ -15,7 +23,7 @@ export async function GET(request: Request) {
 
 	if (!(await isAuthenticated())) {
 		return NextResponse.redirect(
-			new URL(absoluteUrl('/login?redirectTo=/dashboard/plugins/new')),
+			new URL(absoluteUrl(`/login?redirectTo=/dashboard/${kind}/new`)),
 		)
 	}
 
@@ -29,7 +37,7 @@ export async function GET(request: Request) {
 		installationId <= 0
 	) {
 		return NextResponse.redirect(
-			new URL(absoluteUrl('/dashboard/plugins?github=invalid-callback')),
+			new URL(absoluteUrl(githubReturnPath(kind, 'invalid-callback'))),
 		)
 	}
 
@@ -42,7 +50,7 @@ export async function GET(request: Request) {
 				installationId,
 			},
 		)
-		const destination = new URL(absoluteUrl('/dashboard/plugins'))
+		const destination = new URL(absoluteUrl(githubReturnPath(kind)))
 		destination.searchParams.set('github', 'connected')
 		destination.searchParams.set('account', result.accountLogin)
 		return NextResponse.redirect(destination)
@@ -52,7 +60,7 @@ export async function GET(request: Request) {
 			logEvent('error', 'github_install_callback_failed', { error })
 		}
 		return NextResponse.redirect(
-			new URL(absoluteUrl(`/dashboard/plugins?github=${status}`)),
+			new URL(absoluteUrl(githubReturnPath(kind, status))),
 		)
 	}
 }

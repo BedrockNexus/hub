@@ -9,6 +9,7 @@ import { PluginEditSidebar } from '@/components/user-dashboard/plugins/plugin-ed
 import { ProjectEditSidebar } from '@/components/user-dashboard/projects/project-edit-sidebar'
 import { ServerEditSidebar } from '@/components/user-dashboard/servers/server-edit-sidebar'
 import { isFocusedDashboardPath } from '@/lib/dashboard-focus'
+import type { PluginContentKind } from '@/lib/plugins/plugin-href'
 
 // An item's settings live at /dashboard/<type>/<id>/…, apart from the add
 // pages (and the GitHub repositories page for plugins).
@@ -20,7 +21,7 @@ const CONTENT_TYPE_BY_ROUTE = {
 const PROJECT_EDIT_PATTERN =
 	/^\/dashboard\/(addons|resource-packs)\/(?!add(?:\/|$))([^/]+)/
 const PLUGIN_EDIT_PATTERN =
-	/^\/dashboard\/plugins\/(?!new(?:\/|$)|repositories(?:\/|$))([^/]+)/
+	/^\/dashboard\/(plugins|mods)\/(?!new(?:\/|$)|repositories(?:\/|$))([^/]+)/
 const ORG_PATTERN = /^\/dashboard\/organizations\/([^/]+)/
 
 interface DashboardSidebarProps extends React.ComponentProps<typeof Sidebar> {
@@ -63,7 +64,13 @@ export function DashboardSidebar({ socials, ...props }: DashboardSidebarProps) {
 	}
 
 	if (pluginEditMatch) {
-		return <PluginEditSidebar id={pluginEditMatch[1]} {...props} />
+		return (
+			<PluginEditSidebar
+				id={pluginEditMatch[2]}
+				kind={pluginEditMatch[1] as PluginContentKind}
+				{...props}
+			/>
+		)
 	}
 
 	if (orgMatch) {

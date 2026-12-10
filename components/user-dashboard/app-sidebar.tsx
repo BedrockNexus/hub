@@ -2,6 +2,7 @@
 
 import {
 	BlueskyIcon,
+	CubeIcon,
 	DashboardBrowsingIcon,
 	DiscordIcon,
 	InstagramIcon,
@@ -24,6 +25,7 @@ import { DashboardOrganizationSwitcher } from '@/components/user-dashboard/organ
 import { api } from '@/convex/_generated/api'
 
 const PLUGINS_URL = '/dashboard/plugins'
+const MODS_URL = '/dashboard/mods'
 
 const data = {
 	navMain: [
@@ -56,6 +58,11 @@ const data = {
 			icon: PlugSocketIcon,
 		},
 		{
+			title: 'Mods',
+			url: MODS_URL,
+			icon: CubeIcon,
+		},
+		{
 			title: 'Organizations',
 			url: '/dashboard/organizations',
 			icon: OfficeIcon,
@@ -85,19 +92,13 @@ export function AppSidebar({ socials = {}, ...props }: AppSidebarProps) {
 		url: string
 		icon: typeof DiscordIcon
 	}>
-	// Plugin and mod publishing share one page, shown while either is on.
+	// Plugins and mods each show while their switch is on.
 	const features = useQuery(api.functions.site.settings.getFeatures, {})
-	const pluginsEnabled = features?.pluginsEnabled === true
-	const modsEnabled = features?.modsEnabled === true
-	const navManage = data.navManage
-		.filter(
-			(item) => pluginsEnabled || modsEnabled || item.url !== PLUGINS_URL,
-		)
-		.map((item) =>
-			item.url === PLUGINS_URL && modsEnabled
-				? { ...item, title: pluginsEnabled ? 'Plugins & mods' : 'Mods' }
-				: item,
-		)
+	const hidden = new Set([
+		...(features?.pluginsEnabled === true ? [] : [PLUGINS_URL]),
+		...(features?.modsEnabled === true ? [] : [MODS_URL]),
+	])
+	const navManage = data.navManage.filter((item) => !hidden.has(item.url))
 	return (
 		<Sidebar collapsible="icon" variant="floating" {...props}>
 			<SidebarHeader>

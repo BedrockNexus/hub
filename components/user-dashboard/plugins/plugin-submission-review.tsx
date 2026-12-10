@@ -15,6 +15,7 @@ import type { Id } from '@/convex/_generated/dataModel'
 import { useMinute } from '@/hooks/use-minute'
 import { creatorListingState } from '@/lib/creator-listing-state'
 import { createPluginDashboardId } from '@/lib/plugins/plugin-dashboard-id'
+import { pluginDashboardHref, pluginKind } from '@/lib/plugins/plugin-href'
 import { pluginSubmissionChecklist } from '@/lib/plugins/plugin-submission'
 import { usePluginForEdit } from './edit/plugin-edit-data'
 export function PluginSubmissionReview({
@@ -37,7 +38,10 @@ export function PluginSubmissionReview({
 		return <Skeleton className="h-96 w-full" />
 	}
 	const { draft, repository } = plugin
-	const base = `/dashboard/plugins/${createPluginDashboardId(repository.githubRepositoryId)}`
+	const base = pluginDashboardHref(
+		pluginKind(draft),
+		createPluginDashboardId(repository.githubRepositoryId),
+	)
 	const state = creatorListingState({
 		...plugin.project,
 		locked: plugin.locked,

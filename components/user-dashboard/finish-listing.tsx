@@ -17,6 +17,7 @@ import { useMinute } from '@/hooks/use-minute'
 import { contentEditHref } from '@/lib/content-routes'
 import { creatorListingState } from '@/lib/creator-listing-state'
 import { createPluginDashboardId } from '@/lib/plugins/plugin-dashboard-id'
+import { pluginDashboardHref, pluginKind } from '@/lib/plugins/plugin-href'
 import { pluginSubmissionChecklist } from '@/lib/plugins/plugin-submission'
 import { projectMetadataSchema } from '@/lib/plugins/publishing/metadata'
 import { projectSubmissionChecklist } from '@/lib/project-submission'
@@ -270,7 +271,10 @@ export function PluginChecklist({
 	if (!state.canSubmit || state.locked) {
 		return null
 	}
-	const base = `/dashboard/plugins/${createPluginDashboardId(plugin.repository.githubRepositoryId)}`
+	const base = pluginDashboardHref(
+		pluginKind(plugin.draft),
+		createPluginDashboardId(plugin.repository.githubRepositoryId),
+	)
 	const checks = pluginSubmissionChecklist({
 		draft: plugin.draft,
 		builds,

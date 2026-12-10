@@ -10,5 +10,11 @@ export default async function PluginsDashboardPage({
 	searchParams: Promise<{ github?: string; account?: string }>
 }) {
 	const params = await searchParams
-	return <PluginManager account={params.account} github={params.github} />
+	return (
+		<PluginManager
+			account={params.account}
+			github={params.github}
+			kind="plugins"
+		/>
+	)
 }

@@ -169,6 +169,7 @@ query    functions/plugins/publishing/model:listBuilds
 query    functions/plugins/publishing/model:listMine
 query    functions/plugins/publishing/model:listReleases
 query    functions/plugins/publishing/model:resolveMine
+query    functions/plugins/publishing/model:resolveMineRoute
 query    functions/plugins/reviews:getStats
 query    functions/plugins/reviews:getUserReview
 query    functions/plugins/reviews:list

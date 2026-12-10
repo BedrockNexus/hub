@@ -9,6 +9,7 @@ const FOCUSED_PATHS = new Set([
 	'/dashboard/resource-packs/add',
 	'/dashboard/servers/add',
 	'/dashboard/plugins/new',
+	'/dashboard/mods/new',
 ])
 
 export function isFocusedDashboardPath(pathname: string) {

@@ -27,9 +27,16 @@ import {
 	creatorSidebarStatus,
 } from '@/lib/creator-listing-state'
 import { createPluginDashboardId } from '@/lib/plugins/plugin-dashboard-id'
-import { pluginHref } from '@/lib/plugins/plugin-href'
+import {
+	type PluginContentKind,
+	pluginHref,
+	pluginKind,
+} from '@/lib/plugins/plugin-href'
 
-const BASE_PATH = '/dashboard/plugins'
+const LABELS = {
+	plugins: { back: 'Back to Plugins', add: 'Add Plugin', noun: 'plugin' },
+	mods: { back: 'Back to Mods', add: 'Add Mod', noun: 'mod' },
+} as const
 
 const SECTIONS: readonly EditSection[] = [
 	{
@@ -83,11 +90,20 @@ const SECTIONS: readonly EditSection[] = [
 	},
 ]
 
-/** `id` is the plugin's dashboard id from the URL (lib/plugins/plugin-dashboard-id). */
+/**
+ * `id` is the plugin's dashboard id from the URL (lib/plugins/plugin-dashboard-id);
+ * `kind` is the section it was opened under, /dashboard/plugins or /dashboard/mods.
+ */
 export function PluginEditSidebar({
 	id,
+	kind,
 	...props
-}: React.ComponentProps<typeof Sidebar> & { id: string }) {
+}: React.ComponentProps<typeof Sidebar> & {
+	id: string
+	kind: PluginContentKind
+}) {
+	const basePath = `/dashboard/${kind}`
+	const labels = LABELS[kind]
 	const router = useRouter()
 	const auth = useConvexAuth()
 	const draftId = useQuery(
@@ -109,11 +125,11 @@ export function PluginEditSidebar({
 	const input = { ...plugin?.project, locked: plugin?.locked }
 	const state = creatorListingState(input)
 	const status = plugin ? creatorSidebarStatus(input) : undefined
-	const noun = plugin ? listingNoun(plugin) : 'plugin'
+	const noun = plugin ? listingNoun(plugin) : labels.noun
 	return (
 		<ListingEditSidebar
-			backLabel="Back to Plugins"
-			basePath={BASE_PATH}
+			backLabel={labels.back}
+			basePath={basePath}
 			deletion={
 				plugin && !state.locked
 					? {
@@ -125,16 +141,16 @@ export function PluginEditSidebar({
 									draftId: plugin.draft._id,
 									confirmSlug: confirmation,
 								})
-								router.push(BASE_PATH as Route)
+								router.push(basePath as Route)
 							},
 						}
 					: undefined
 			}
 			header={
 				<ListingSwitcher
-					addHref={`${BASE_PATH}/new`}
-					addLabel="Add Plugin"
-					basePath={BASE_PATH}
+					addHref={`${basePath}/new`}
+					addLabel={labels.add}
+					basePath={basePath}
 					current={
 						plugin
 							? {
@@ -147,14 +163,16 @@ export function PluginEditSidebar({
 							: undefined
 					}
 					currentId={id}
-					items={plugins?.map((entry) => ({
-						id: createPluginDashboardId(
-							entry.repository.githubRepositoryId,
-						),
-						name: entry.draft.name,
-						imageUrl: entry.draft.iconUrl,
-						subtitle: entry.repository.fullName,
-					}))}
+					items={plugins
+						?.filter((entry) => pluginKind(entry.draft) === kind)
+						.map((entry) => ({
+							id: createPluginDashboardId(
+								entry.repository.githubRepositoryId,
+							),
+							name: entry.draft.name,
+							imageUrl: entry.draft.iconUrl,
+							subtitle: entry.repository.fullName,
+						}))}
 				/>
 			}
 			id={id}

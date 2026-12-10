@@ -9,6 +9,7 @@ import {
 } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { useQuery } from 'convex/react'
+import type { FunctionReturnType } from 'convex/server'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
@@ -27,6 +28,10 @@ import { api } from '@/convex/_generated/api'
 import { useFullOrganization } from '@/hooks/use-organization'
 import { contentEditHref } from '@/lib/content-routes'
 import { createPluginDashboardId } from '@/lib/plugins/plugin-dashboard-id'
+import {
+	type PluginContentKind,
+	pluginDashboardHref,
+} from '@/lib/plugins/plugin-href'
 import { serverEditHref } from '@/lib/server-routes'
 
 function formatDate(date: Date) {
@@ -117,6 +122,8 @@ export default function OrganizationOverviewPage() {
 		api.functions.plugins.organizations.listPlugins,
 		organization?.id ? { organizationId: organization.id } : 'skip',
 	)
+	const orgMods = orgPlugins?.filter((plugin) => plugin.kind === 'mods')
+	const features = useQuery(api.functions.site.settings.getFeatures, {})
 
 	if (loading) {
 		return (
@@ -374,83 +381,120 @@ export default function OrganizationOverviewPage() {
 				)}
 			</Card>
 
-			{/* Org Plugins */}
-			<Card>
-				<div className="border-b p-5">
-					<h2 className="font-semibold text-base">Plugins</h2>
-					<p className="text-muted-foreground text-sm">
-						Plugins owned by this organization
-					</p>
-				</div>
-				{orgPlugins && orgPlugins.length > 0 ? (
-					<div className="divide-y divide-border">
-						{orgPlugins.map((plugin) => {
-							const row = (
-								<>
-									<div className="flex min-w-0 flex-1 items-center gap-3">
-										<div className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted font-semibold text-muted-foreground text-sm uppercase">
-											{plugin.name.charAt(0)}
-										</div>
-										<div className="min-w-0 flex-1">
-											<p className="truncate font-medium text-sm">
-												{plugin.name}
-											</p>
-											<p className="truncate text-muted-foreground text-xs">
-												/{plugin.slug}
-											</p>
-										</div>
-									</div>
-									<Badge
-										variant={
-											plugin.status === 'published'
-												? 'default'
-												: 'secondary'
-										}
-									>
-										{getProjectStatusLabel(
-											plugin.status === 'review'
-												? 'under_review'
-												: plugin.status,
-										)}
-									</Badge>
-								</>
-							)
-							return plugin.githubRepositoryId === undefined ? (
-								<div
-									className="flex items-center justify-between gap-3 p-4"
-									key={plugin.projectId}
-								>
-									{row}
-								</div>
-							) : (
-								<Link
-									className="flex items-center justify-between gap-3 p-4 transition-colors hover:bg-muted/40"
-									href={`/dashboard/plugins/${createPluginDashboardId(plugin.githubRepositoryId)}`}
-									key={plugin.projectId}
-								>
-									{row}
-								</Link>
-							)
-						})}
-					</div>
-				) : (
-					<div className="p-6">
-						<Empty>
-							<EmptyHeader>
-								<EmptyMedia variant="icon">
-									<HugeiconsIcon icon={Package01Icon} />
-								</EmptyMedia>
-								<EmptyTitle>No plugins yet</EmptyTitle>
-								<EmptyDescription>
-									Add a plugin and select this organization as
-									the owner, or change the owner in a
-									plugin&apos;s settings.
-								</EmptyDescription>
-							</EmptyHeader>
-						</Empty>
-					</div>
+			<OrgPluginsCard
+				items={orgPlugins?.filter(
+					(plugin) => plugin.kind === 'plugins',
 				)}
-			</Card>
+				kind="plugins"
+			/>
+			{features?.modsEnabled || orgMods?.length ? (
+				<OrgPluginsCard items={orgMods} kind="mods" />
+			) : null}
 		</div>
+	)
+}
+
+type OrgPluginRow = FunctionReturnType<
+	typeof api.functions.plugins.organizations.listPlugins
+>[number]
+
+const ORG_LISTING_COPY = {
+	plugins: { title: 'Plugins', noun: 'plugin' },
+	mods: { title: 'Mods', noun: 'mod' },
+} as const
+
+/** The organization's plugins, or its mods: each has its own card. */
+function OrgPluginsCard({
+	items,
+	kind,
+}: {
+	items: OrgPluginRow[] | undefined
+	kind: PluginContentKind
+}) {
+	const copy = ORG_LISTING_COPY[kind]
+	return (
+		<Card>
+			<div className="border-b p-5">
+				<h2 className="font-semibold text-base">{copy.title}</h2>
+				<p className="text-muted-foreground text-sm">
+					{copy.title} owned by this organization
+				</p>
+			</div>
+			{items && items.length > 0 ? (
+				<div className="divide-y divide-border">
+					{items.map((plugin) => {
+						const row = (
+							<>
+								<div className="flex min-w-0 flex-1 items-center gap-3">
+									<div className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted font-semibold text-muted-foreground text-sm uppercase">
+										{plugin.name.charAt(0)}
+									</div>
+									<div className="min-w-0 flex-1">
+										<p className="truncate font-medium text-sm">
+											{plugin.name}
+										</p>
+										<p className="truncate text-muted-foreground text-xs">
+											/{plugin.slug}
+										</p>
+									</div>
+								</div>
+								<Badge
+									variant={
+										plugin.status === 'published'
+											? 'default'
+											: 'secondary'
+									}
+								>
+									{getProjectStatusLabel(
+										plugin.status === 'review'
+											? 'under_review'
+											: plugin.status,
+									)}
+								</Badge>
+							</>
+						)
+						return plugin.githubRepositoryId === undefined ? (
+							<div
+								className="flex items-center justify-between gap-3 p-4"
+								key={plugin.projectId}
+							>
+								{row}
+							</div>
+						) : (
+							<Link
+								className="flex items-center justify-between gap-3 p-4 transition-colors hover:bg-muted/40"
+								href={pluginDashboardHref(
+									plugin.kind,
+									createPluginDashboardId(
+										plugin.githubRepositoryId,
+									),
+								)}
+								key={plugin.projectId}
+							>
+								{row}
+							</Link>
+						)
+					})}
+				</div>
+			) : (
+				<div className="p-6">
+					<Empty>
+						<EmptyHeader>
+							<EmptyMedia variant="icon">
+								<HugeiconsIcon icon={Package01Icon} />
+							</EmptyMedia>
+							<EmptyTitle>
+								No {copy.title.toLowerCase()} yet
+							</EmptyTitle>
+							<EmptyDescription>
+								Add a {copy.noun} and select this organization
+								as the owner, or change the owner in a{' '}
+								{copy.noun}&apos;s settings.
+							</EmptyDescription>
+						</EmptyHeader>
+					</Empty>
+				</div>
+			)}
+		</Card>
 	)
 }

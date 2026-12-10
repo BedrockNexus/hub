@@ -30,7 +30,11 @@ import { DashboardTableSkeleton } from '@/components/user-dashboard/dashboard-ta
 import { api } from '@/convex/_generated/api'
 import { creatorListingState } from '@/lib/creator-listing-state'
 import { createPluginDashboardId } from '@/lib/plugins/plugin-dashboard-id'
-import { pluginHref } from '@/lib/plugins/plugin-href'
+import {
+	type PluginContentKind,
+	pluginDashboardHref,
+	pluginHref,
+} from '@/lib/plugins/plugin-href'
 import { cn } from '@/lib/utils'
 
 const statusIcons = { connected: CheckmarkCircle02Icon, processing: GithubIcon }
@@ -50,6 +54,26 @@ const statusMessages = {
 		'Too many GitHub connection attempts. Wait a few minutes, then try again.',
 } as const
 
+/** Wording for the plugin and mod sections of the dashboard. */
+const COPY = {
+	plugins: {
+		title: 'Plugins',
+		noun: 'plugin',
+		addHref: '/dashboard/plugins/new',
+		addLabel: 'Add plugin',
+		countDetail: 'Drafts and published plugins',
+		emptyTitle: 'Add your first plugin',
+	},
+	mods: {
+		title: 'Mods',
+		noun: 'mod',
+		addHref: '/dashboard/mods/new',
+		addLabel: 'Add mod',
+		countDetail: 'Drafts and published mods',
+		emptyTitle: 'Add your first mod',
+	},
+} as const
+
 /** A row's settings link, and its public page (under /mods for a mod). */
 function rowLinks(
 	row: {
@@ -63,33 +87,41 @@ function rowLinks(
 	},
 	dashboardKey: string | null,
 ) {
-	const isMod =
-		row.draft?.projectType === 'mod' ||
-		row.project?.platform?.type === 'loader'
+	const kind = rowKind(row)
 	const published = creatorListingState(row.project ?? {}).published
 	return {
-		isMod,
 		manageHref:
 			row.draft && dashboardKey
-				? `/dashboard/plugins/${dashboardKey}`
+				? pluginDashboardHref(kind, dashboardKey)
 				: null,
 		publicHref:
 			published && row.project
-				? pluginHref(
-						isMod ? 'mods' : 'plugins',
-						dashboardKey ?? row.project.slug,
-					)
+				? pluginHref(kind, dashboardKey ?? row.project.slug)
 				: null,
 	}
 }
 
+function rowKind(row: {
+	draft?: { projectType?: 'plugin' | 'mod' }
+	project: { platform: { type: 'software' | 'loader' } | null } | null
+}): PluginContentKind {
+	return row.draft?.projectType === 'mod' ||
+		row.project?.platform?.type === 'loader'
+		? 'mods'
+		: 'plugins'
+}
+
+/** The plugins or the mods you publish: one section each. */
 export function PluginManager({
 	github,
 	account,
+	kind,
 }: {
 	github?: string
 	account?: string
+	kind: PluginContentKind
 }) {
+	const copy = COPY[kind]
 	const params = { github, account }
 	const { isAuthenticated } = useConvexAuth()
 	const projects = useQuery(
@@ -104,10 +136,6 @@ export function PluginManager({
 		api.functions.plugins.github.installations.listMine,
 		isAuthenticated ? {} : 'skip',
 	)
-	// Mods are published and edited from this page too.
-	const features = useQuery(api.functions.site.settings.getFeatures, {})
-	const modsEnabled = features?.modsEnabled === true
-	const pluginsEnabled = features?.pluginsEnabled !== false
 	if (!(projects && drafts && installations)) {
 		return <DashboardTableSkeleton />
 	}
@@ -147,16 +175,18 @@ export function PluginManager({
 				latestDraftVersion: latestVersion,
 				repository,
 			})),
-	].sort(
-		(left, right) =>
-			(right.project?.updatedAt ?? right.draft?.updatedAt ?? 0) -
-			(left.project?.updatedAt ?? left.draft?.updatedAt ?? 0),
-	)
+	]
+		.filter((row) => rowKind(row) === kind)
+		.sort(
+			(left, right) =>
+				(right.project?.updatedAt ?? right.draft?.updatedAt ?? 0) -
+				(left.project?.updatedAt ?? left.draft?.updatedAt ?? 0),
+		)
 	const tableRows: PluginListRow[] = rows.map((row) => {
 		const dashboardKey = row.repository
 			? createPluginDashboardId(row.repository.githubRepositoryId)
 			: null
-		const { isMod, manageHref, publicHref } = rowLinks(row, dashboardKey)
+		const { manageHref, publicHref } = rowLinks(row, dashboardKey)
 		return {
 			key: row.key,
 			listingId: row.key,
@@ -171,9 +201,7 @@ export function PluginManager({
 			hasDraftChanges: row.project?.hasDraftChanges,
 			releaseStage: row.stage,
 			name:
-				row.project?.name ??
-				row.draft?.name ??
-				(isMod ? 'Unnamed mod' : 'Unnamed plugin'),
+				row.project?.name ?? row.draft?.name ?? `Unnamed ${copy.noun}`,
 			dashboardKey,
 			repository: row.repository
 				? {
@@ -194,8 +222,8 @@ export function PluginManager({
 		(total, installation) => total + installation.repositories.length,
 		0,
 	)
-	const publishedProjects = projects.filter(
-		(project) => creatorListingState(project).published,
+	const publishedProjects = rows.filter(
+		(row) => row.project && creatorListingState(row.project).published,
 	)
 	const status =
 		params.github && Object.hasOwn(statusMessages, params.github)
@@ -205,38 +233,14 @@ export function PluginManager({
 	return (
 		<DashboardPageShell
 			actions={
-				<div className="flex flex-wrap gap-2">
-					{pluginsEnabled ? (
-						<Link
-							className={buttonVariants()}
-							href={'/dashboard/plugins/new' as Route}
-						>
-							<HugeiconsIcon
-								className="size-4"
-								icon={Add01Icon}
-							/>
-							Add plugin
-						</Link>
-					) : null}
-					{modsEnabled ? (
-						<Link
-							className={buttonVariants({
-								variant: pluginsEnabled ? 'outline' : 'default',
-							})}
-							href={'/dashboard/mods/new' as Route}
-						>
-							<HugeiconsIcon
-								className="size-4"
-								icon={Add01Icon}
-							/>
-							Add mod
-						</Link>
-					) : null}
-				</div>
+				<Link className={buttonVariants()} href={copy.addHref as Route}>
+					<HugeiconsIcon className="size-4" icon={Add01Icon} />
+					{copy.addLabel}
+				</Link>
 			}
 			description="Connect repositories, build on every push, and send the builds you choose to moderator review."
 			eyebrow="GitHub-native publishing"
-			title={modsEnabled ? 'Plugins and mods' : 'Plugins'}
+			title={copy.title}
 		>
 			{status ? (
 				<div className="flex items-start gap-3 rounded-md border bg-card p-4 text-sm">
@@ -265,9 +269,9 @@ export function PluginManager({
 			<div className="grid gap-4 sm:grid-cols-3">
 				{[
 					{
-						label: 'Plugins',
+						label: copy.title,
 						value: rows.length.toString(),
-						detail: 'Drafts and published plugins',
+						detail: copy.countDetail,
 						icon: Package01Icon,
 						color: 'default' as const,
 					},
@@ -307,7 +311,7 @@ export function PluginManager({
 							/>
 						</span>
 						<h2 className="mt-5 font-semibold text-lg">
-							Add your first plugin
+							{copy.emptyTitle}
 						</h2>
 						<p className="mt-2 max-w-md text-muted-foreground text-sm leading-6">
 							Choose a repository already granted to the GitHub
@@ -316,13 +320,13 @@ export function PluginManager({
 						</p>
 						<Link
 							className={cn(buttonVariants(), 'mt-5')}
-							href={'/dashboard/plugins/new' as Route}
+							href={copy.addHref as Route}
 						>
 							<HugeiconsIcon
 								className="size-4"
 								icon={Add01Icon}
 							/>
-							Add plugin
+							{copy.addLabel}
 						</Link>
 					</CardContent>
 				</Card>
@@ -331,7 +335,7 @@ export function PluginManager({
 					<PluginListTable rows={tableRows} />
 					<a
 						className="inline-flex items-center gap-1.5 self-end text-muted-foreground text-xs hover:text-foreground"
-						href="/api/github/install"
+						href={`/api/github/install?for=${kind}`}
 					>
 						<HugeiconsIcon className="size-4" icon={GithubIcon} />
 						Configure GitHub App

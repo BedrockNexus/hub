@@ -41,6 +41,7 @@ import type { Doc, Id } from '@/convex/_generated/dataModel'
 import { useMinute } from '@/hooks/use-minute'
 import { formatBytes, formatRegistryDate } from '@/lib/plugins/format-registry'
 import { createPluginDashboardId } from '@/lib/plugins/plugin-dashboard-id'
+import { pluginDashboardHref } from '@/lib/plugins/plugin-href'
 import {
 	CHANGELOG_MAX_LENGTH,
 	releaseSubmissionSchema,
@@ -178,6 +179,7 @@ export function AddPluginFlow({
 	showMods?: boolean
 }) {
 	const noun = projectType === 'mod' ? 'mod' : 'plugin'
+	const kind = projectType === 'mod' ? 'mods' : 'plugins'
 	const auth = useConvexAuth()
 	const router = useRouter()
 	const installations = useQuery(
@@ -252,7 +254,7 @@ export function AddPluginFlow({
 					<div className="flex flex-wrap items-center gap-2">
 						<a
 							className={buttonVariants()}
-							href="/api/github/install"
+							href={`/api/github/install?for=${kind}`}
 						>
 							<HugeiconsIcon
 								className="size-4"
@@ -281,7 +283,13 @@ export function AddPluginFlow({
 								...(organizationId ? { organizationId } : {}),
 							})
 							router.push(
-								`/dashboard/plugins/${createPluginDashboardId(repository.githubRepositoryId)}/workflow` as Route,
+								pluginDashboardHref(
+									kind,
+									createPluginDashboardId(
+										repository.githubRepositoryId,
+									),
+									'/workflow',
+								) as Route,
 							)
 						})
 					}}
@@ -295,7 +303,7 @@ export function AddPluginFlow({
 								{refreshButton}
 								<a
 									className="text-primary text-sm hover:underline"
-									href="/api/github/install"
+									href={`/api/github/install?for=${kind}`}
 								>
 									Add another repository
 								</a>
@@ -335,7 +343,7 @@ export function AddPluginFlow({
 					<CreateListingFooter note="Next: pick a build workflow, then the rest of the listing.">
 						<Link
 							className={buttonVariants({ variant: 'ghost' })}
-							href="/dashboard/plugins"
+							href={`/dashboard/${kind}` as Route}
 						>
 							Cancel
 						</Link>

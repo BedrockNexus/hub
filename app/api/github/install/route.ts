@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server'
+import { type NextRequest, NextResponse } from 'next/server'
 
 import { api } from '@/convex/_generated/api'
 import {
@@ -7,12 +7,19 @@ import {
 	isAuthenticated,
 } from '@/lib/auth-server'
 import { githubConnectFailureStatus } from '@/lib/plugins/github-connect-status'
+import {
+	GITHUB_RETURN_COOKIE,
+	githubReturnKind,
+	githubReturnPath,
+} from '@/lib/plugins/github-return'
 import { absoluteUrl } from '@/lib/seo'
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
+	// `?for=mods` when started from the Mods section.
+	const kind = githubReturnKind(request.nextUrl.searchParams.get('for'))
 	if (!(await isAuthenticated())) {
 		return NextResponse.redirect(
-			new URL(absoluteUrl('/login?redirectTo=/dashboard/plugins/new')),
+			new URL(absoluteUrl(`/login?redirectTo=/dashboard/${kind}/new`)),
 		)
 	}
 
@@ -42,12 +49,23 @@ export async function GET(request: Request) {
 				...(organizationId ? { organizationId } : {}),
 			},
 		)
-		return NextResponse.redirect(url)
+		const response = NextResponse.redirect(url)
+		response.cookies.set(GITHUB_RETURN_COOKIE, kind, {
+			httpOnly: true,
+			maxAge: 60 * 60,
+			path: '/api/github',
+			sameSite: 'lax',
+			secure: process.env.NODE_ENV === 'production',
+		})
+		return response
 	} catch (error) {
 		return NextResponse.redirect(
 			new URL(
 				absoluteUrl(
-					`/dashboard/plugins?github=${githubConnectFailureStatus(error, 'install-failed')}`,
+					githubReturnPath(
+						kind,
+						githubConnectFailureStatus(error, 'install-failed'),
+					),
 				),
 			),
 		)
