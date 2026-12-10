@@ -19,7 +19,10 @@ export interface PublicPluginCard {
 	categories: { slug: string; name: string }[]
 	ratingAverage: number
 	ratingCount: number
-	software: { slug: string; name: string; kind?: PluginContentKind }
+	// The section it's listed in; plugins when absent.
+	kind?: PluginContentKind
+	// A plugin's server software or a mod's mod loader.
+	platform: { name: string }
 	latestVersion: { version: string } | null
 }
 
@@ -67,14 +70,14 @@ export function PluginCard({ plugin }: { plugin: PublicPluginCard }) {
 			</div>
 			<div className="flex min-w-0 flex-1 flex-col gap-1.5">
 				<span className="eyebrow text-[11px]">
-					{plugin.software.name}
+					{plugin.platform.name}
 				</span>
 				<h3 className="truncate font-bold text-lg leading-tight">
 					<Link
 						className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
 						href={
 							pluginHref(
-								plugin.software.kind ?? 'plugins',
+								plugin.kind ?? 'plugins',
 								plugin.publicId ?? plugin.slug,
 							) as Route
 						}

@@ -34,7 +34,7 @@ function toRow(plugin: AdminPlugin): ContentTableRow {
 	return {
 		id: plugin.projectId,
 		name: plugin.name,
-		subtitle: `${plugin.ownerName ?? 'Unknown creator'} · ${plugin.software}`,
+		subtitle: `${plugin.ownerName ?? 'Unknown creator'} · ${plugin.kind === 'mods' ? 'Mod for ' : ''}${plugin.platform}`,
 		iconUrl: plugin.iconUrl,
 		status,
 		version: plugin.latestVersion,

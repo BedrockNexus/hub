@@ -53,7 +53,7 @@ type PluginProject = PluginDetail['project']
 
 /** A section of this plugin's (or mod's) page. */
 function projectHref(project: PluginProject, section = '') {
-	return pluginHref(project.software.kind, project.publicId, section) as Route
+	return pluginHref(project.kind, project.publicId, section) as Route
 }
 
 function tabHref(project: PluginProject, tab: PluginDetailTab) {
@@ -249,7 +249,7 @@ function PluginVersions({
 			gameVersions: version.minecraftVersion
 				? [version.minecraftVersion]
 				: [],
-			platform: project.software.name,
+			platform: project.platform.name,
 			publishedAt: version.publishedAt,
 			size: version.release?.asset
 				? formatBytes(version.release.asset.size)
@@ -283,7 +283,7 @@ function PluginVersions({
 								</p>
 							) : null}
 							<p>
-								{project.software.name}
+								{project.platform.name}
 								{version.minecraftVersion
 									? ` - Minecraft ${version.minecraftVersion}`
 									: ''}
@@ -360,7 +360,7 @@ function PluginSidebar({ detail }: { detail: PluginDetail }) {
 						{project.categories.map((category) => (
 							<Link
 								href={
-									`${pluginSectionPath(project.software.kind)}?category=${category.slug}` as Route
+									`${pluginSectionPath(project.kind)}?category=${category.slug}` as Route
 								}
 								key={category.slug}
 							>
@@ -422,14 +422,31 @@ function PluginSidebar({ detail }: { detail: PluginDetail }) {
 
 			<SideCard title="Details">
 				<dl>
-					<KeyValue label="Server software">
-						<Link
-							className="hover:underline"
-							href={`/software/${project.software.slug}`}
-						>
-							{project.software.name}
-						</Link>
-					</KeyValue>
+					{project.platform.type === 'loader' ? (
+						<KeyValue label="Mod loader">
+							{project.platform.websiteUrl ? (
+								<a
+									className="hover:underline"
+									href={project.platform.websiteUrl}
+									rel="noreferrer"
+									target="_blank"
+								>
+									{project.platform.name}
+								</a>
+							) : (
+								project.platform.name
+							)}
+						</KeyValue>
+					) : (
+						<KeyValue label="Server software">
+							<Link
+								className="hover:underline"
+								href={`/software/${project.platform.slug}`}
+							>
+								{project.platform.name}
+							</Link>
+						</KeyValue>
+					)}
 					<KeyValue label="License">
 						{project.license ?? 'Not specified'}
 					</KeyValue>

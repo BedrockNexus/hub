@@ -132,9 +132,9 @@ export function useHeroItems(pluginsEnabled: boolean) {
 		key: `plugin-${plugin.slug}`,
 		kind: 'plugin',
 		name: plugin.name,
-		href: pluginHref(plugin.software.kind, plugin.publicId),
+		href: pluginHref(plugin.kind, plugin.publicId),
 		image: plugin.iconUrl,
-		detail: plugin.software.name,
+		detail: plugin.platform.name,
 		metric: plugin.latestVersion
 			? `v${plugin.latestVersion.version}`
 			: 'New',

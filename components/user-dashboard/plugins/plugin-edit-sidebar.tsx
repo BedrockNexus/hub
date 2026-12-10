@@ -139,7 +139,7 @@ export function PluginEditSidebar({
 									name: plugin.draft.name,
 									imageUrl: plugin.draft.iconUrl,
 									subtitle:
-										plugin.softwareName ??
+										plugin.platformName ??
 										plugin.repository.fullName,
 								}
 							: undefined

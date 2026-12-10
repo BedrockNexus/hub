@@ -36,7 +36,7 @@ function Fixture() {
 							categories: [{ slug: 'economy', name: 'Economy' }],
 							ratingAverage: 4.6,
 							ratingCount: 18,
-							software: { slug: 'pnx', name: 'PowerNukkitX' },
+							platform: { name: 'PowerNukkitX' },
 							latestVersion: { version: '1.2.0' },
 						},
 					]}

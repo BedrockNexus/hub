@@ -8,6 +8,7 @@ import {
 	OfficeIcon,
 	Package01Icon,
 	PlugSocketIcon,
+	PuzzleIcon,
 	ServerStack03Icon,
 	Settings01Icon,
 	StarIcon,
@@ -68,6 +69,11 @@ const data = {
 			title: 'Server Software',
 			url: '/admin/server-software',
 			icon: ServerStack03Icon,
+		},
+		{
+			title: 'Mod Loaders',
+			url: '/admin/mod-loaders',
+			icon: PuzzleIcon,
 		},
 	],
 	navSystem: [

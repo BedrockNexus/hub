@@ -24,10 +24,10 @@ export default async function PluginPage({
 		'@type': 'SoftwareApplication',
 		name: project.name,
 		description: project.summary,
-		url: absoluteUrl(pluginHref(project.software.kind, project.publicId)),
+		url: absoluteUrl(pluginHref(project.kind, project.publicId)),
 		image: project.iconUrl,
 		applicationCategory: 'GameApplication',
-		operatingSystem: project.software.name,
+		operatingSystem: project.platform.name,
 		softwareVersion: project.latestVersion?.version,
 		aggregateRating:
 			project.ratingCount > 0

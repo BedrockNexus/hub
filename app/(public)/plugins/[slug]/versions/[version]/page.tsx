@@ -35,7 +35,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 		alternates: {
 			canonical: absoluteUrl(
 				pluginHref(
-					detail.project.software.kind,
+					detail.project.kind,
 					detail.project.publicId,
 					section,
 				),

@@ -27,7 +27,7 @@ export async function generateMetadata({
 	const { project } = result
 	const title = project.name
 	const description = truncateDescription(project.summary)
-	const path = pluginHref(project.software.kind, project.publicId)
+	const path = pluginHref(project.kind, project.publicId)
 	return {
 		title,
 		description,

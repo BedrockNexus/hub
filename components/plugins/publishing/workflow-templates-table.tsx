@@ -52,25 +52,28 @@ export function WorkflowTemplatesTable({
 				size: 280,
 			},
 			{
-				id: 'softwareId',
-				accessorKey: 'softwareId',
+				id: 'platformSlug',
+				accessorKey: 'platformSlug',
 				header: ({ column }: { column: TemplateColumn }) => (
 					<DataTableColumnHeader
 						column={column}
-						label="Server software"
+						label="Software or loader"
 					/>
 				),
-				cell: ({ row }) => row.original.softwareName,
+				cell: ({ row }) =>
+					row.original.projectType === 'mod'
+						? `${row.original.platformName} (mod loader)`
+						: row.original.platformName,
 				meta: {
-					label: 'Server software',
+					label: 'Software or loader',
 					variant: 'multiSelect',
 					options: Array.from(
 						new Map(
 							templates.map((template) => [
-								template.softwareId,
+								template.platformSlug,
 								{
-									value: template.softwareId,
-									label: template.softwareName,
+									value: template.platformSlug,
+									label: template.platformName,
 								},
 							]),
 						).values(),

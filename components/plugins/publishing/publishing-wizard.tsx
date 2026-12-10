@@ -390,14 +390,15 @@ export function PluginWorkflowManager({
 	const selectedWorkflow = workflows.find(
 		(workflow) => workflow.key === draft.workflowTemplateKey,
 	)
-	const softwareNames = [
-		...new Set(workflows.map((workflow) => workflow.softwareName)),
+	const platformNames = [
+		...new Set(workflows.map((workflow) => workflow.platformName)),
 	]
+	const isMod = draft.projectType === 'mod'
 	const versionsHref = pathname.replace(/\/workflow$/, '/versions') as Route
 
 	return (
 		<SettingsSection
-			description={`Pick the workflow for your plugin’s server software. BedrockNexus commits it to ${repository.defaultBranch}, or opens a pull request if that branch is protected, and from then on every push builds your plugin on GitHub. Installing again updates it to the newest version`}
+			description={`Pick the workflow for your ${isMod ? 'mod’s mod loader' : 'plugin’s server software'}. BedrockNexus commits it to ${repository.defaultBranch}, or opens a pull request if that branch is protected, and from then on every push builds your ${isMod ? 'mod' : 'plugin'} on GitHub. Installing again updates it to the newest version`}
 			title="Workflow"
 		>
 			<PluginReviewNotice plugin={project} />
@@ -417,7 +418,7 @@ export function PluginWorkflowManager({
 							disabled={project.locked || busy !== null}
 							items={workflows.map((workflow) => ({
 								value: workflow.key,
-								label: `${workflow.softwareName}: ${workflow.label}`,
+								label: `${workflow.platformName}: ${workflow.label}`,
 							}))}
 							onValueChange={(key) => {
 								if (!key || key === draft.workflowTemplateKey) {
@@ -439,16 +440,16 @@ export function PluginWorkflowManager({
 								<SelectValue placeholder="Choose a workflow" />
 							</SelectTrigger>
 							<SelectContent>
-								{softwareNames.map((softwareName) => (
-									<SelectGroup key={softwareName}>
+								{platformNames.map((platformName) => (
+									<SelectGroup key={platformName}>
 										<SelectLabel>
-											{softwareName}
+											{platformName}
 										</SelectLabel>
 										{workflows
 											.filter(
 												(workflow) =>
-													workflow.softwareName ===
-													softwareName,
+													workflow.platformName ===
+													platformName,
 											)
 											.map((workflow) => (
 												<SelectItem

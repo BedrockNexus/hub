@@ -71,6 +71,17 @@ export function AdminPluginReview({ pluginId }: { pluginId: string }) {
 	return <PluginReviewPage detail={detail} />
 }
 
+/** "Mod loader" for mods, "Server software" for plugins. */
+function platformRowLabel(platform: PluginReview['platform']) {
+	return platform?.type === 'loader' ? 'Mod loader' : 'Server software'
+}
+
+/** "Mod for LeviLamina" or "Plugin for PocketMine-MP". */
+function listingKindLine(platform: PluginReview['platform']) {
+	const kind = platform?.type === 'loader' ? 'Mod' : 'Plugin'
+	return platform?.name ? `${kind} for ${platform.name}` : kind
+}
+
 /** Facts about a plugin's builds that decide what can be approved. */
 function pluginReadiness({ project, repository, releases }: PluginReview) {
 	const branch = encodeURIComponent(repository?.defaultBranch ?? 'main')
@@ -114,7 +125,7 @@ function PluginReviewPanel({
 	'relativeUrlBase' | 'publicationBlocked'
 >) {
 	const nav = useAdminReviewNavigation()
-	const { project, draft, repository, software, releases, gallery } = detail
+	const { project, draft, repository, platform, releases, gallery } = detail
 	const submission = draft ?? project
 	const scope = { contentId: project._id, contentType: 'plugin' as const }
 	let panel: ReactNode
@@ -145,7 +156,7 @@ function PluginReviewPanel({
 				}
 				description={submission.description}
 				details={[
-					['Server software', software?.name],
+					[platformRowLabel(platform), platform?.name],
 					[
 						'Repository',
 						repository ? (
@@ -188,7 +199,7 @@ function PluginReviewPanel({
 
 function PluginReviewPage({ detail }: { detail: PluginReview }) {
 	const nav = useAdminReviewNavigation()
-	const { project, draft, repository, software, releases } = detail
+	const { project, draft, repository, platform, releases } = detail
 	const submission = draft ?? project
 	const pending = project.submissionStatus === 'pending'
 	const isUpdate = Boolean(project.publishedAt)
@@ -240,8 +251,7 @@ function PluginReviewPage({ detail }: { detail: PluginReview }) {
 			meta={
 				<>
 					<span>
-						Plugin
-						{software?.name ? ` for ${software.name}` : ''}
+						{listingKindLine(platform)}
 						{repository ? (
 							<>
 								{' · '}
@@ -315,7 +325,7 @@ function PluginReviewPage({ detail }: { detail: PluginReview }) {
 					/>
 					<FactsCard
 						rows={[
-							['Server software', software?.name],
+							[platformRowLabel(platform), platform?.name],
 							['Submitted', dateTime(project.submittedAt)],
 							['Live since', dateTime(project.publishedAt)],
 						]}

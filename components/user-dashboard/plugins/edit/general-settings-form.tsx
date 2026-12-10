@@ -236,10 +236,10 @@ function GeneralForm({ plugin }: { plugin: PluginForEdit }) {
 				</SettingsRow>
 				<SettingsRow
 					description="Set by the build workflow"
-					label="Server software"
+					label={plugin.platformLabel}
 				>
 					<span className="text-sm">
-						{plugin.softwareName ?? 'Not set yet'}
+						{plugin.platformName ?? 'Not set yet'}
 					</span>
 				</SettingsRow>
 			</SettingsCard>

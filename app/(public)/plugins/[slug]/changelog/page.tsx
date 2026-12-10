@@ -19,7 +19,7 @@ export default async function Page({
 	permanentRedirect(
 		withContentSearch(
 			pluginHref(
-				detail.project.software.kind,
+				detail.project.kind,
 				detail.project.publicId,
 				'/versions',
 			),
