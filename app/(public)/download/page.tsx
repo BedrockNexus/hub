@@ -7,7 +7,6 @@ import {
 	Layers01Icon,
 	PuzzleIcon,
 	RefreshIcon,
-	ServerStack01Icon,
 	UserMultiple02Icon,
 	WindowsNewIcon,
 } from '@hugeicons/core-free-icons'
@@ -62,7 +61,6 @@ const FEATURES: Array<{
 
 const COMING_NEXT: Array<{ icon: IconSvgElement; title: string }> = [
 	{ icon: RefreshIcon, title: 'Automatic updates' },
-	{ icon: ServerStack01Icon, title: 'Run your own local servers' },
 	{ icon: PuzzleIcon, title: 'LeviLamina mods' },
 ]
 
