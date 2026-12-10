@@ -23,6 +23,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { api } from '@/convex/_generated/api'
 import {
+	appNavigation,
 	homeNavigation,
 	modsNavigation,
 	pluginsNavigation,
@@ -197,6 +198,27 @@ export function Navbar({
 							label="Tools"
 							pathname={pathname}
 						/>
+						<Link
+							aria-current={
+								isActiveRoute(pathname, appNavigation.href)
+									? 'page'
+									: undefined
+							}
+							className={cn(
+								DESKTOP_LINK_CLASS,
+								'inline-flex items-center gap-1.5',
+								isActiveRoute(pathname, appNavigation.href) &&
+									'bg-accent text-foreground shadow-[inset_0_-2px_0_var(--primary)]',
+							)}
+							href={appNavigation.href}
+						>
+							<HugeiconsIcon
+								aria-hidden
+								className="size-4"
+								icon={appNavigation.icon}
+							/>
+							{appNavigation.label}
+						</Link>
 					</div>
 
 					<div className="ml-auto flex items-center gap-2.5">

@@ -53,13 +53,14 @@ export const toolsNavigation = [
 		description: 'Check whether a Bedrock server is online.',
 		icon: Wifi01Icon,
 	},
-	{
-		href: '/download',
-		label: 'Desktop app',
-		description: 'Install versions, addons and packs in one click.',
-		icon: Download04Icon,
-	},
 ] as const
+
+/** The desktop app's download page: its own link in the header. */
+export const appNavigation = {
+	href: '/download',
+	label: 'Desktop app',
+	icon: Download04Icon,
+} as const
 
 /** Shown in navigation only while the Plugins feature is switched on. */
 export const pluginsNavigation = {
