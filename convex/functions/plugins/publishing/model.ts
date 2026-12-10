@@ -62,11 +62,15 @@ import {
 	buildConclusionValidator,
 	buildStatusValidator,
 	githubReleaseStatusValidator,
+	modTargetValidator,
 	publishingDraftValidator,
+	releaseFileValidator,
 	releaseStatusValidator,
 	repositoryValidator,
 	workflowTemplateKeyValidator,
 } from '../../../schemas/plugins'
+import { pluginContentKind } from '../../../schemas/servers'
+import { softwareContentKind } from '../../../../lib/plugins/plugin-href'
 
 /**
  * Publishing a plugin, from the developer's side:
@@ -1358,9 +1362,11 @@ const releaseActionContextValidator = v.object({
 		sha256: v.optional(v.string()),
 		uploadKey: v.optional(v.string()),
 		cdnKey: v.optional(v.string()),
+		files: v.optional(v.array(releaseFileValidator)),
 		githubReleaseId: v.optional(v.number()),
 	}),
 	projectId: v.id('plugins'),
+	contentKind: pluginContentKind,
 	projectName: v.string(),
 	projectSlug: v.string(),
 	artifactId: v.optional(v.number()),
@@ -1386,6 +1392,9 @@ export const getReleaseActionContext = internalQuery({
 		if (!project || !repository) {
 			return null
 		}
+		const software = project.softwareId
+			? await ctx.db.get('serverSoftware', project.softwareId)
+			: null
 		if (
 			release.status === 'publishing' &&
 			(project.visibility === 'hidden' ||
@@ -1412,9 +1421,11 @@ export const getReleaseActionContext = internalQuery({
 				sha256: release.sha256,
 				uploadKey: release.uploadKey,
 				cdnKey: release.cdnKey,
+				files: release.files,
 				githubReleaseId: release.githubReleaseId,
 			},
 			projectId: project._id,
+			contentKind: software ? softwareContentKind(software) : 'plugins',
 			projectName: project.name,
 			projectSlug: project.slug,
 			artifactId: build?.artifactId,
@@ -1435,6 +1446,8 @@ export const finishPreparation = internalMutation({
 		size: v.number(),
 		sha256: v.string(),
 		uploadKey: v.string(),
+		// Mods: every target's file; the fields above are the first one.
+		files: v.optional(v.array(releaseFileValidator)),
 	},
 	returns: v.boolean(),
 	handler: async (ctx, args) => {
@@ -1449,6 +1462,7 @@ export const finishPreparation = internalMutation({
 			size: args.size,
 			sha256: args.sha256,
 			uploadKey: args.uploadKey,
+			files: args.files,
 			failureReason: undefined,
 			updatedAt: Date.now(),
 		})
@@ -1580,7 +1594,12 @@ async function assertNotOwnSubmission(
 
 /** The private copy of a release in review, for actions:getReviewDownloadUrl. */
 export const getReviewFile = internalQuery({
-	args: { tokenIdentifier: v.string(), releaseId: v.id('pluginReleases') },
+	args: {
+		tokenIdentifier: v.string(),
+		releaseId: v.id('pluginReleases'),
+		// Mods: which target's file; the first one when left out.
+		target: v.optional(modTargetValidator),
+	},
 	returns: v.union(
 		v.object({ uploadKey: v.string(), fileName: v.string() }),
 		v.null(),
@@ -1594,6 +1613,12 @@ export const getReviewFile = internalQuery({
 			})
 		}
 		const release = await ctx.db.get('pluginReleases', args.releaseId)
+		if (args.target && release?.files) {
+			const file = release.files.find((row) => row.target === args.target)
+			return file?.uploadKey
+				? { uploadKey: file.uploadKey, fileName: file.fileName }
+				: null
+		}
 		return release?.uploadKey && release.fileName
 			? { uploadKey: release.uploadKey, fileName: release.fileName }
 			: null
@@ -1745,7 +1770,12 @@ export const recordPublishingError = internalMutation({
 
 /** Makes an approved version live once its file is on the CDN. */
 export const finishPublishing = internalMutation({
-	args: { releaseId: v.id('pluginReleases'), cdnKey: v.string() },
+	args: {
+		releaseId: v.id('pluginReleases'),
+		cdnKey: v.string(),
+		// Mods: every target's file with its CDN key; cdnKey is the first one.
+		files: v.optional(v.array(releaseFileValidator)),
+	},
 	returns: v.boolean(),
 	handler: async (ctx, args) => {
 		const release = await ctx.db.get('pluginReleases', args.releaseId)
@@ -1788,6 +1818,7 @@ export const finishPublishing = internalMutation({
 			status: 'published',
 			versionId,
 			cdnKey: args.cdnKey,
+			...(args.files ? { files: args.files } : {}),
 			failureReason: undefined,
 			publishedAt: now,
 			githubReleaseStatus: 'pending',
@@ -1950,6 +1981,15 @@ export const retryGitHubRelease = authedMutation({
 	},
 })
 
+/** A mod release's review copies besides the first file's. */
+export function otherReviewKeys(release: Doc<'pluginReleases'>) {
+	return (release.files ?? []).flatMap((file) =>
+		file.uploadKey && file.uploadKey !== release.uploadKey
+			? [file.uploadKey]
+			: [],
+	)
+}
+
 /** Clears the private copy's key once actions:deleteReviewFile removed it. */
 export const clearUploadKey = internalMutation({
 	args: { releaseId: v.id('pluginReleases'), uploadKey: v.string() },
@@ -1959,6 +1999,13 @@ export const clearUploadKey = internalMutation({
 		if (release?.uploadKey === args.uploadKey) {
 			await ctx.db.patch('pluginReleases', release._id, {
 				uploadKey: undefined,
+				...(release.files
+					? {
+							files: release.files.map(
+								({ uploadKey: _removed, ...file }) => file,
+							),
+						}
+					: {}),
 			})
 		}
 		return null
@@ -2052,7 +2099,11 @@ async function recordReviewDecision(
 		await ctx.scheduler.runAfter(
 			0,
 			internal.functions.plugins.publishing.actions.deleteReviewFile,
-			{ releaseId: release._id, uploadKey: release.uploadKey },
+			{
+				releaseId: release._id,
+				uploadKey: release.uploadKey,
+				otherKeys: otherReviewKeys(release),
+			},
 		)
 	}
 	await recordAdminAction(ctx, ctx.moderator._id, {

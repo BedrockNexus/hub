@@ -21,6 +21,11 @@ import {
 	MAX_PLUGIN_FILE_BYTES,
 } from '../../../../lib/plugins/publishing/artifact'
 import {
+	extractModFiles,
+	type ModTarget,
+	sameModVersion,
+} from '../../../../lib/plugins/publishing/mod-artifact'
+import {
 	DESCRIPTION_MAX_LENGTH,
 	releaseTagFor,
 	sanitizeReadmeExcerpt,
@@ -74,9 +79,11 @@ type ReleaseActionContext = {
 		sha256?: string
 		uploadKey?: string
 		cdnKey?: string
+		files?: Doc<'pluginReleases'>['files']
 		githubReleaseId?: number
 	}
 	projectId: Id<'plugins'>
+	contentKind: 'plugins' | 'mods'
 	projectName: string
 	projectSlug: string
 	artifactId?: number
@@ -766,7 +773,19 @@ export const prepareRelease = internalAction({
 			await fail('The build is larger than 50 MB.')
 			return null
 		}
-		let uploadKey: string | undefined
+		const uploaded: string[] = []
+		const deleteUploaded = async () => {
+			await Promise.allSettled(
+				uploaded.map((key) =>
+					r2S3.send(
+						new DeleteObjectCommand({
+							Bucket: uploadsR2.config.bucket,
+							Key: key,
+						}),
+					),
+				),
+			)
+		}
 		try {
 			const octokit = await installationOctokit(context.installationId)
 			const archive = await octokit.rest.actions.downloadArtifact({
@@ -775,47 +794,73 @@ export const prepareRelease = internalAction({
 				artifact_id: context.artifactId,
 				archive_format: 'zip',
 			})
-			const extracted = extractPluginFile(
-				new Uint8Array(archive.data as ArrayBuffer),
-			)
-			const file = {
-				fileName: sanitizeR2FileName(extracted.fileName),
-				data: extracted.data,
+			const bytes = new Uint8Array(archive.data as ArrayBuffer)
+			const extracted: Array<{
+				target?: ModTarget
+				fileName: string
+				data: Uint8Array
+			}> =
+				context.contentKind === 'mods'
+					? readModBuild(bytes, context.release.version)
+					: [extractPluginFile(bytes)]
+			const stored: Array<{
+				target?: ModTarget
+				fileName: string
+				size: number
+				sha256: string
+				uploadKey: string
+			}> = []
+			for (const file of extracted) {
+				const fileName = sanitizeR2FileName(file.fileName)
+				const uploadKey = buildPluginReviewR2ObjectKey({
+					projectId: context.projectId,
+					releaseId: args.releaseId,
+					fileName,
+				})
+				await r2S3.send(
+					new PutObjectCommand({
+						Bucket: uploadsR2.config.bucket,
+						Key: uploadKey,
+						Body: file.data,
+						ContentType: 'application/octet-stream',
+					}),
+				)
+				uploaded.push(uploadKey)
+				stored.push({
+					target: file.target,
+					fileName,
+					size: file.data.byteLength,
+					sha256: createHash('sha256').update(file.data).digest('hex'),
+					uploadKey,
+				})
 			}
-			const sha256 = createHash('sha256').update(file.data).digest('hex')
-			uploadKey = buildPluginReviewR2ObjectKey({
-				projectId: context.projectId,
-				releaseId: args.releaseId,
-				fileName: file.fileName,
-			})
-			await r2S3.send(
-				new PutObjectCommand({
-					Bucket: uploadsR2.config.bucket,
-					Key: uploadKey,
-					Body: file.data,
-					ContentType: 'application/octet-stream',
-				}),
-			)
+			const [first] = stored
+			if (!first) {
+				throw new ArtifactError('The build has no files.')
+			}
 			const accepted = await ctx.runMutation(
 				internal.functions.plugins.publishing.model.finishPreparation,
 				{
 					releaseId: args.releaseId,
-					fileName: file.fileName,
-					size: file.data.byteLength,
-					sha256,
-					uploadKey,
+					fileName: first.fileName,
+					size: first.size,
+					sha256: first.sha256,
+					uploadKey: first.uploadKey,
+					files:
+						context.contentKind === 'mods'
+							? stored.map(({ target, ...file }) => ({
+									...file,
+									target: target as ModTarget,
+								}))
+							: undefined,
 				},
 			)
 			if (!accepted) {
-				await r2S3.send(
-					new DeleteObjectCommand({
-						Bucket: uploadsR2.config.bucket,
-						Key: uploadKey,
-					}),
-				)
+				await deleteUploaded()
 			}
 		} catch (error) {
 			console.error('Preparing plugin release failed', error)
+			await deleteUploaded()
 			await fail(
 				error instanceof ArtifactError
 					? error.message
@@ -826,16 +871,31 @@ export const prepareRelease = internalAction({
 	},
 })
 
+/** A mod build's per-target ZIPs, refused if they carry another version. */
+function readModBuild(archive: Uint8Array, releaseVersion: string) {
+	const files = extractModFiles(archive)
+	const version = files[0]?.manifest.version
+	if (version && !sameModVersion(version, releaseVersion)) {
+		throw new ArtifactError(
+			`The build's manifest.json says version ${version}, but this release is ${releaseVersion}. Set modVersion in xmake.lua, or tag the commit v${releaseVersion.replace(/^v/i, '')} and run the workflow again.`,
+		)
+	}
+	return files
+}
+
 /** A short-lived link to the file of a version in review, for moderators. */
 export const getReviewDownloadUrl = action({
-	args: { releaseId: v.id('pluginReleases') },
+	args: {
+		releaseId: v.id('pluginReleases'),
+		target: v.optional(v.union(v.literal('client'), v.literal('server'))),
+	},
 	returns: v.string(),
 	handler: async (ctx, args): Promise<string> => {
 		const tokenIdentifier = await requireTokenIdentifier(ctx)
 		const file: { uploadKey: string; fileName: string } | null =
 			await ctx.runQuery(
 				internal.functions.plugins.publishing.model.getReviewFile,
-				{ tokenIdentifier, releaseId: args.releaseId },
+				{ tokenIdentifier, releaseId: args.releaseId, target: args.target },
 			)
 		if (!file) {
 			throw new ConvexError({
@@ -865,40 +925,71 @@ export const publishRelease = internalAction({
 			return null
 		}
 		try {
-			if (!release.uploadKey || !release.fileName) {
+			const { uploadKey, fileName } = release
+			if (!uploadKey || !fileName) {
 				throw new Error('The reviewed file is missing.')
 			}
-			const cdnKey = buildPluginDownloadR2ObjectKey({
-				projectId: context.projectId,
-				version: release.version,
-				fileName: release.fileName,
-			})
-			await r2S3.send(
-				new HeadObjectCommand({
-					Bucket: uploadsR2.config.bucket,
-					Key: release.uploadKey,
-				}),
-			)
-			await r2S3.send(
-				new CopyObjectCommand({
-					Bucket: cdnR2.config.bucket,
-					Key: cdnKey,
-					CopySource: `${uploadsR2.config.bucket}/${release.uploadKey
-						.split('/')
-						.map(encodeURIComponent)
-						.join('/')}`,
-					MetadataDirective: 'REPLACE',
-					ContentType: 'application/octet-stream',
-					ContentDisposition: attachmentDisposition(release.fileName),
-					CacheControl: 'public, max-age=31536000, immutable',
-				}),
-			)
+			const copyToCdn = async (file: {
+				fileName: string
+				uploadKey?: string
+			}) => {
+				if (!file.uploadKey) {
+					throw new Error(`The reviewed file ${file.fileName} is missing.`)
+				}
+				const cdnKey = buildPluginDownloadR2ObjectKey({
+					projectId: context.projectId,
+					version: release.version,
+					fileName: file.fileName,
+				})
+				await r2S3.send(
+					new HeadObjectCommand({
+						Bucket: uploadsR2.config.bucket,
+						Key: file.uploadKey,
+					}),
+				)
+				await r2S3.send(
+					new CopyObjectCommand({
+						Bucket: cdnR2.config.bucket,
+						Key: cdnKey,
+						CopySource: `${uploadsR2.config.bucket}/${file.uploadKey
+							.split('/')
+							.map(encodeURIComponent)
+							.join('/')}`,
+						MetadataDirective: 'REPLACE',
+						ContentType: 'application/octet-stream',
+						ContentDisposition: attachmentDisposition(file.fileName),
+						CacheControl: 'public, max-age=31536000, immutable',
+					}),
+				)
+				return cdnKey
+			}
+			// Mods publish every target's file; the first is the main one.
+			const files = release.files?.length
+				? await Promise.all(
+						release.files.map(async (file) => ({
+							...file,
+							cdnKey: await copyToCdn(file),
+						})),
+					)
+				: undefined
+			const cdnKey =
+				files?.find((file) => file.uploadKey === uploadKey)?.cdnKey ??
+				(await copyToCdn({ fileName, uploadKey }))
 			const published = await ctx.runMutation(
 				internal.functions.plugins.publishing.model.finishPublishing,
-				{ releaseId: release._id, cdnKey },
+				{ releaseId: release._id, cdnKey, files },
 			)
 			if (published) {
-				await deleteReviewCopy(ctx, release._id, release.uploadKey)
+				await deleteReviewCopy(
+					ctx,
+					release._id,
+					uploadKey,
+					(files ?? []).flatMap((file) =>
+						file.uploadKey && file.uploadKey !== uploadKey
+							? [file.uploadKey]
+							: [],
+					),
+				)
 			}
 		} catch (error) {
 			console.error('Publishing plugin release failed', error)
@@ -919,13 +1010,16 @@ async function deleteReviewCopy(
 	ctx: ActionCtx,
 	releaseId: Id<'pluginReleases'>,
 	uploadKey: string,
+	otherKeys: string[] = [],
 ) {
-	await r2S3.send(
-		new DeleteObjectCommand({
-			Bucket: uploadsR2.config.bucket,
-			Key: uploadKey,
-		}),
-	)
+	for (const key of [uploadKey, ...otherKeys]) {
+		await r2S3.send(
+			new DeleteObjectCommand({
+				Bucket: uploadsR2.config.bucket,
+				Key: key,
+			}),
+		)
+	}
 	await ctx.runMutation(
 		internal.functions.plugins.publishing.model.clearUploadKey,
 		{ releaseId, uploadKey },
@@ -934,10 +1028,15 @@ async function deleteReviewCopy(
 
 /** Removes the private copy of a version that will not be published. */
 export const deleteReviewFile = internalAction({
-	args: { releaseId: v.id('pluginReleases'), uploadKey: v.string() },
+	args: {
+		releaseId: v.id('pluginReleases'),
+		uploadKey: v.string(),
+		// Mods: the other targets' review copies.
+		otherKeys: v.optional(v.array(v.string())),
+	},
 	returns: v.null(),
 	handler: async (ctx, args) => {
-		await deleteReviewCopy(ctx, args.releaseId, args.uploadKey)
+		await deleteReviewCopy(ctx, args.releaseId, args.uploadKey, args.otherKeys)
 		return null
 	},
 })
@@ -1047,6 +1146,16 @@ export const createGitHubRelease = internalAction({
 			if (!release.cdnKey || !release.fileName) {
 				throw new Error('The published file is missing.')
 			}
+			// Mods attach every target's file; plugins their one file.
+			const assets = release.files?.length
+				? release.files
+				: [
+						{
+							fileName: release.fileName,
+							sha256: release.sha256,
+							cdnKey: release.cdnKey,
+						},
+					]
 			const octokit = await installationOctokit(context.installationId)
 			const taggedCommit = await tagCommitSha(octokit, repository, tag)
 			if (taggedCommit && taggedCommit !== release.commitSha) {
@@ -1096,18 +1205,29 @@ export const createGitHubRelease = internalAction({
 									`Published on BedrockNexus: ${siteUrl}/plugins/${createPluginDashboardId(repository.githubRepositoryId)}`,
 								]
 							: []),
-						`SHA-256 of ${release.fileName}: \`${release.sha256 ?? 'unknown'}\``,
+						...assets.map(
+							(asset) =>
+								`SHA-256 of ${asset.fileName}: \`${asset.sha256 ?? 'unknown'}\``,
+						),
 					].join('\n\n'),
 				})
 				githubRelease = created.data
 				githubReleaseId = created.data.id
 			}
 
-			if (!githubRelease.assets.some((asset) => asset.name === release.fileName)) {
+			for (const asset of assets) {
+				if (
+					!asset.cdnKey ||
+					githubRelease.assets.some(
+						(existing) => existing.name === asset.fileName,
+					)
+				) {
+					continue
+				}
 				const object = await r2S3.send(
 					new GetObjectCommand({
 						Bucket: cdnR2.config.bucket,
-						Key: release.cdnKey,
+						Key: asset.cdnKey,
 					}),
 				)
 				const data = Buffer.from(
@@ -1120,7 +1240,7 @@ export const createGitHubRelease = internalAction({
 					owner: repository.ownerLogin,
 					repo: repository.name,
 					release_id: githubRelease.id,
-					name: release.fileName,
+					name: asset.fileName,
 					// Octokit types the body as a string; it sends Buffers as-is.
 					data: data as unknown as string,
 					headers: {

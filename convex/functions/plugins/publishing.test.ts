@@ -71,7 +71,12 @@ async function insertUser(
  */
 async function createFoundation(
 	t: TestClient,
-	software: { slug: string; name: string; extension: string },
+	software: {
+		slug: string
+		name: string
+		extension: string
+		contentKind?: 'plugins' | 'mods'
+	},
 ) {
 	const developer = await insertUser(t, software.slug, 'user')
 	const moderator = await insertUser(t, `${software.slug}-moderator`, 'admin')
@@ -110,6 +115,7 @@ async function createFoundation(
 			slug: software.slug,
 			name: software.name,
 			description: 'Publishing fixture software',
+			...(software.contentKind ? { contentKind: software.contentKind } : {}),
 			enabled: true,
 			sortOrder: 1,
 			createdAt: now,
@@ -404,6 +410,129 @@ describe.each([
 			status: 'published',
 			githubReleaseStatus: 'pending',
 		})
+	})
+})
+
+describe('publishing a LeviLamina mod', () => {
+	const LEVILAMINA = {
+		slug: 'levilamina',
+		name: 'LeviLamina',
+		extension: 'zip',
+		contentKind: 'mods' as const,
+	}
+	const modFiles = (projectId: string, releaseId: string) =>
+		(['client', 'server'] as const).map((target) => ({
+			target,
+			fileName: `Fixture-${target}.zip`,
+			size: target === 'client' ? 1024 : 2048,
+			sha256: (target === 'client' ? 'c' : 's').repeat(64),
+			uploadKey: `plugins/${projectId}/review/${releaseId}/Fixture-${target}.zip`,
+		}))
+
+	async function prepareMod(t: TestClient, foundation: Foundation) {
+		const buildId = await recordBuild(t, foundation, 7101)
+		const releaseId = await foundation.developer.client.mutation(
+			api.functions.plugins.publishing.model.submitRelease,
+			{
+				draftId: foundation.draftId,
+				buildId,
+				version: '1.0.0',
+				changelog: 'First release.',
+			},
+		)
+		const files = modFiles(foundation.projectId, releaseId)
+		const [client] = files
+		if (!client) throw new Error('No client file.')
+		await t.mutation(
+			internal.functions.plugins.publishing.model.finishPreparation,
+			{
+				releaseId,
+				fileName: client.fileName,
+				size: client.size,
+				sha256: client.sha256,
+				uploadKey: client.uploadKey,
+				files,
+			},
+		)
+		return { releaseId, files }
+	}
+
+	it('keeps a file per target from review to the CDN', async () => {
+		const t = createTest()
+		const foundation = await createFoundation(t, LEVILAMINA)
+		const { releaseId, files } = await prepareMod(t, foundation)
+
+		const context = await t.query(
+			internal.functions.plugins.publishing.model.getReleaseActionContext,
+			{ releaseId },
+		)
+		expect(context).toMatchObject({
+			contentKind: 'mods',
+			release: { status: 'inReview', fileName: 'Fixture-client.zip', files },
+		})
+		await expect(
+			t.query(internal.functions.plugins.publishing.model.getReviewFile, {
+				tokenIdentifier: foundation.moderator.tokenIdentifier,
+				releaseId,
+				target: 'server',
+			}),
+		).resolves.toEqual({
+			uploadKey: files[1]?.uploadKey,
+			fileName: 'Fixture-server.zip',
+		})
+
+		await reviewMutation(
+			t,
+			foundation.moderator.client,
+			api.functions.plugins.publishing.model.approveReview,
+			{ releaseId },
+		)
+		const published = files.map((file) => ({
+			...file,
+			cdnKey: `plugins/${foundation.projectId}/versions/1.0.0/${file.fileName}`,
+		}))
+		await t.mutation(
+			internal.functions.plugins.publishing.model.finishPublishing,
+			{ releaseId, cdnKey: published[0]?.cdnKey ?? '', files: published },
+		)
+		await t.mutation(
+			internal.functions.plugins.publishing.model.clearUploadKey,
+			{ releaseId, uploadKey: files[0]?.uploadKey ?? '' },
+		)
+		const release = await t.run((ctx) => ctx.db.get('pluginReleases', releaseId))
+		expect(release).toMatchObject({
+			status: 'published',
+			cdnKey: published[0]?.cdnKey,
+		})
+		expect(release?.uploadKey).toBeUndefined()
+		expect(release?.files?.map((file) => [file.target, file.cdnKey])).toEqual(
+			published.map((file) => [file.target, file.cdnKey]),
+		)
+		expect(release?.files?.some((file) => file.uploadKey)).toBe(false)
+	})
+
+	it('deletes every target’s review copy when a version is rejected', async () => {
+		const t = createTest()
+		const foundation = await createFoundation(t, LEVILAMINA)
+		const { releaseId, files } = await prepareMod(t, foundation)
+		await reviewMutation(
+			t,
+			foundation.moderator.client,
+			api.functions.plugins.publishing.model.rejectReview,
+			{ releaseId, reason: 'The server build crashes on start.' },
+		)
+		const scheduled = await t.run((ctx) =>
+			ctx.db.system.query('_scheduled_functions').collect(),
+		)
+		expect(
+			scheduled.find((job) => job.name.endsWith('deleteReviewFile'))?.args,
+		).toEqual([
+			{
+				releaseId,
+				uploadKey: files[0]?.uploadKey,
+				otherKeys: [files[1]?.uploadKey],
+			},
+		])
 	})
 })
 

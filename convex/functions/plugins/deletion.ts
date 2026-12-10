@@ -230,6 +230,15 @@ async function purgeStage(
 					? [{ bucket: 'uploads' as const, key: row.uploadKey }]
 					: []),
 				...(row.cdnKey ? [{ bucket: 'cdn' as const, key: row.cdnKey }] : []),
+				// Mods: the other targets' files (the first repeats the above).
+				...(row.files ?? []).flatMap((file) => [
+					...(file.uploadKey && file.uploadKey !== row.uploadKey
+						? [{ bucket: 'uploads' as const, key: file.uploadKey }]
+						: []),
+					...(file.cdnKey && file.cdnKey !== row.cdnKey
+						? [{ bucket: 'cdn' as const, key: file.cdnKey }]
+						: []),
+				]),
 			])
 			if (files.length > 0) {
 				await ctx.scheduler.runAfter(

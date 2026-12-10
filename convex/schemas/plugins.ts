@@ -172,6 +172,23 @@ export const releaseStatusValidator = v.union(
 	v.literal('published'),
 )
 
+/** A mod release's file for one target: the game (client) or the server. */
+export const modTargetValidator = v.union(
+	v.literal('client'),
+	v.literal('server'),
+)
+
+export const releaseFileValidator = v.object({
+	target: modTargetValidator,
+	fileName: v.string(),
+	size: v.number(),
+	sha256: v.string(),
+	// Private copy for moderators, removed once published.
+	uploadKey: v.optional(v.string()),
+	// Public copy downloads are served from.
+	cdnKey: v.optional(v.string()),
+})
+
 export const githubReleaseStatusValidator = v.union(
 	v.literal('pending'),
 	v.literal('created'),
@@ -596,6 +613,9 @@ export const tables = {
 		uploadKey: v.optional(v.string()),
 		// Public copy downloads are served from.
 		cdnKey: v.optional(v.string()),
+		// Mods only: one file per target. The single-file fields above repeat
+		// the first of these, so code that knows one file keeps working.
+		files: v.optional(v.array(releaseFileValidator)),
 		// The GitHub release BedrockNexus creates after approval, with the file
 		// attached. A copy for people browsing GitHub; downloads use the CDN.
 		githubReleaseStatus: v.optional(githubReleaseStatusValidator),
