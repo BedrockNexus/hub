@@ -47,8 +47,6 @@ interface SocialsDraft {
 interface FeaturesDraft {
 	registrationEnabled: boolean
 	maintenanceMode: boolean
-	pluginsEnabled: boolean
-	modsEnabled: boolean
 }
 
 const DEFAULT_SEO_DRAFT: SeoDraft = {
@@ -66,8 +64,6 @@ const DEFAULT_SOCIALS_DRAFT: SocialsDraft = {
 const DEFAULT_FEATURES_DRAFT: FeaturesDraft = {
 	registrationEnabled: true,
 	maintenanceMode: false,
-	pluginsEnabled: false,
-	modsEnabled: false,
 }
 const MAX_SITE_IMAGE_SIZE_BYTES = 5 * 1024 * 1024
 const ALLOWED_SITE_IMAGE_TYPES = new Set([
@@ -344,8 +340,6 @@ export function AdminSettingsManager() {
 		setFeaturesDraft({
 			registrationEnabled: settings.features.registrationEnabled,
 			maintenanceMode: settings.features.maintenanceMode,
-			pluginsEnabled: settings.features.pluginsEnabled,
-			modsEnabled: settings.features.modsEnabled,
 		})
 	}, [settings])
 
@@ -541,32 +535,6 @@ export function AdminSettingsManager() {
 									setFeaturesDraft({
 										...featuresDraft,
 										maintenanceMode,
-									})
-								}
-							/>
-							<FeatureToggle
-								checked={featuresDraft.pluginsEnabled}
-								description="Show the plugin registry: the public plugin and software pages, and plugin publishing in the dashboard. Admin plugin tools stay available either way."
-								disabled={pendingAction === 'features'}
-								id="plugins-enabled"
-								label="Plugins"
-								onChange={(pluginsEnabled) =>
-									setFeaturesDraft({
-										...featuresDraft,
-										pluginsEnabled,
-									})
-								}
-							/>
-							<FeatureToggle
-								checked={featuresDraft.modsEnabled}
-								description="Show the mods section: the public mod pages and mod publishing in the dashboard. Mod loaders stay editable in admin either way."
-								disabled={pendingAction === 'features'}
-								id="mods-enabled"
-								label="Mods"
-								onChange={(modsEnabled) =>
-									setFeaturesDraft({
-										...featuresDraft,
-										modsEnabled,
 									})
 								}
 							/>

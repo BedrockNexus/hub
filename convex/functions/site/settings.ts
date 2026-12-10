@@ -34,8 +34,6 @@ type SocialSettings = {
 type FeatureSettings = {
 	registrationEnabled?: boolean
 	maintenanceMode?: boolean
-	pluginsEnabled?: boolean
-	modsEnabled?: boolean
 }
 
 const DEFAULT_SEO = {
@@ -45,10 +43,19 @@ const DEFAULT_SEO = {
 const DEFAULT_FEATURES = {
 	registrationEnabled: true,
 	maintenanceMode: false,
-	// The plugin registry's public and dashboard pages; off until launch.
-	pluginsEnabled: false,
-	// The /mods section and mod publishing; off until launch.
-	modsEnabled: false,
+}
+
+/**
+ * Stored features, minus switches that were removed (Plugins and Mods are
+ * always on now), so old values never reach the site.
+ */
+function readFeatures(value: unknown) {
+	const stored = value as FeatureSettings | undefined
+	return {
+		registrationEnabled:
+			stored?.registrationEnabled ?? DEFAULT_FEATURES.registrationEnabled,
+		maintenanceMode: stored?.maintenanceMode ?? DEFAULT_FEATURES.maintenanceMode,
+	}
 }
 
 const R2_SITE_IMAGE_URL_EXPIRES_IN = 60 * 60 * 24 * 7
@@ -184,7 +191,6 @@ export const getAdmin = adminQuery({
 		const byKey = new Map(settings.map((setting) => [setting.key, setting]))
 		const seo = byKey.get('seo')?.value as SeoSettings | undefined
 		const socials = byKey.get('socials')?.value as SocialSettings | undefined
-		const features = byKey.get('features')?.value as FeatureSettings | undefined
 
 		return {
 			seo: {
@@ -194,10 +200,7 @@ export const getAdmin = adminQuery({
 				ogImageUrl: await resolveSiteImageUrl(seo?.ogImageR2Key),
 			},
 			socials: socials ?? {},
-			features: {
-				...DEFAULT_FEATURES,
-				...features,
-			},
+			features: readFeatures(byKey.get('features')?.value),
 		}
 	},
 })
@@ -294,8 +297,6 @@ export const updateFeatures = adminMutation({
 	args: {
 		registrationEnabled: v.boolean(),
 		maintenanceMode: v.boolean(),
-		pluginsEnabled: v.optional(v.boolean()),
-		modsEnabled: v.optional(v.boolean()),
 	},
 	handler: async (ctx, args) => {
 		const user = ctx.admin
@@ -393,10 +394,7 @@ export const getFeatures = query({
 			.withIndex('by_key', (q) => q.eq('key', 'features'))
 			.unique()
 
-		return {
-			...DEFAULT_FEATURES,
-			...(setting?.value as FeatureSettings | undefined),
-		}
+		return readFeatures(setting?.value)
 	},
 })
 

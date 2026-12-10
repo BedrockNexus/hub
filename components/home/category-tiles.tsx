@@ -11,11 +11,7 @@ import { getSiteStats } from '@/lib/site-settings'
 import { cn } from '@/lib/utils'
 
 /** Big, colour-coded entry points to each section of the site. */
-export async function CategoryTiles({
-	pluginsEnabled = false,
-}: {
-	pluginsEnabled?: boolean
-}) {
+export async function CategoryTiles() {
 	const stats = await getSiteStats()
 	const tiles = [
 		{
@@ -42,18 +38,14 @@ export async function CategoryTiles({
 			icon: PaintBrush01Icon,
 			tone: 'tile-amethyst',
 		},
-		...(pluginsEnabled
-			? [
-					{
-						href: '/plugins',
-						title: 'Plugins',
-						body: 'Features for Bedrock server software, built from public source.',
-						meta: `${stats.plugins.toLocaleString()} published`,
-						icon: PlugSocketIcon,
-						tone: 'tile-redstone',
-					},
-				]
-			: []),
+		{
+			href: '/plugins',
+			title: 'Plugins',
+			body: 'Features for Bedrock server software, built from public source.',
+			meta: `${stats.plugins.toLocaleString()} published`,
+			icon: PlugSocketIcon,
+			tone: 'tile-redstone',
+		},
 	]
 
 	return (

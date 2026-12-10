@@ -4,7 +4,6 @@ import type { Doc } from '../../_generated/dataModel'
 import {
 	internalMutation,
 	type MutationCtx,
-	type QueryCtx,
 	query,
 } from '../../_generated/server'
 import { isListedServer, isPublicProject } from '../../lib/contentVisibility'
@@ -48,40 +47,22 @@ export const search = query({
 			MAX_LIMIT,
 		)
 		const { ownerType } = args
-		const [listings, features] = await Promise.all([
-			ctx.db
-				.query('creatorListings')
-				.withSearchIndex('search_text', (q) => {
-					const search = q.search('searchText', text)
-					return ownerType ? search.eq('ownerType', ownerType) : search
-				})
-				// Room for the plugin-only owners dropped below.
-				.take(limit * 2),
-			ctx.db
-				.query('siteSettings')
-				.withIndex('by_key', (q) => q.eq('key', 'features'))
-				.unique(),
-		])
-		const pluginsEnabled =
-			(features?.value as { pluginsEnabled?: boolean } | undefined)
-				?.pluginsEnabled === true
+		const listings = await ctx.db
+			.query('creatorListings')
+			.withSearchIndex('search_text', (q) => {
+				const search = q.search('searchText', text)
+				return ownerType ? search.eq('ownerType', ownerType) : search
+			})
+			.take(limit)
 
-		return listings
-			.filter(
-				(listing) =>
-					pluginsEnabled ||
-					listing.serverCount + listing.projectCount > 0,
-			)
-			.slice(0, limit)
-			.map((listing) => ({
+		return listings.map((listing) => ({
 				ownerType: listing.ownerType,
 				slug: listing.slug,
 				name: listing.name,
 				pictureUrl: listing.pictureUrl,
 				serverCount: listing.serverCount,
 				projectCount: listing.projectCount,
-				// Plugins stay out of sight while the feature is off.
-				pluginCount: pluginsEnabled ? listing.pluginCount : 0,
+				pluginCount: listing.pluginCount,
 			}))
 	},
 })
@@ -109,20 +90,7 @@ export const sitemapEntries = query({
 					.take(SITEMAP_LIMIT),
 			),
 		)
-		const features = await ctx.db
-			.query('siteSettings')
-			.withIndex('by_key', (q) => q.eq('key', 'features'))
-			.unique()
-		const pluginsEnabled =
-			(features?.value as { pluginsEnabled?: boolean } | undefined)
-				?.pluginsEnabled === true
-		return [...users, ...organizations]
-			.filter(
-				(listing) =>
-					pluginsEnabled ||
-					listing.serverCount + listing.projectCount > 0,
-			)
-			.map((listing) => ({
+		return [...users, ...organizations].map((listing) => ({
 				ownerType: listing.ownerType,
 				slug: listing.slug,
 				updatedAt: listing.updatedAt,
@@ -134,17 +102,6 @@ const POPULAR_LIMIT = 60
 const RANK_BATCH_SIZE = 25
 // Per owner; matches the cap on the counts in lib/creatorListings.ts.
 const RANK_ITEM_LIMIT = 500
-
-async function pluginsAreEnabled(ctx: QueryCtx) {
-	const features = await ctx.db
-		.query('siteSettings')
-		.withIndex('by_key', (q) => q.eq('key', 'features'))
-		.unique()
-	return (
-		(features?.value as { pluginsEnabled?: boolean } | undefined)
-			?.pluginsEnabled === true
-	)
-}
 
 /**
  * The most active creators or organizations, best first, for /creators and
@@ -181,21 +138,17 @@ export const listPopular = query({
 		const ownerTypes = args.ownerType
 			? [args.ownerType]
 			: (['user', 'organization'] as const)
-		const [ranked, pluginsEnabled] = await Promise.all([
-			Promise.all(
-				ownerTypes.map((ownerType) =>
-					ctx.db
-						.query('creatorListings')
-						.withIndex('by_ownerType_and_rankScore', (q) =>
-							q.eq('ownerType', ownerType),
-						)
-						.order('desc')
-						// Room for the plugin-only owners dropped below.
-						.take(limit * 2),
-				),
+		const ranked = await Promise.all(
+			ownerTypes.map((ownerType) =>
+				ctx.db
+					.query('creatorListings')
+					.withIndex('by_ownerType_and_rankScore', (q) =>
+						q.eq('ownerType', ownerType),
+					)
+					.order('desc')
+					.take(limit),
 			),
-			pluginsAreEnabled(ctx),
-		])
+		)
 		// Each list is already best first; merged lists are re-sorted by rank,
 		// with the unranked (listed since the last refresh) last.
 		const listings =
@@ -204,21 +157,14 @@ export const listPopular = query({
 				: ranked
 						.flat()
 						.sort((a, b) => (b.rankScore ?? -1) - (a.rankScore ?? -1))
-		return listings
-			.filter(
-				(listing) =>
-					pluginsEnabled ||
-					listing.serverCount + listing.projectCount > 0,
-			)
-			.slice(0, limit)
-			.map((listing) => ({
+		return listings.slice(0, limit).map((listing) => ({
 				ownerType: listing.ownerType,
 				slug: listing.slug,
 				name: listing.name,
 				pictureUrl: listing.pictureUrl,
 				serverCount: listing.serverCount,
 				projectCount: listing.projectCount,
-				pluginCount: pluginsEnabled ? listing.pluginCount : 0,
+				pluginCount: listing.pluginCount,
 				totalDownloads: listing.totalDownloads ?? 0,
 				avgPlayers7d: listing.avgPlayers7d ?? 0,
 				followerCount: listing.followerCount ?? 0,

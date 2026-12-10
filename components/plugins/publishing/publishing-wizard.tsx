@@ -171,12 +171,8 @@ function useConnectionRefresh(connections: GitHubConnections | undefined) {
  */
 export function AddPluginFlow({
 	projectType = 'plugin',
-	showPlugins = true,
-	showMods = false,
 }: {
 	projectType?: 'plugin' | 'mod'
-	showPlugins?: boolean
-	showMods?: boolean
 }) {
 	const noun = projectType === 'mod' ? 'mod' : 'plugin'
 	const kind = projectType === 'mod' ? 'mods' : 'plugins'
@@ -230,8 +226,6 @@ export function AddPluginFlow({
 		<CreateListingShell
 			intro={`Pick the public repository to publish from (private ones are not listed). We fill in the name, summary and description from it, and you can change them after.${projectType === 'mod' ? ' The repository needs to build with your mod loader’s official template.' : ''}`}
 			kind={projectType}
-			showMods={showMods}
-			showPlugins={showPlugins}
 		>
 			{auth.isLoading || installations === undefined ? (
 				<p className="text-muted-foreground text-sm" role="status">

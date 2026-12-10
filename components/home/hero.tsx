@@ -8,23 +8,17 @@ import { getSiteStats } from '@/lib/site-settings'
 import { cn } from '@/lib/utils'
 
 /** Opening section: the pitch, a server search, shortcuts, live totals and the busiest servers. */
-export async function Hero({
-	pluginsEnabled = false,
-}: {
-	pluginsEnabled?: boolean
-}) {
+export async function Hero() {
 	const stats = await getSiteStats()
 	const totals = [
 		{ value: stats.servers, label: 'servers listed' },
 		{ value: stats.onlinePlayers, label: 'players online now' },
 		{ value: stats.projects, label: 'addons & packs' },
-		...(pluginsEnabled
-			? [{ value: stats.plugins, label: 'server plugins' }]
-			: []),
+		{ value: stats.plugins, label: 'server plugins' },
 	]
 	const shortcuts = [
 		...publicNavigation,
-		...(pluginsEnabled ? [pluginsNavigation] : []),
+		pluginsNavigation,
 		{ href: '/creators', label: 'Creators', icon: UserGroupIcon },
 	]
 
@@ -53,7 +47,7 @@ export async function Hero({
 						list, free to publish.
 					</p>
 
-					<HeroSearch pluginsEnabled={pluginsEnabled} />
+					<HeroSearch />
 
 					<nav aria-label="Browse" className="flex flex-wrap gap-2">
 						{shortcuts.map((link) => (
@@ -96,7 +90,7 @@ export async function Hero({
 					</dl>
 				</div>
 
-				<TrendingPanel pluginsEnabled={pluginsEnabled} />
+				<TrendingPanel />
 			</div>
 			{/* Rolling plains share their dirt texture and lighting with the layer below. */}
 			<div

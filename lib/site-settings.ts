@@ -33,8 +33,6 @@ export interface SiteSocialSettings {
 export interface SiteFeatureSettings {
 	registrationEnabled: boolean
 	maintenanceMode: boolean
-	pluginsEnabled: boolean
-	modsEnabled: boolean
 }
 
 export interface SiteStats {
@@ -52,8 +50,6 @@ const DEFAULT_SITE_SOCIALS: SiteSocialSettings = {}
 export const DEFAULT_SITE_FEATURES: SiteFeatureSettings = {
 	registrationEnabled: true,
 	maintenanceMode: false,
-	pluginsEnabled: false,
-	modsEnabled: false,
 }
 const DEFAULT_SITE_STATS: SiteStats = {
 	onlinePlayers: 0,

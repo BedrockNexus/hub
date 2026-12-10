@@ -25,12 +25,7 @@ const LISTING_STEPS = [
 	},
 ]
 
-export function CreatorsSection({
-	pluginsEnabled = false,
-}: {
-	/** The plugins card shows only while the Plugins feature is on. */
-	pluginsEnabled?: boolean
-}) {
+export function CreatorsSection() {
 	return (
 		<section className="container mx-auto flex flex-col gap-6 px-4 pt-16 pb-24 md:px-6">
 			<h2 className="font-bold text-[clamp(1.5rem,2.6vw,2rem)] leading-tight tracking-[-0.015em]">
@@ -109,35 +104,31 @@ export function CreatorsSection({
 					</div>
 				</div>
 
-				{pluginsEnabled ? (
-					<div className="card-lift relative flex gap-4 rounded-lg border bg-card p-6">
-						<HugeiconsIcon
-							aria-hidden
-							className="size-11 shrink-0 rounded-md bg-primary/12 p-2.5 text-primary"
-							icon={PlugSocketIcon}
-						/>
-						<div className="flex flex-col gap-1.5">
-							<h3 className="font-bold text-lg">
-								Server plugins
-							</h3>
-							<p className="text-muted-foreground text-sm">
-								Plugins for Bedrock server software, built from
-								public GitHub repositories.
-							</p>
-							<Link
-								className={LINK_CLASS}
-								href="/dashboard/plugins/new"
-							>
-								Publish a plugin
-								<HugeiconsIcon
-									aria-hidden
-									className="size-4"
-									icon={ArrowRight02Icon}
-								/>
-							</Link>
-						</div>
+				<div className="card-lift relative flex gap-4 rounded-lg border bg-card p-6">
+					<HugeiconsIcon
+						aria-hidden
+						className="size-11 shrink-0 rounded-md bg-primary/12 p-2.5 text-primary"
+						icon={PlugSocketIcon}
+					/>
+					<div className="flex flex-col gap-1.5">
+						<h3 className="font-bold text-lg">Server plugins</h3>
+						<p className="text-muted-foreground text-sm">
+							Plugins for Bedrock server software, built from
+							public GitHub repositories.
+						</p>
+						<Link
+							className={LINK_CLASS}
+							href="/dashboard/plugins/new"
+						>
+							Publish a plugin
+							<HugeiconsIcon
+								aria-hidden
+								className="size-4"
+								icon={ArrowRight02Icon}
+							/>
+						</Link>
 					</div>
-				) : null}
+				</div>
 			</div>
 		</section>
 	)

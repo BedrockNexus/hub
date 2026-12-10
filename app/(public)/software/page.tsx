@@ -7,7 +7,6 @@ import { PageShell } from '@/components/page-shell'
 import { SoftwareLogo } from '@/components/software/software-logo'
 import { api } from '@/convex/_generated/api'
 import { cachedQuery } from '@/lib/cached-query'
-import { getSiteFeatures } from '@/lib/site-settings'
 import { socialMetadata } from '@/lib/social-metadata'
 import { cn } from '@/lib/utils'
 
@@ -55,10 +54,10 @@ function CardStat({
 }
 
 export default async function SoftwarePage() {
-	const [software, features] = await Promise.all([
-		cachedQuery(api.functions.servers.software.directory, {}),
-		getSiteFeatures(),
-	])
+	const software = await cachedQuery(
+		api.functions.servers.software.directory,
+		{},
+	)
 	const totalServers = software.reduce(
 		(sum, item) => sum + item.serverCount,
 		0,
@@ -104,8 +103,7 @@ export default async function SoftwarePage() {
 										<h2 className="truncate font-bold font-display text-lg leading-tight">
 											{item.name}
 										</h2>
-										{features.pluginsEnabled &&
-										item.supportsPlugins ? (
+										{item.supportsPlugins ? (
 											<span className="text-primary text-xs">
 												Accepts plugins
 											</span>
@@ -120,14 +118,7 @@ export default async function SoftwarePage() {
 								<p className="line-clamp-3 text-muted-foreground text-sm leading-relaxed">
 									{item.description}
 								</p>
-								<dl
-									className={cn(
-										'mt-auto grid divide-x rounded-md border bg-surface-sunken/60',
-										features.pluginsEnabled
-											? 'grid-cols-3'
-											: 'grid-cols-2',
-									)}
-								>
+								<dl className="mt-auto grid grid-cols-3 divide-x rounded-md border bg-surface-sunken/60">
 									<CardStat
 										label="Servers"
 										value={item.serverCount}
@@ -137,12 +128,10 @@ export default async function SoftwarePage() {
 										live
 										value={item.playersOnline}
 									/>
-									{features.pluginsEnabled ? (
-										<CardStat
-											label="Plugins"
-											value={item.pluginCount}
-										/>
-									) : null}
+									<CardStat
+										label="Plugins"
+										value={item.pluginCount}
+									/>
 								</dl>
 							</Link>
 						</li>

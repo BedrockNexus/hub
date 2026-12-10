@@ -6,7 +6,6 @@ import {
 	Settings02Icon,
 } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react'
-import { useQuery } from 'convex/react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { BrandMark } from '@/components/brand-mark'
@@ -21,7 +20,6 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { api } from '@/convex/_generated/api'
 import {
 	homeNavigation,
 	launcherNavigation,
@@ -150,28 +148,15 @@ function NavMenu({
 	)
 }
 
-export function Navbar({
-	pluginsEnabled: initialPluginsEnabled,
-	modsEnabled: initialModsEnabled,
-}: {
-	/** From the server render, so Plugins shows without a flash. */
-	pluginsEnabled: boolean
-	modsEnabled: boolean
-}) {
+/** Servers and every content listing, behind one Discover menu. */
+const DISCOVER_NAVIGATION = [
+	...publicNavigation,
+	pluginsNavigation,
+	modsNavigation,
+]
+
+export function Navbar() {
 	const pathname = usePathname()
-	const features = useQuery(api.functions.site.settings.getFeatures, {})
-	const pluginsEnabled = features
-		? features.pluginsEnabled === true
-		: initialPluginsEnabled
-	const modsEnabled = features
-		? features.modsEnabled === true
-		: initialModsEnabled
-	// Servers and every content listing, behind one Discover menu.
-	const discoverNavigation = [
-		...publicNavigation,
-		...(pluginsEnabled ? [pluginsNavigation] : []),
-		...(modsEnabled ? [modsNavigation] : []),
-	]
 	// Phones fit five buttons: Home, Discover, the "+" add menu in the
 	// middle, Tools and Account.
 	const accountLinks = useAccountLinks()
@@ -188,7 +173,7 @@ export function Navbar({
 					<div className="flex items-center gap-1">
 						<NavMenu
 							icon={Compass01Icon}
-							items={discoverNavigation}
+							items={DISCOVER_NAVIGATION}
 							label="Discover"
 							pathname={pathname}
 						/>
@@ -272,7 +257,7 @@ export function Navbar({
 					</Link>
 					<NavMenu
 						icon={Compass01Icon}
-						items={discoverNavigation}
+						items={DISCOVER_NAVIGATION}
 						label="Discover"
 						mobile
 						pathname={pathname}

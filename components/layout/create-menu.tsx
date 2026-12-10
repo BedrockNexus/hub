@@ -9,7 +9,6 @@ import {
 	ServerStack03Icon,
 } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { useQuery } from 'convex/react'
 import Link from 'next/link'
 import { Button, buttonVariants } from '@/components/ui/button'
 import {
@@ -18,7 +17,6 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { api } from '@/convex/_generated/api'
 import { cn } from '@/lib/utils'
 
 const ITEMS = [
@@ -49,9 +47,6 @@ const PLUGIN_ITEM = {
 	icon: PlugSocketIcon,
 }
 
-// "a, b, c" becomes "a, b or c".
-const LAST_COMMA = /, ([^,]+)$/
-
 const MOD_ITEM = {
 	href: '/dashboard/mods/new',
 	label: 'Add a mod',
@@ -64,24 +59,8 @@ const MOD_ITEM = {
  * header, and the "+" in the middle of the phone bottom bar (`mobile`).
  */
 export function CreateMenu({ mobile = false }: { mobile?: boolean }) {
-	// Plugin and mod publishing appear only while their feature is on.
-	const features = useQuery(api.functions.site.settings.getFeatures, {})
-	const pluginsEnabled = features?.pluginsEnabled === true
-	const modsEnabled = features?.modsEnabled === true
-	const items = [
-		...ITEMS,
-		...(pluginsEnabled ? [PLUGIN_ITEM] : []),
-		...(modsEnabled ? [MOD_ITEM] : []),
-	]
-	const label = `Add a ${[
-		'server',
-		'addon',
-		'resource pack',
-		...(pluginsEnabled ? ['plugin'] : []),
-		...(modsEnabled ? ['mod'] : []),
-	]
-		.join(', ')
-		.replace(LAST_COMMA, ' or $1')}`
+	const items = [...ITEMS, PLUGIN_ITEM, MOD_ITEM]
+	const label = 'Add a server, addon, resource pack, plugin or mod'
 
 	return (
 		<DropdownMenu>

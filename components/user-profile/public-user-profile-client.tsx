@@ -116,14 +116,11 @@ function ProfileSkeleton() {
 
 const NO_PLUGINS = { projects: [] }
 
-/** A creator's published plugins, empty while the Plugins feature is switched off. */
+/** A creator's published plugins. */
 function useCreatorPlugins(username: string) {
-	const pluginsEnabled =
-		useQuery(api.functions.site.settings.getFeatures, {})
-			?.pluginsEnabled === true
 	const plugins = useQuery(
 		api.functions.plugins.catalog.listByUsername,
-		pluginsEnabled && username ? { username } : 'skip',
+		username ? { username } : 'skip',
 	)
 	return plugins ?? NO_PLUGINS
 }

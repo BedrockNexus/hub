@@ -10,7 +10,6 @@ import { ProjectListSection } from '@/components/home/project-list-section'
 import { ServerListSection } from '@/components/home/server-list-section'
 import { TrustStrip } from '@/components/home/trust-strip'
 import { absoluteUrl } from '@/lib/seo'
-import { getSiteFeatures } from '@/lib/site-settings'
 
 export const metadata: Metadata = {
 	alternates: {
@@ -24,14 +23,12 @@ export const metadata: Metadata = {
  * and bedrock in the footer.
  */
 export default async function Home() {
-	const features = await getSiteFeatures()
-
 	return (
 		<>
-			<Hero pluginsEnabled={features.pluginsEnabled} />
+			<Hero />
 			<div className="bg-background">
 				<div className="chunk-dirt pb-16">
-					<CategoryTiles pluginsEnabled={features.pluginsEnabled} />
+					<CategoryTiles />
 				</div>
 				<div aria-hidden className="chunk-edge chunk-edge-dirt-stone" />
 				<div className="chunk-stone pb-16">
@@ -59,13 +56,11 @@ export default async function Home() {
 						title="Recently updated resource packs"
 						type="resource_pack"
 					/>
-					{features.pluginsEnabled ? (
-						<PluginListSection
-							href="/plugins?sort=latest"
-							linkLabel="All plugins"
-							title="New server plugins"
-						/>
-					) : null}
+					<PluginListSection
+						href="/plugins?sort=latest"
+						linkLabel="All plugins"
+						title="New server plugins"
+					/>
 				</div>
 				<div
 					aria-hidden
@@ -75,7 +70,7 @@ export default async function Home() {
 				<div className="chunk-deepslate -mb-8 pb-8">
 					<PopularCreatorsSection />
 					<TrustStrip />
-					<CreatorsSection pluginsEnabled={features.pluginsEnabled} />
+					<CreatorsSection />
 				</div>
 			</div>
 		</>

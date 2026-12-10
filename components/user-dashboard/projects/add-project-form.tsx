@@ -69,15 +69,7 @@ const LIST_HREF: Record<ProjectType, Route> = {
  * description, categories, images and files are added from its dashboard,
  * where a checklist shows what is left before it can be submitted.
  */
-export function AddProjectForm({
-	type,
-	showPlugins,
-	showMods = false,
-}: {
-	type: ProjectType
-	showPlugins: boolean
-	showMods?: boolean
-}) {
+export function AddProjectForm({ type }: { type: ProjectType }) {
 	const label = PROJECT_TYPE_LABELS[type]
 	const router = useRouter()
 	const [isSubmitting, setIsSubmitting] = useState(false)
@@ -123,11 +115,7 @@ export function AddProjectForm({
 	}
 
 	return (
-		<CreateListingShell
-			kind={type}
-			showMods={showMods}
-			showPlugins={showPlugins}
-		>
+		<CreateListingShell kind={type}>
 			<form
 				className="flex flex-col gap-9"
 				noValidate

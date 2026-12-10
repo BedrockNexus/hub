@@ -16,7 +16,6 @@ type TestClient = ReturnType<typeof createTest>
 async function createPublishedFixture(t: TestClient) {
 	return await t.run(async (ctx) => {
 		const now = Date.now()
-		await ctx.db.insert('siteSettings', { key: 'features', value: { pluginsEnabled: true }, updatedAt: now })
 		const installationId = await ctx.db.insert('githubInstallations', {
 			installationId: 7_001,
 			accountId: 8_001,

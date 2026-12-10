@@ -99,11 +99,7 @@ export const resolveAndRecord = mutation({
 			throw notFound()
 		}
 		const kind = pluginKind(project)
-		const features = (await ctx.db.query('siteSettings')
-			.withIndex('by_key', (q) => q.eq('key', 'features')).unique())
-			?.value as { pluginsEnabled?: boolean; modsEnabled?: boolean } | undefined
-		const enabled = kind === 'mods' ? features?.modsEnabled : features?.pluginsEnabled
-		if (enabled !== true || (args.target && kind !== 'mods')) {
+		if (args.target && kind !== 'mods') {
 			throw notFound()
 		}
 

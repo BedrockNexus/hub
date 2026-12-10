@@ -123,7 +123,6 @@ export default function OrganizationOverviewPage() {
 		organization?.id ? { organizationId: organization.id } : 'skip',
 	)
 	const orgMods = orgPlugins?.filter((plugin) => plugin.kind === 'mods')
-	const features = useQuery(api.functions.site.settings.getFeatures, {})
 
 	if (loading) {
 		return (
@@ -387,9 +386,7 @@ export default function OrganizationOverviewPage() {
 				)}
 				kind="plugins"
 			/>
-			{features?.modsEnabled || orgMods?.length ? (
-				<OrgPluginsCard items={orgMods} kind="mods" />
-			) : null}
+			<OrgPluginsCard items={orgMods} kind="mods" />
 		</div>
 	)
 }

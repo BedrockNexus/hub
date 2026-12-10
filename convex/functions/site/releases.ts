@@ -204,19 +204,6 @@ async function latestPluginRelease(
 	}
 }
 
-async function enabledSections(ctx: QueryCtx) {
-	const features = (
-		await ctx.db
-			.query('siteSettings')
-			.withIndex('by_key', (q) => q.eq('key', 'features'))
-			.unique()
-	)?.value as { pluginsEnabled?: boolean; modsEnabled?: boolean } | undefined
-	return {
-		plugins: features?.pluginsEnabled === true,
-		mods: features?.modsEnabled === true,
-	}
-}
-
 /**
  * The newest public release of each item, for a launcher checking for updates
  * in one request. Results are in request order; an item that does not exist,
@@ -232,18 +219,10 @@ export const latest = query({
 		if (args.items.length > MAX_ITEMS) {
 			throw new ConvexError(`At most ${MAX_ITEMS} items can be checked at once`)
 		}
-		const enabled = args.items.some(
-			(item) => item.section === 'plugins' || item.section === 'mods',
-		)
-			? await enabledSections(ctx)
-			: { plugins: false, mods: false }
-
 		return await Promise.all(
 			args.items.map(async ({ section, reference }) => {
 				if (section === 'plugins' || section === 'mods') {
-					return enabled[section]
-						? await latestPluginRelease(ctx, reference, section)
-						: null
+					return await latestPluginRelease(ctx, reference, section)
 				}
 				return await latestContentRelease(ctx, section, reference)
 			}),

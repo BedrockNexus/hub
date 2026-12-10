@@ -12,7 +12,6 @@ import { SoftwareLogo } from '@/components/software/software-logo'
 import { buttonVariants } from '@/components/ui/button'
 import { api } from '@/convex/_generated/api'
 import { cachedQuery } from '@/lib/cached-query'
-import { getSiteFeatures } from '@/lib/site-settings'
 import { socialMetadata } from '@/lib/social-metadata'
 
 interface SoftwarePageProps {
@@ -24,21 +23,20 @@ interface SoftwarePageProps {
 const MIN_SERVERS_TO_INDEX = 3
 
 async function loadPage(slug: string) {
-	const [entry, features] = await Promise.all([
-		cachedQuery(api.functions.servers.software.getDirectoryEntry, { slug }),
-		getSiteFeatures(),
-	])
+	const entry = await cachedQuery(
+		api.functions.servers.software.getDirectoryEntry,
+		{ slug },
+	)
 	if (!entry) {
 		return null
 	}
-	const plugins = features.pluginsEnabled
-		? ((
-				await cachedQuery(api.functions.plugins.catalog.getSoftware, {
-					slug,
-				})
-			)?.projects ?? [])
-		: []
-	return { entry, plugins, pluginsEnabled: features.pluginsEnabled }
+	const plugins =
+		(
+			await cachedQuery(api.functions.plugins.catalog.getSoftware, {
+				slug,
+			})
+		)?.projects ?? []
+	return { entry, plugins }
 }
 
 export async function generateMetadata({
@@ -109,13 +107,12 @@ export default async function SoftwareDetailPage({
 	if (!page) {
 		notFound()
 	}
-	const { entry, plugins, pluginsEnabled } = page
+	const { entry, plugins } = page
 	const links = [
 		{ href: entry.websiteUrl, label: 'Official website' },
 		{ href: entry.repositoryUrl, label: 'Source code' },
 	].flatMap((link) => (link.href ? [{ ...link, href: link.href }] : []))
-	const showPlugins =
-		pluginsEnabled && (plugins.length > 0 || entry.supportsPlugins)
+	const showPlugins = plugins.length > 0 || entry.supportsPlugins
 
 	return (
 		<PageShell

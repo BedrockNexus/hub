@@ -51,10 +51,6 @@ const KINDS: {
 interface CreateListingShellProps {
 	/** The kind being created; highlighted in the type picker. */
 	kind: CreateListingKind
-	/** Plugins are listed only while the Plugins feature is on. */
-	showPlugins: boolean
-	/** Mods are listed only while the Mods feature is on. */
-	showMods?: boolean
 	/** Small line above the title. */
 	eyebrow?: string
 	title?: string
@@ -71,19 +67,13 @@ interface CreateListingShellProps {
  */
 export function CreateListingShell({
 	kind,
-	showPlugins,
-	showMods = false,
 	eyebrow = 'New listing',
 	title = 'What are you sharing?',
 	intro = 'Start with the basics. You add the description, categories, images and files on the next screen.',
 	hideKinds = false,
 	children,
 }: CreateListingShellProps) {
-	const kinds = KINDS.filter(
-		(item) =>
-			(showPlugins || item.kind !== 'plugin') &&
-			(showMods || item.kind !== 'mod'),
-	)
+	const kinds = KINDS
 
 	return (
 		<div className="mx-auto flex w-full max-w-[600px] flex-col gap-9 py-6 sm:py-10">

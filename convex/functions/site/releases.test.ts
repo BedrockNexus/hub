@@ -19,16 +19,6 @@ async function latest(
 	return await t.query(api.functions.site.releases.latest, { items })
 }
 
-async function setPluginsEnabled(t: TestClient, enabled: boolean) {
-	await t.run(async (ctx) => {
-		await ctx.db.insert('siteSettings', {
-			key: 'features',
-			updatedAt: 1,
-			value: { pluginsEnabled: enabled },
-		})
-	})
-}
-
 describe('site.releases.latest', () => {
 	it('returns the newest public release with its checksum and download path', async () => {
 		const t = createTest()
@@ -96,20 +86,8 @@ describe('site.releases.latest', () => {
 		expect(results[5]?.release?.version).toBe('1.0.0')
 	})
 
-	it('hides plugins while the registry is switched off', async () => {
+	it('finds nothing for an unknown plugin', async () => {
 		const t = createTest()
-		await setPluginsEnabled(t, false)
-
-		const results = await latest(t, [
-			{ reference: 'anything', section: 'plugins' },
-		])
-
-		expect(results).toEqual([null])
-	})
-
-	it('finds nothing for an unknown plugin while the registry is on', async () => {
-		const t = createTest()
-		await setPluginsEnabled(t, true)
 
 		const results = await latest(t, [
 			{ reference: 'missing', section: 'plugins' },

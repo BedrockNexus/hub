@@ -20,7 +20,6 @@ import {
 	PROJECT_TYPES,
 } from '@/lib/project-artifacts'
 import { absoluteUrl, truncateDescription } from '@/lib/seo'
-import { getSiteFeatures } from '@/lib/site-settings'
 import { socialMetadata } from '@/lib/social-metadata'
 
 interface OrganizationPageProps {
@@ -69,16 +68,13 @@ export default async function OrganizationPage({
 	if (!organization) {
 		notFound()
 	}
-	// Plugins appear only while the feature is switched on.
-	const features = await getSiteFeatures()
-	const plugins = features.pluginsEnabled
-		? ((
-				await cachedQuery(
-					api.functions.plugins.catalog.listByOrganizationSlug,
-					{ slug },
-				)
-			)?.projects ?? [])
-		: []
+	const plugins =
+		(
+			await cachedQuery(
+				api.functions.plugins.catalog.listByOrganizationSlug,
+				{ slug },
+			)
+		)?.projects ?? []
 
 	const sections = [
 		{

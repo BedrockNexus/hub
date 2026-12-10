@@ -257,7 +257,7 @@ describe('creator listings', () => {
 		expect(await listings(t)).toEqual([])
 	})
 
-	it('keeps plugin-only creators out of search while plugins are switched off', async () => {
+	it('finds creators who only publish plugins', async () => {
 		const t = createTest()
 		const creator = await signIn(t, 'pluginsmith')
 		await t.run(async (ctx) => {
@@ -322,11 +322,6 @@ describe('creator listings', () => {
 		})
 
 		expect(await listings(t)).toMatchObject([{ pluginCount: 1 }])
-		expect(await search(t, 'pluginsmith')).toEqual([])
-
-		await t.mutation(internal.functions.site.migrations.setPluginsEnabled, {
-			enabled: true,
-		})
 		expect(await search(t, 'pluginsmith')).toMatchObject([
 			{ slug: 'pluginsmith', pluginCount: 1 },
 		])

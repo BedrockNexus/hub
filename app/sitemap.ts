@@ -5,7 +5,6 @@ import { contentHref } from '@/lib/content-routes'
 import { pluginHref } from '@/lib/plugins/plugin-href'
 import { absoluteUrl } from '@/lib/seo'
 import { serverHref } from '@/lib/server-routes'
-import { getSiteFeatures } from '@/lib/site-settings'
 
 const staticRoutes = [
 	'/',
@@ -23,7 +22,6 @@ const staticRoutes = [
 	'/terms',
 ]
 // Only while the Plugins feature is switched on.
-const pluginRoutes = ['/plugins']
 // Software pages below this, and without plugins, are marked noindex.
 const MIN_SERVERS_TO_INDEX = 3
 
@@ -36,7 +34,6 @@ async function safeFetch<T>(promise: Promise<T>, fallback: T) {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-	const features = await getSiteFeatures()
 	const [servers, projects, creators, software, plugins] = await Promise.all([
 		safeFetch(
 			fetchQuery(api.functions.servers.listing.sitemapEntries, {}),
@@ -51,23 +48,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 			[],
 		),
 		safeFetch(fetchQuery(api.functions.servers.software.directory, {}), []),
-		features.pluginsEnabled || features.modsEnabled
-			? safeFetch(
-					fetchQuery(
-						api.functions.plugins.catalog.sitemapEntries,
-						{},
-					),
-					[],
-				)
-			: [],
+		safeFetch(
+			fetchQuery(api.functions.plugins.catalog.sitemapEntries, {}),
+			[],
+		),
 	])
 
 	const now = new Date()
-	const routes = [
-		...staticRoutes,
-		...(features.pluginsEnabled ? pluginRoutes : []),
-		...(features.modsEnabled ? ['/mods'] : []),
-	]
+	const routes = [...staticRoutes, '/plugins', '/mods']
 	const staticEntries: MetadataRoute.Sitemap = routes.map((route) => ({
 		url: absoluteUrl(route),
 		lastModified: now,
@@ -96,18 +84,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 		priority: 0.8,
 	}))
 
-	const pluginEntries: MetadataRoute.Sitemap = plugins
-		.filter((plugin) =>
-			plugin.kind === 'mods'
-				? features.modsEnabled
-				: features.pluginsEnabled,
-		)
-		.map((plugin) => ({
-			url: absoluteUrl(pluginHref(plugin.kind, plugin.slug)),
-			lastModified: new Date(plugin.updatedAt),
-			changeFrequency: 'daily',
-			priority: 0.8,
-		}))
+	const pluginEntries: MetadataRoute.Sitemap = plugins.map((plugin) => ({
+		url: absoluteUrl(pluginHref(plugin.kind, plugin.slug)),
+		lastModified: new Date(plugin.updatedAt),
+		changeFrequency: 'daily',
+		priority: 0.8,
+	}))
 
 	const creatorEntries: MetadataRoute.Sitemap = creators.map((creator) => ({
 		url: absoluteUrl(

@@ -361,17 +361,6 @@ export const removeLogo = adminMutation({
 const DIRECTORY_LIMIT = 50
 const SERVERS_SHOWN = 6
 
-async function pluginsAreEnabled(ctx: QueryCtx) {
-	const features = await ctx.db
-		.query('siteSettings')
-		.withIndex('by_key', (q) => q.eq('key', 'features'))
-		.unique()
-	return (
-		(features?.value as { pluginsEnabled?: boolean } | undefined)
-			?.pluginsEnabled === true
-	)
-}
-
 async function statsFor(ctx: QueryCtx, software: Doc<'serverSoftware'>) {
 	const stats = await ctx.db
 		.query('serverSoftwareStats')
@@ -404,29 +393,21 @@ function publicFields(
 /**
  * Every enabled software with how many listed servers declare it and how many
  * players those servers have online. The totals are a few minutes old (see
- * functions/site/aggregates:refresh). Plugin counts are zero while the
- * Plugins feature is off.
+ * functions/site/aggregates:refresh).
  */
 export const directory = query({
 	args: {},
 	handler: async (ctx) => {
-		const [software, pluginsEnabled] = await Promise.all([
-			ctx.db
-				.query('serverSoftware')
-				.withIndex('by_enabled_and_sortOrder', (q) =>
-					q.eq('enabled', true),
-				)
-				.take(DIRECTORY_LIMIT),
-			pluginsAreEnabled(ctx),
-		])
+		const software = await ctx.db
+			.query('serverSoftware')
+			.withIndex('by_enabled_and_sortOrder', (q) => q.eq('enabled', true))
+			.take(DIRECTORY_LIMIT)
 		const [stats, pluginCounts, withWorkflows] = await Promise.all([
 			Promise.all(software.map((item) => statsFor(ctx, item))),
-			pluginsEnabled
-				? countPublishedProjectsForSoftwareBatch(
-						ctx,
-						software.map((item) => item._id),
-					)
-				: [],
+			countPublishedProjectsForSoftwareBatch(
+				ctx,
+				software.map((item) => item._id),
+			),
 			softwareIdsWithWorkflows(ctx),
 		])
 		return software.map((item, index) => ({

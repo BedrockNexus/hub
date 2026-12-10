@@ -15,17 +15,12 @@ import {
 	UserCircleIcon,
 	YoutubeIcon,
 } from '@hugeicons/core-free-icons'
-import { useQuery } from 'convex/react'
 import type * as React from 'react'
 import { SidebarNav } from '@/components/sidebar/sidebar-nav'
 import { SidebarSocialsNav } from '@/components/sidebar/sidebar-socials-nav'
 import { SidebarWorkspaceLink } from '@/components/sidebar/sidebar-workspace-link'
 import { Sidebar, SidebarContent, SidebarHeader } from '@/components/ui/sidebar'
 import { DashboardOrganizationSwitcher } from '@/components/user-dashboard/organizations/dashboard-organization-switcher'
-import { api } from '@/convex/_generated/api'
-
-const PLUGINS_URL = '/dashboard/plugins'
-const MODS_URL = '/dashboard/mods'
 
 const data = {
 	navMain: [
@@ -54,12 +49,12 @@ const data = {
 		},
 		{
 			title: 'Plugins',
-			url: PLUGINS_URL,
+			url: '/dashboard/plugins',
 			icon: PlugSocketIcon,
 		},
 		{
 			title: 'Mods',
-			url: MODS_URL,
+			url: '/dashboard/mods',
 			icon: CubeIcon,
 		},
 		{
@@ -92,13 +87,6 @@ export function AppSidebar({ socials = {}, ...props }: AppSidebarProps) {
 		url: string
 		icon: typeof DiscordIcon
 	}>
-	// Plugins and mods each show while their switch is on.
-	const features = useQuery(api.functions.site.settings.getFeatures, {})
-	const hidden = new Set([
-		...(features?.pluginsEnabled === true ? [] : [PLUGINS_URL]),
-		...(features?.modsEnabled === true ? [] : [MODS_URL]),
-	])
-	const navManage = data.navManage.filter((item) => !hidden.has(item.url))
 	return (
 		<Sidebar collapsible="icon" variant="floating" {...props}>
 			<SidebarHeader>
@@ -106,7 +94,7 @@ export function AppSidebar({ socials = {}, ...props }: AppSidebarProps) {
 			</SidebarHeader>
 			<SidebarContent>
 				<SidebarNav groupLabel="Dashboard" items={data.navMain} />
-				<SidebarNav groupLabel="Manage" items={navManage} />
+				<SidebarNav groupLabel="Manage" items={data.navManage} />
 				{navSocials.length > 0 && (
 					<SidebarSocialsNav className="mt-auto" items={navSocials} />
 				)}

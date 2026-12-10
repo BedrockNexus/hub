@@ -64,7 +64,7 @@ function interleave(lists: HeroItem[][]) {
  * Trending servers, addons and resource packs plus the newest plugins,
  * mixed together, for the hero's trending panel.
  */
-export function useHeroItems(pluginsEnabled: boolean) {
+export function useHeroItems() {
 	const servers = useQuery(api.functions.servers.listing.browse, {
 		sort: 'trending',
 		paginationOpts: { cursor: null, numItems: PER_KIND },
@@ -79,21 +79,16 @@ export function useHeroItems(pluginsEnabled: boolean) {
 		type: 'resource_pack',
 		paginationOpts: { cursor: null, numItems: PER_KIND },
 	})
-	const plugins = useQuery(
-		api.functions.plugins.catalog.explore,
-		pluginsEnabled
-			? {
-					sort: 'latest',
-					paginationOpts: { cursor: null, numItems: PER_KIND },
-				}
-			: 'skip',
-	)
+	const plugins = useQuery(api.functions.plugins.catalog.explore, {
+		sort: 'latest',
+		paginationOpts: { cursor: null, numItems: PER_KIND },
+	})
 
 	const loading =
 		servers === undefined ||
 		addons === undefined ||
 		packs === undefined ||
-		(pluginsEnabled && plugins === undefined)
+		plugins === undefined
 
 	const serverItems: HeroItem[] = (servers?.page ?? []).map((server) => ({
 		key: `server-${server._id}`,

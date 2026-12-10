@@ -59,12 +59,8 @@ function TrendingRow({ item }: { item: HeroItem }) {
 }
 
 /** A mix of trending servers, addons, packs and new plugins for the hero. */
-export function TrendingPanel({
-	pluginsEnabled = false,
-}: {
-	pluginsEnabled?: boolean
-}) {
-	const { loading, items } = useHeroItems(pluginsEnabled)
+export function TrendingPanel() {
+	const { loading, items } = useHeroItems()
 
 	return (
 		<aside

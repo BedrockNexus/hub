@@ -570,7 +570,7 @@ describe('publishing a LeviLamina mod', () => {
 		expect(project?.modTargets).toEqual(['client', 'server'])
 	})
 
-	it('serves each target’s build behind the Mods switch', async () => {
+	it('serves each target’s build', async () => {
 		const t = createTest()
 		const foundation = await createFoundation(t, LEVILAMINA)
 		const { releaseId, files } = await prepareMod(t, foundation)
@@ -590,17 +590,12 @@ describe('publishing a LeviLamina mod', () => {
 		)
 		vi.stubEnv('DOWNLOAD_REDIRECT_SECRET', 'mod-test-secret')
 		vi.stubEnv('R2_CDN_PUBLIC_URL', 'https://cdn.example.com')
-		const settingsId = await t.run(async (ctx) => {
-			await ctx.db.patch('plugins', foundation.projectId, {
+		await t.run((ctx) =>
+			ctx.db.patch('plugins', foundation.projectId, {
 				status: 'published',
 				visibility: 'public',
-			})
-			return await ctx.db.insert('siteSettings', {
-				key: 'features',
-				value: { pluginsEnabled: true },
-				updatedAt: Date.now(),
-			})
-		})
+			}),
+		)
 		const project = await t.run((ctx) =>
 			ctx.db.get('plugins', foundation.projectId),
 		)
@@ -613,13 +608,6 @@ describe('publishing a LeviLamina mod', () => {
 				automated: true,
 				...(target ? { target } : {}),
 			})
-		// The Plugins switch does not open mods.
-		await expect(download()).rejects.toThrow('Download not found')
-		await t.run((ctx) =>
-			ctx.db.patch('siteSettings', settingsId, {
-				value: { pluginsEnabled: false, modsEnabled: true },
-			}),
-		)
 		await expect(download('server')).resolves.toMatchObject({
 			url: `https://cdn.example.com/${published[1]?.cdnKey}`,
 		})
@@ -1942,13 +1930,6 @@ describe('shared plugin listing moderation', () => {
 		await expect(moderate('flag', ' ')).rejects.toThrow('reason')
 		vi.stubEnv('DOWNLOAD_REDIRECT_SECRET', 'moderation-test-secret')
 		vi.stubEnv('R2_CDN_PUBLIC_URL', 'https://cdn.example.com')
-		await t.run(async (ctx) => {
-			await ctx.db.insert('siteSettings', {
-				key: 'features',
-				value: { pluginsEnabled: true },
-				updatedAt: Date.now(),
-			})
-		})
 		const downloadArgs = {
 			projectSlug: f.slug,
 			version: '1.0.0',

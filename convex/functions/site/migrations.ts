@@ -11,39 +11,6 @@ import {
 import { isPublicRelease } from '../../lib/projectReleases'
 import { supportedGameVersions } from '../projects/artifactValidation'
 
-/**
- * Switches the plugin registry's pages on or off from the command line, for
- * deployments where no admin can sign in yet. Everywhere else, use the
- * Plugins toggle in the admin settings, which also records who changed it.
- *
- * Run: npx convex run functions/site/migrations:setPluginsEnabled '{"enabled":true}'
- */
-export const setPluginsEnabled = internalMutation({
-	args: { enabled: v.boolean() },
-	returns: v.null(),
-	handler: async (ctx, args) => {
-		const existing = await ctx.db
-			.query('siteSettings')
-			.withIndex('by_key', (q) => q.eq('key', 'features'))
-			.unique()
-		const value = {
-			...(existing?.value as Record<string, unknown> | undefined),
-			pluginsEnabled: args.enabled,
-		}
-		if (existing) {
-			await ctx.db.patch(existing._id, { value, updatedAt: Date.now() })
-		} else {
-			await ctx.db.insert('siteSettings', {
-				key: 'features',
-				value,
-				description: 'Operational feature flags',
-				updatedAt: Date.now(),
-			})
-		}
-		return null
-	},
-})
-
 const DISCOVERY_BATCH_SIZE = 50
 
 /**

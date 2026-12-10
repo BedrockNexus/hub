@@ -40,14 +40,8 @@ const TARGETS = [
  * Search one section at a time: the picker chooses which listing the query
  * opens, with its usual `?q=` search.
  */
-export function HeroSearch({
-	pluginsEnabled = false,
-}: {
-	pluginsEnabled?: boolean
-}) {
-	const targets = TARGETS.filter(
-		(target) => pluginsEnabled || target.href !== '/plugins',
-	)
+export function HeroSearch() {
+	const targets = TARGETS
 	const [href, setHref] = useState<string>(targets[0].href)
 	const target = targets.find((item) => item.href === href) ?? targets[0]
 

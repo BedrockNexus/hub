@@ -23,9 +23,6 @@ interface FooterProps {
 		bluesky?: string
 		tiktok?: string
 	}
-	/** Until the registry is switched on here, Plugins links to its old site. */
-	pluginsEnabled?: boolean
-	modsEnabled?: boolean
 }
 
 interface FooterLink {
@@ -34,73 +31,51 @@ interface FooterLink {
 	external?: boolean
 }
 
-function footerColumns(
-	pluginsEnabled: boolean,
-	modsEnabled: boolean,
-): { title: string; links: FooterLink[] }[] {
-	return [
-		{
-			title: 'Discover',
-			links: [
-				{ href: '/servers', label: 'Servers' },
-				{ href: '/addons', label: 'Addons' },
-				{ href: '/resource-packs', label: 'Resource Packs' },
-				{ href: '/trending', label: 'Trending' },
-				{ href: '/picks', label: 'Picks' },
-				{ href: '/creators', label: 'Creators' },
-				{ href: '/organizations', label: 'Organizations' },
-				{ href: '/software', label: 'Server software' },
-				{ href: '/tools/server-ping', label: 'Server Ping' },
-				...(pluginsEnabled
-					? [{ href: pluginsNavigation.href, label: 'Plugins' }]
-					: []),
-				...(modsEnabled
-					? [{ href: modsNavigation.href, label: 'Mods' }]
-					: []),
-			],
-		},
-		{
-			title: 'Creators',
-			links: [
-				{ href: '/dashboard/servers/add', label: 'List a server' },
-				{ href: '/dashboard/addons/add', label: 'Publish an addon' },
-				{
-					href: '/dashboard/resource-packs/add',
-					label: 'Publish a resource pack',
-				},
-				...(pluginsEnabled
-					? [
-							{
-								href: '/dashboard/plugins/new',
-								label: 'Publish a plugin',
-							},
-						]
-					: []),
-				...(modsEnabled
-					? [{ href: '/dashboard/mods/new', label: 'Publish a mod' }]
-					: []),
-				{
-					href: '/dashboard/organizations',
-					label: 'Your organizations',
-				},
-			],
-		},
-		{
-			title: 'Project',
-			links: [
-				{ href: '/launcher', label: 'Launcher' },
-				{ href: siteConfig.githubUrl, label: 'GitHub', external: true },
-				...legalNavigation,
-			],
-		},
-	]
-}
+const FOOTER_COLUMNS: { title: string; links: FooterLink[] }[] = [
+	{
+		title: 'Discover',
+		links: [
+			{ href: '/servers', label: 'Servers' },
+			{ href: '/addons', label: 'Addons' },
+			{ href: '/resource-packs', label: 'Resource Packs' },
+			{ href: '/trending', label: 'Trending' },
+			{ href: '/picks', label: 'Picks' },
+			{ href: '/creators', label: 'Creators' },
+			{ href: '/organizations', label: 'Organizations' },
+			{ href: '/software', label: 'Server software' },
+			{ href: '/tools/server-ping', label: 'Server Ping' },
+			{ href: pluginsNavigation.href, label: 'Plugins' },
+			{ href: modsNavigation.href, label: 'Mods' },
+		],
+	},
+	{
+		title: 'Creators',
+		links: [
+			{ href: '/dashboard/servers/add', label: 'List a server' },
+			{ href: '/dashboard/addons/add', label: 'Publish an addon' },
+			{
+				href: '/dashboard/resource-packs/add',
+				label: 'Publish a resource pack',
+			},
+			{ href: '/dashboard/plugins/new', label: 'Publish a plugin' },
+			{ href: '/dashboard/mods/new', label: 'Publish a mod' },
+			{
+				href: '/dashboard/organizations',
+				label: 'Your organizations',
+			},
+		],
+	},
+	{
+		title: 'Project',
+		links: [
+			{ href: '/launcher', label: 'Launcher' },
+			{ href: siteConfig.githubUrl, label: 'GitHub', external: true },
+			...legalNavigation,
+		],
+	},
+]
 
-export function Footer({
-	socials = {},
-	pluginsEnabled = false,
-	modsEnabled = false,
-}: FooterProps) {
+export function Footer({ socials = {} }: FooterProps) {
 	const socialLinks = [
 		{ href: socials.discord, icon: DiscordIcon, label: 'Discord' },
 		{ href: socials.youtube, icon: YoutubeIcon, label: 'YouTube' },
@@ -150,40 +125,38 @@ export function Footer({
 					</div>
 
 					<div className="flex flex-wrap gap-x-16 gap-y-10">
-						{footerColumns(pluginsEnabled, modsEnabled).map(
-							(column) => (
-								<nav
-									aria-label={column.title}
-									className="flex flex-col gap-2.5"
-									key={column.title}
-								>
-									<h2 className="font-display font-semibold text-foreground text-sm">
-										{column.title}
-									</h2>
-									{column.links.map((link) =>
-										link.external ? (
-											<a
-												className="text-muted-foreground text-sm transition-colors hover:text-foreground"
-												href={link.href}
-												key={link.href}
-												rel="noopener"
-												target="_blank"
-											>
-												{link.label}
-											</a>
-										) : (
-											<Link
-												className="text-muted-foreground text-sm transition-colors hover:text-foreground"
-												href={link.href}
-												key={link.href}
-											>
-												{link.label}
-											</Link>
-										),
-									)}
-								</nav>
-							),
-						)}
+						{FOOTER_COLUMNS.map((column) => (
+							<nav
+								aria-label={column.title}
+								className="flex flex-col gap-2.5"
+								key={column.title}
+							>
+								<h2 className="font-display font-semibold text-foreground text-sm">
+									{column.title}
+								</h2>
+								{column.links.map((link) =>
+									link.external ? (
+										<a
+											className="text-muted-foreground text-sm transition-colors hover:text-foreground"
+											href={link.href}
+											key={link.href}
+											rel="noopener"
+											target="_blank"
+										>
+											{link.label}
+										</a>
+									) : (
+										<Link
+											className="text-muted-foreground text-sm transition-colors hover:text-foreground"
+											href={link.href}
+											key={link.href}
+										>
+											{link.label}
+										</Link>
+									),
+								)}
+							</nav>
+						))}
 					</div>
 				</div>
 				<div className="container mx-auto flex flex-col gap-2 border-t px-4 py-6 text-muted-foreground text-xs sm:flex-row sm:justify-between md:px-6">
