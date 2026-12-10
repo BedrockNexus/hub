@@ -2,6 +2,7 @@
 
 import { GalleryManager } from '@/components/user-dashboard/gallery/gallery-manager'
 import {
+	listingNoun,
 	PluginReviewNotice,
 	usePluginForEdit,
 } from '@/components/user-dashboard/plugins/edit/plugin-edit-data'
@@ -22,7 +23,7 @@ export function PluginGallerySettingsForm({
 	}
 	return (
 		<SettingsSection
-			description="Add screenshots of your plugin to showcase it to users"
+			description={`Add screenshots of your ${listingNoun(plugin)} to showcase it to users`}
 			title="Gallery"
 		>
 			<PluginReviewNotice plugin={plugin} />

@@ -85,13 +85,19 @@ export function AppSidebar({ socials = {}, ...props }: AppSidebarProps) {
 		url: string
 		icon: typeof DiscordIcon
 	}>
-	// Plugin publishing appears only while the feature is switched on.
-	const pluginsEnabled =
-		useQuery(api.functions.site.settings.getFeatures, {})
-			?.pluginsEnabled === true
-	const navManage = data.navManage.filter(
-		(item) => pluginsEnabled || item.url !== PLUGINS_URL,
-	)
+	// Plugin and mod publishing share one page, shown while either is on.
+	const features = useQuery(api.functions.site.settings.getFeatures, {})
+	const pluginsEnabled = features?.pluginsEnabled === true
+	const modsEnabled = features?.modsEnabled === true
+	const navManage = data.navManage
+		.filter(
+			(item) => pluginsEnabled || modsEnabled || item.url !== PLUGINS_URL,
+		)
+		.map((item) =>
+			item.url === PLUGINS_URL && modsEnabled
+				? { ...item, title: pluginsEnabled ? 'Plugins & mods' : 'Mods' }
+				: item,
+		)
 	return (
 		<Sidebar collapsible="icon" variant="floating" {...props}>
 			<SidebarHeader>

@@ -15,6 +15,7 @@ import { CategoryMultiSelect } from '@/components/user-dashboard/fields/category
 import { OwnerField } from '@/components/user-dashboard/fields/owner-field'
 import {
 	errorMessage,
+	listingNoun,
 	type PluginForEdit,
 	PluginReviewNotice,
 	usePluginForEdit,
@@ -54,6 +55,7 @@ export function PluginGeneralSettingsForm({
 
 function GeneralForm({ plugin }: { plugin: PluginForEdit }) {
 	const { draft, repository } = plugin
+	const noun = listingNoun(plugin)
 	const saveMetadata = useMutation(
 		api.functions.plugins.publishing.model.saveMetadata,
 	)
@@ -91,10 +93,10 @@ function GeneralForm({ plugin }: { plugin: PluginForEdit }) {
 
 	return (
 		<SettingsSection
-			description="How your plugin appears in lists and search."
+			description={`How your ${noun} appears in lists and search.`}
 			footer={
 				<SaveBar
-					blockedMessage="This plugin is in review, so its details are locked"
+					blockedMessage={`This ${noun} is in review, so its details are locked`}
 					canSave={!plugin.locked}
 					dirty={isDirty}
 					isSubmitting={isSubmitting}
@@ -188,7 +190,7 @@ function GeneralForm({ plugin }: { plugin: PluginForEdit }) {
 							value={values.slug}
 						/>
 						<FieldDescription id="plugin-slug-hint">
-							/plugins/{values.slug || 'your-plugin'}
+							/{noun}s/{values.slug || `your-${noun}`}
 						</FieldDescription>
 					</Field>
 				</div>
@@ -202,12 +204,12 @@ function GeneralForm({ plugin }: { plugin: PluginForEdit }) {
 						onChange={(event) =>
 							update('summary', event.target.value)
 						}
-						placeholder="What the plugin does, in one sentence"
+						placeholder={`What the ${noun} does, in one sentence`}
 						value={values.summary}
 					/>
 				</Field>
 				<OwnerField
-					description="An organization's owners and admins can manage its plugins. Builds and releases keep going through the GitHub connection this plugin was started from."
+					description={`An organization's owners and admins can manage its plugins and mods. Builds and releases keep going through the GitHub connection this ${noun} was started from.`}
 					onChange={setOrganizationId}
 					value={organizationId}
 				/>

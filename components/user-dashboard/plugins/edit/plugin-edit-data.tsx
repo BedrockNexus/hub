@@ -20,6 +20,11 @@ export function usePluginForEdit(draftId: Id<'pluginPublishingDrafts'>) {
 	)
 }
 
+/** "mod" or "plugin", for the settings pages' wording. */
+export function listingNoun(plugin: PluginForEdit) {
+	return plugin.draft.projectType === 'mod' ? 'mod' : 'plugin'
+}
+
 /** Shown above the name, summary and description settings. */
 export function PluginReviewNotice({ plugin }: { plugin: PluginForEdit }) {
 	return (

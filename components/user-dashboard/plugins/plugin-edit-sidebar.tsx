@@ -20,12 +20,14 @@ import {
 	ListingEditSidebar,
 } from '@/components/user-dashboard/edit-sidebar/listing-edit-sidebar'
 import { ListingSwitcher } from '@/components/user-dashboard/edit-sidebar/listing-switcher'
+import { listingNoun } from '@/components/user-dashboard/plugins/edit/plugin-edit-data'
 import { api } from '@/convex/_generated/api'
 import {
 	creatorListingState,
 	creatorSidebarStatus,
 } from '@/lib/creator-listing-state'
 import { createPluginDashboardId } from '@/lib/plugins/plugin-dashboard-id'
+import { pluginHref } from '@/lib/plugins/plugin-href'
 
 const BASE_PATH = '/dashboard/plugins'
 
@@ -107,6 +109,7 @@ export function PluginEditSidebar({
 	const input = { ...plugin?.project, locked: plugin?.locked }
 	const state = creatorListingState(input)
 	const status = plugin ? creatorSidebarStatus(input) : undefined
+	const noun = plugin ? listingNoun(plugin) : 'plugin'
 	return (
 		<ListingEditSidebar
 			backLabel="Back to Plugins"
@@ -116,8 +119,7 @@ export function PluginEditSidebar({
 					? {
 							name: plugin.draft.name,
 							confirmText: plugin.draft.slug,
-							description:
-								'This permanently removes the plugin, its versions, files, reviews, gallery and download history from BedrockNexus. Recorded submission history and its images are retained. Your GitHub repository and its releases are not changed.',
+							description: `This permanently removes the ${noun}, its versions, files, reviews, gallery and download history from BedrockNexus. Recorded submission history and its images are retained. Your GitHub repository and its releases are not changed.`,
 							onDelete: async (confirmation) => {
 								await deletePlugin({
 									draftId: plugin.draft._id,
@@ -159,7 +161,12 @@ export function PluginEditSidebar({
 			moderationNote={plugin?.moderationNote}
 			publicHref={
 				state.published && plugin
-					? `/plugins/${createPluginDashboardId(plugin.repository.githubRepositoryId)}`
+					? pluginHref(
+							noun === 'mod' ? 'mods' : 'plugins',
+							createPluginDashboardId(
+								plugin.repository.githubRepositoryId,
+							),
+						)
 					: undefined
 			}
 			sections={SECTIONS}

@@ -516,7 +516,7 @@ export function PluginWorkflowManager({
 								}
 								toast.success(
 									result.updated
-										? 'Workflow committed. Your next push builds the plugin.'
+										? `Workflow committed. Your next push builds the ${isMod ? 'mod' : 'plugin'}.`
 										: 'The repository already has this workflow.',
 								)
 							})
@@ -587,11 +587,13 @@ type Build = FunctionReturnType<
 function SubmitBuildForm({
 	build,
 	busy,
+	isMod,
 	onCancel,
 	onSubmit,
 }: {
 	build: Build
 	busy: boolean
+	isMod: boolean
 	onCancel: () => void
 	onSubmit: (input: { version: string; changelog: string }) => Promise<void>
 }) {
@@ -630,13 +632,17 @@ function SubmitBuildForm({
 					value={version}
 				/>
 				<p className="text-muted-foreground text-xs">
-					Shown on the plugin page and tagged on GitHub as{' '}
+					Shown on the {isMod ? 'mod' : 'plugin'} page and tagged on
+					GitHub as{' '}
 					<code>
 						{releaseTagFor(
 							version.trim().replace(/^v(?=\d)/i, '') || '1.0.0',
 						)}
 					</code>{' '}
 					once approved. Published versions are never replaced.
+					{isMod
+						? ' It must match the version in the mod’s manifest: set modVersion in xmake.lua, or tag the commit vX.Y.Z before building.'
+						: null}
 				</p>
 			</div>
 			<div className="space-y-2">
@@ -711,10 +717,12 @@ export function PluginBuildsManager({
 		return <p className="text-muted-foreground text-sm">Loading builds…</p>
 	}
 	const { draft, repository } = project
+	const isMod = draft.projectType === 'mod'
+	const noun = isMod ? 'mod' : 'plugin'
 
 	return (
 		<SettingsSection
-			description="Every push builds your plugin. Pick a build, give it a version and write what changed, then send it to moderator review"
+			description={`Every push builds your ${noun}. Pick a build, give it a version and write what changed, then send it to moderator review`}
 			title="Versions"
 		>
 			<PluginReviewNotice plugin={project} />
@@ -739,8 +747,8 @@ export function PluginBuildsManager({
 					<div>
 						<h3 className="font-semibold">Builds</h3>
 						<p className="text-muted-foreground text-sm">
-							Every push to {repository.fullName} builds your
-							plugin.
+							Every push to {repository.fullName} builds your{' '}
+							{noun}.
 						</p>
 					</div>
 					<Button
@@ -883,6 +891,7 @@ export function PluginBuildsManager({
 									<SubmitBuildForm
 										build={build}
 										busy={busy !== null}
+										isMod={isMod}
 										onCancel={() => setOpenBuildId(null)}
 										onSubmit={(input) =>
 											run('submit', async () => {

@@ -7,6 +7,7 @@ import { MarkdownEditor } from '@/components/editor/markdown-editor'
 import { Field, FieldError, FieldGroup } from '@/components/ui/field'
 import {
 	errorMessage,
+	listingNoun,
 	type PluginForEdit,
 	PluginReviewNotice,
 	repositoryUrlBase,
@@ -38,6 +39,7 @@ export function PluginDescriptionSettingsForm({
 }
 
 function DescriptionForm({ plugin }: { plugin: PluginForEdit }) {
+	const noun = listingNoun(plugin)
 	const { draft } = plugin
 	const saveMetadata = useMutation(
 		api.functions.plugins.publishing.model.saveMetadata,
@@ -50,10 +52,10 @@ function DescriptionForm({ plugin }: { plugin: PluginForEdit }) {
 
 	return (
 		<SettingsSection
-			description="The long description on your plugin page, written in Markdown like a GitHub README"
+			description={`The long description on your ${noun} page, written in Markdown like a GitHub README`}
 			footer={
 				<SaveBar
-					blockedMessage="This plugin is in review, so its details are locked"
+					blockedMessage={`This ${noun} is in review, so its details are locked`}
 					canSave={!plugin.locked}
 					dirty={isDirty}
 					isSubmitting={isSubmitting}
@@ -96,7 +98,7 @@ function DescriptionForm({ plugin }: { plugin: PluginForEdit }) {
 						maxLength={DESCRIPTION_MAX_LENGTH}
 						minHeight="24rem"
 						onChange={setDescription}
-						placeholder="Describe your plugin in detail..."
+						placeholder={`Describe your ${noun} in detail...`}
 						relativeUrlBase={repositoryUrlBase(plugin.repository)}
 						value={description}
 					/>

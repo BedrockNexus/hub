@@ -12,6 +12,7 @@ import {
 import { LicenseCombobox } from '@/components/user-dashboard/license-combobox'
 import {
 	errorMessage,
+	listingNoun,
 	type PluginForEdit,
 	PluginReviewNotice,
 	usePluginForEdit,
@@ -39,6 +40,7 @@ export function PluginLicenseSettingsForm({
 }
 
 function LicenseForm({ plugin }: { plugin: PluginForEdit }) {
+	const noun = listingNoun(plugin)
 	const { draft } = plugin
 	const saveLicense = useMutation(
 		api.functions.plugins.publishing.model.saveLicense,
@@ -50,10 +52,10 @@ function LicenseForm({ plugin }: { plugin: PluginForEdit }) {
 
 	return (
 		<SettingsSection
-			description="Set the license shown on your plugin page"
+			description={`Set the license shown on your ${noun} page`}
 			footer={
 				<SaveBar
-					blockedMessage="This plugin is in review, so its details are locked"
+					blockedMessage={`This ${noun} is in review, so its details are locked`}
 					canSave={!plugin.locked}
 					dirty={isDirty}
 					isSubmitting={isSubmitting}

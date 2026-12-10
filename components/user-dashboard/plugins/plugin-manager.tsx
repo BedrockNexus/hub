@@ -30,6 +30,7 @@ import { DashboardTableSkeleton } from '@/components/user-dashboard/dashboard-ta
 import { api } from '@/convex/_generated/api'
 import { creatorListingState } from '@/lib/creator-listing-state'
 import { createPluginDashboardId } from '@/lib/plugins/plugin-dashboard-id'
+import { pluginHref } from '@/lib/plugins/plugin-href'
 import { cn } from '@/lib/utils'
 
 const statusIcons = { connected: CheckmarkCircle02Icon, processing: GithubIcon }
@@ -48,6 +49,39 @@ const statusMessages = {
 	'rate-limited':
 		'Too many GitHub connection attempts. Wait a few minutes, then try again.',
 } as const
+
+/** A row's settings link, and its public page (under /mods for a mod). */
+function rowLinks(
+	row: {
+		draft?: { projectType?: 'plugin' | 'mod' }
+		project:
+			| (Parameters<typeof creatorListingState>[0] & {
+					slug: string
+					platform: { type: 'software' | 'loader' } | null
+			  })
+			| null
+	},
+	dashboardKey: string | null,
+) {
+	const isMod =
+		row.draft?.projectType === 'mod' ||
+		row.project?.platform?.type === 'loader'
+	const published = creatorListingState(row.project ?? {}).published
+	return {
+		isMod,
+		manageHref:
+			row.draft && dashboardKey
+				? `/dashboard/plugins/${dashboardKey}`
+				: null,
+		publicHref:
+			published && row.project
+				? pluginHref(
+						isMod ? 'mods' : 'plugins',
+						dashboardKey ?? row.project.slug,
+					)
+				: null,
+	}
+}
 
 export function PluginManager({
 	github,
@@ -70,6 +104,10 @@ export function PluginManager({
 		api.functions.plugins.github.installations.listMine,
 		isAuthenticated ? {} : 'skip',
 	)
+	// Mods are published and edited from this page too.
+	const features = useQuery(api.functions.site.settings.getFeatures, {})
+	const modsEnabled = features?.modsEnabled === true
+	const pluginsEnabled = features?.pluginsEnabled !== false
 	if (!(projects && drafts && installations)) {
 		return <DashboardTableSkeleton />
 	}
@@ -118,7 +156,7 @@ export function PluginManager({
 		const dashboardKey = row.repository
 			? createPluginDashboardId(row.repository.githubRepositoryId)
 			: null
-		const published = creatorListingState(row.project ?? {}).published
+		const { isMod, manageHref, publicHref } = rowLinks(row, dashboardKey)
 		return {
 			key: row.key,
 			listingId: row.key,
@@ -132,7 +170,10 @@ export function PluginManager({
 			moderationReason: row.project?.moderationReason,
 			hasDraftChanges: row.project?.hasDraftChanges,
 			releaseStage: row.stage,
-			name: row.project?.name ?? row.draft?.name ?? 'Unnamed plugin',
+			name:
+				row.project?.name ??
+				row.draft?.name ??
+				(isMod ? 'Unnamed mod' : 'Unnamed plugin'),
 			dashboardKey,
 			repository: row.repository
 				? {
@@ -145,14 +186,8 @@ export function PluginManager({
 				row.latestDraftVersion ??
 				null,
 			updatedAt: row.project?.updatedAt ?? row.draft?.updatedAt ?? 0,
-			manageHref:
-				row.draft && dashboardKey
-					? `/dashboard/plugins/${dashboardKey}`
-					: null,
-			publicHref:
-				published && row.project
-					? `/plugins/${dashboardKey ?? row.project.slug}`
-					: null,
+			manageHref,
+			publicHref,
 		}
 	})
 	const connectedRepositories = installations.reduce(
@@ -170,17 +205,38 @@ export function PluginManager({
 	return (
 		<DashboardPageShell
 			actions={
-				<Link
-					className={buttonVariants()}
-					href={'/dashboard/plugins/new' as Route}
-				>
-					<HugeiconsIcon className="size-4" icon={Add01Icon} />
-					Add plugin
-				</Link>
+				<div className="flex flex-wrap gap-2">
+					{pluginsEnabled ? (
+						<Link
+							className={buttonVariants()}
+							href={'/dashboard/plugins/new' as Route}
+						>
+							<HugeiconsIcon
+								className="size-4"
+								icon={Add01Icon}
+							/>
+							Add plugin
+						</Link>
+					) : null}
+					{modsEnabled ? (
+						<Link
+							className={buttonVariants({
+								variant: pluginsEnabled ? 'outline' : 'default',
+							})}
+							href={'/dashboard/mods/new' as Route}
+						>
+							<HugeiconsIcon
+								className="size-4"
+								icon={Add01Icon}
+							/>
+							Add mod
+						</Link>
+					) : null}
+				</div>
 			}
 			description="Connect repositories, build on every push, and send the builds you choose to moderator review."
 			eyebrow="GitHub-native publishing"
-			title="Plugins"
+			title={modsEnabled ? 'Plugins and mods' : 'Plugins'}
 		>
 			{status ? (
 				<div className="flex items-start gap-3 rounded-md border bg-card p-4 text-sm">

@@ -12,6 +12,7 @@ import {
 import { Input } from '@/components/ui/input'
 import {
 	errorMessage,
+	listingNoun,
 	type PluginForEdit,
 	PluginReviewNotice,
 	usePluginForEdit,
@@ -57,6 +58,7 @@ export function PluginLinksSettingsForm({
 }
 
 function LinksForm({ plugin }: { plugin: PluginForEdit }) {
+	const noun = listingNoun(plugin)
 	const { draft } = plugin
 	const saveLinks = useMutation(
 		api.functions.plugins.publishing.model.saveLinks,
@@ -73,10 +75,10 @@ function LinksForm({ plugin }: { plugin: PluginForEdit }) {
 
 	return (
 		<SettingsSection
-			description="Shown on your plugin page next to the source code. Empty links are hidden"
+			description={`Shown on your ${noun} page next to the source code. Empty links are hidden`}
 			footer={
 				<SaveBar
-					blockedMessage="This plugin is in review, so its details are locked"
+					blockedMessage={`This ${noun} is in review, so its details are locked`}
 					canSave={!plugin.locked}
 					dirty={isDirty}
 					isSubmitting={isSubmitting}
