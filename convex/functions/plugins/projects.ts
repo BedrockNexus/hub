@@ -1,4 +1,7 @@
 import { submissionStatus } from '../../schemas/submissions'
+import { pluginKind } from '../../../lib/plugins/plugin-href'
+import { listingPlatform, platformValidator } from '../../lib/plugins/platform'
+import { pluginContentKind } from '../../schemas/plugins'
 import { hasPluginDraftChanges, snapshotPatch } from '../../lib/submissions'
 import { withPluginDescription } from '../../lib/pluginDescriptions'
 import { moderationStatus } from '../../schemas/projects'
@@ -58,13 +61,8 @@ const dashboardProjectValidator = v.object({
 		}),
 		v.null(),
 	),
-	software: v.union(
-		v.object({
-			name: v.string(),
-			slug: v.string(),
-		}),
-		v.null(),
-	),
+	// Server software for a plugin, mod loader for a mod.
+	platform: v.union(platformValidator, v.null()),
 	latestVersion: v.union(
 		v.object({
 			version: v.string(),
@@ -79,13 +77,13 @@ async function hydrateDashboardProject(
 	project: Doc<'plugins'>,
 	currentUser: AppUser,
 ) {
-	const [organization, repository, software, latestVersion, draft] =
+	const [organization, repository, platform, latestVersion, draft] =
 		await Promise.all([
 			project.ownerType === 'organization'
 				? getOrganizationById(ctx, project.ownerId)
 				: null,
 			ctx.db.get('githubRepositories', project.repositoryId),
-			ctx.db.get('serverSoftware', project.softwareId),
+			listingPlatform(ctx, project),
 			project.latestVersionId
 				? ctx.db.get('pluginVersions', project.latestVersionId)
 				: null,
@@ -130,12 +128,7 @@ async function hydrateDashboardProject(
 					htmlUrl: repository.htmlUrl,
 				}
 			: null,
-		software: software
-			? {
-					name: software.name,
-					slug: software.slug,
-				}
-			: null,
+		platform,
 		latestVersion:
 			latestVersion?.status === 'published'
 				? {
@@ -257,7 +250,9 @@ const adminPluginValidator = v.object({
 	visibility: projectVisibilityValidator,
 	moderationStatus: v.optional(moderationStatus),
 	moderationReason: v.optional(v.string()),
-	software: v.string(),
+	kind: pluginContentKind,
+	// The server software's or mod loader's name.
+	platform: v.string(),
 	repository: v.string(),
 	latestVersion: v.optional(v.string()),
 	reviewStatus: v.union(releaseStatusValidator, v.literal('notSubmitted')),
@@ -278,9 +273,9 @@ export const listAdmin = moderatorQuery({
 		const projects = await ctx.db.query('plugins').order('desc').take(250)
 		return await Promise.all(
 			projects.map(async (project) => {
-				const [software, repository, version, latestRelease] =
+				const [platform, repository, version, latestRelease] =
 					await Promise.all([
-						ctx.db.get('serverSoftware', project.softwareId),
+						listingPlatform(ctx, project),
 						ctx.db.get('githubRepositories', project.repositoryId),
 						project.latestVersionId
 							? ctx.db.get(
@@ -302,7 +297,8 @@ export const listAdmin = moderatorQuery({
 					slug: project.slug,
 					status: project.status,
 					visibility: project.visibility,
-					software: software?.name ?? 'Unknown',
+					kind: pluginKind(project),
+					platform: platform?.name ?? 'Unknown',
 					repository: repository?.fullName ?? 'Unavailable',
 					moderationStatus: project.moderationStatus,
 					moderationReason: project.moderationReason,
@@ -337,7 +333,7 @@ export const getAdminReview = moderatorQuery({
 			categories: v.array(schema.doc('pluginCategories')),
 			draft: v.union(schema.doc('pluginPublishingDrafts'), v.null()),
 			repository: v.union(schema.doc('githubRepositories'), v.null()),
-			software: v.union(schema.doc('serverSoftware'), v.null()),
+			platform: v.union(platformValidator, v.null()),
 			releases: v.array(
 				schema
 					.doc('pluginReleases')
@@ -359,7 +355,7 @@ export const getAdminReview = moderatorQuery({
 		if (!project) {
 			return null
 		}
-		const [draft, repository, software, releases, images] =
+		const [draft, repository, platform, releases, images] =
 			await Promise.all([
 				ctx.db
 					.query('pluginPublishingDrafts')
@@ -368,7 +364,7 @@ export const getAdminReview = moderatorQuery({
 					)
 					.first(),
 				ctx.db.get('githubRepositories', project.repositoryId),
-				ctx.db.get('serverSoftware', project.softwareId),
+				listingPlatform(ctx, project),
 				ctx.db
 					.query('pluginReleases')
 					.withIndex('by_project_id', (q) =>
@@ -434,7 +430,7 @@ export const getAdminReview = moderatorQuery({
 			categories,
 			draft: reviewedDraft,
 			repository,
-			software,
+			platform,
 			gallery,
 			releases: releaseDetails,
 		}

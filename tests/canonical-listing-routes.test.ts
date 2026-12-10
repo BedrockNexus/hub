@@ -35,7 +35,7 @@ beforeEach(() => {
 describe('canonical listing redirects', () => {
 	it('redirects public plugin slugs and keeps section links', async () => {
 		mocks.query.mockResolvedValue({
-			project: { publicId: 'p_6y1', software: { kind: 'plugins' } },
+			project: { publicId: 'p_6y1', kind: 'plugins' },
 		})
 		await expect(
 			canonicalPlugin('old-plugin', '/versions'),
@@ -46,11 +46,11 @@ describe('canonical listing redirects', () => {
 	})
 	it('moves a mod opened under /plugins to /mods', async () => {
 		mocks.query.mockResolvedValue({
-			project: { publicId: 'p_6y1', software: { kind: 'mods' } },
+			project: { publicId: 'p_6y1', kind: 'mods' },
 		})
-		await expect(
-			canonicalPlugin('p_6y1', '/versions'),
-		).rejects.toThrow('PERMANENT:/mods/p_6y1/versions')
+		await expect(canonicalPlugin('p_6y1', '/versions')).rejects.toThrow(
+			'PERMANENT:/mods/p_6y1/versions',
+		)
 		await expect(
 			canonicalPlugin('p_6y1', '/versions', {}, 'mods'),
 		).resolves.toBeTruthy()

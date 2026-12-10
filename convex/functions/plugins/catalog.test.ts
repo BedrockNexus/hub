@@ -3,7 +3,10 @@ import { getProjectDownloadCount, getOwnerDownloadCount } from '../../lib/plugin
 
 import { createTest as createBackend, signIn } from '../../test.setup'
 import { api } from '../../_generated/api'
-import { insertProjectAggregates } from '../../lib/plugins/aggregates'
+import {
+	insertProjectAggregates,
+	replaceProjectAggregates,
+} from '../../lib/plugins/aggregates'
 import { writePluginDescription } from '../../lib/pluginDescriptions'
 
 const redirectSecret = 'test-download-redirect-secret'
@@ -144,18 +147,32 @@ function createTest() {
 }
 
 describe('public registry catalog', () => {
-	it('lists mod software entries under mods, not plugins', async () => {
+	it('lists mods, built for a mod loader, under mods and not plugins', async () => {
 		const t = createTest()
-		await createPublishedFixture(t)
+		const { projectId } = await createPublishedFixture(t)
 		await t.run(async (ctx) => {
-			const software = await ctx.db
-				.query('serverSoftware')
-				.withIndex('by_slug', (q) => q.eq('slug', 'powernukkitx'))
-				.unique()
-			if (!software) throw new Error('Software fixture is missing.')
-			await ctx.db.patch('serverSoftware', software._id, {
-				contentKind: 'mods',
+			const now = Date.now()
+			const loaderId = await ctx.db.insert('modLoaders', {
+				slug: 'levilamina',
+				name: 'LeviLamina',
+				description: 'Mod loader for Minecraft Bedrock.',
+				websiteUrl: 'https://levimc.org',
+				targets: ['client', 'server'],
+				enabled: true,
+				sortOrder: 1,
+				createdAt: now,
+				updatedAt: now,
 			})
+			const before = await ctx.db.get('plugins', projectId)
+			if (!before) throw new Error('Project fixture is missing.')
+			await ctx.db.patch('plugins', projectId, {
+				projectType: 'mod',
+				softwareId: undefined,
+				loaderId,
+			})
+			const after = await ctx.db.get('plugins', projectId)
+			if (!after) throw new Error('Project fixture is missing.')
+			await replaceProjectAggregates(ctx, before, after)
 		})
 
 		const explore = (
@@ -176,19 +193,28 @@ describe('public registry catalog', () => {
 		).toHaveLength(0)
 		const mods = await explore('mods')
 		expect(mods.page).toHaveLength(1)
-		expect(mods.page[0]?.software).toMatchObject({ kind: 'mods' })
+		expect(mods.page[0]).toMatchObject({
+			kind: 'mods',
+			platform: {
+				type: 'loader',
+				slug: 'levilamina',
+				name: 'LeviLamina',
+				websiteUrl: 'https://levimc.org',
+			},
+		})
 		expect((await explore('mods', { search: 'trusted' })).page).toHaveLength(1)
 
-		const modSoftware = await t.query(
+		// Mods never count towards a server software.
+		const software = await t.query(
 			api.functions.plugins.catalog.listSoftware,
-			{ kind: 'mods' },
+			{},
 		)
-		const pluginSoftware = await t.query(
-			api.functions.plugins.catalog.listSoftware,
-			{ kind: 'plugins' },
+		expect(software.find((item) => item.slug === 'powernukkitx')).toMatchObject(
+			{ projectCount: 0 },
 		)
-		expect(modSoftware.map((item) => item.slug)).toEqual(['powernukkitx'])
-		expect(pluginSoftware).toHaveLength(0)
+		expect(
+			await t.query(api.functions.plugins.loaders.list, {}),
+		).toMatchObject([{ slug: 'levilamina', modCount: 1 }])
 
 		const sitemap = await t.query(
 			api.functions.plugins.catalog.sitemapEntries,
@@ -221,7 +247,8 @@ describe('public registry catalog', () => {
 		expect(explored.page).toHaveLength(1)
 		expect(explored.page[0]).toMatchObject({
 			slug: 'trusted-plugin',
-			software: { slug: 'powernukkitx' },
+			kind: 'plugins',
+			platform: { type: 'software', slug: 'powernukkitx' },
 			latestVersion: { verifiedBuild: true },
 		})
 		// Markdown is returned as written; the page renders it without raw

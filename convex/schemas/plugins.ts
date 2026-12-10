@@ -3,6 +3,12 @@ import { defineTable } from 'convex/server'
 import { v } from 'convex/values'
 import { moderationStatus } from './projects'
 
+/** The public section a listing belongs to: /plugins or /mods. */
+export const pluginContentKind = v.union(v.literal('plugins'), v.literal('mods'))
+
+/** A plugin runs on a server software; a mod is loaded by a mod loader. */
+export const pluginProjectType = v.union(v.literal('plugin'), v.literal('mod'))
+
 export const organizationRoleValidator = v.union(
 	v.literal('owner'),
 	v.literal('admin'),
@@ -101,9 +107,11 @@ const draftFields = {
 	createdBy: v.string(),
 	repositoryId: v.id('githubRepositories'),
 	projectId: v.optional(v.id('plugins')),
-	// Set with the workflow template.
+	// Set with the workflow template: server software for plugins, a mod
+	// loader for mods.
 	softwareId: v.optional(v.id('serverSoftware')),
-	projectType: v.literal('plugin'),
+	loaderId: v.optional(v.id('modLoaders')),
+	projectType: pluginProjectType,
 	name: v.string(),
 	slug: v.string(),
 	summary: v.string(),
@@ -253,7 +261,9 @@ export const projectValidator = v.object({
 	ownerId: v.string(),
 	createdBy: v.string(),
 	repositoryId: v.id('githubRepositories'),
-	softwareId: v.id('serverSoftware'),
+	projectType: v.optional(pluginProjectType),
+	softwareId: v.optional(v.id('serverSoftware')),
+	loaderId: v.optional(v.id('modLoaders')),
 	slug: v.string(),
 	name: v.string(),
 	summary: v.string(),
@@ -305,6 +315,27 @@ export const publicProjectValidator = projectValidator.omit(
 )
 
 export const tables = {
+	/**
+	 * Mod loaders (LeviLamina, ...), managed by admins like server software but
+	 * separate from it: a loader is what a mod is built for, not what a server
+	 * runs. BedrockNexus never hosts a loader; its website is where players get it.
+	 */
+	modLoaders: defineTable({
+		slug: v.string(),
+		name: v.string(),
+		description: v.string(),
+		websiteUrl: v.string(),
+		repositoryUrl: v.optional(v.string()),
+		// Where its mods can run: the game (client), the server, or both.
+		targets: v.array(modTargetValidator),
+		enabled: v.boolean(),
+		sortOrder: v.number(),
+		createdAt: v.number(),
+		updatedAt: v.number(),
+	})
+		.index('by_slug', ['slug'])
+		.index('by_enabled_and_sortOrder', ['enabled', 'sortOrder']),
+
 	githubInstallations: defineTable({
 		installationId: v.number(),
 		accountId: v.number(),
@@ -386,7 +417,10 @@ export const tables = {
 
 	pluginWorkflowTemplates: defineTable({
 		key: workflowTemplateKeyValidator,
-		softwareId: v.id('serverSoftware'),
+		// Exactly one: plugin templates build for a server software, mod
+		// templates for a mod loader.
+		softwareId: v.optional(v.id('serverSoftware')),
+		loaderId: v.optional(v.id('modLoaders')),
 		label: v.optional(v.string()),
 		content: v.string(),
 		version: v.number(),
@@ -399,7 +433,8 @@ export const tables = {
 		sourcePath: v.optional(v.string()),
 	})
 		.index('by_key', ['key'])
-		.index('by_softwareId', ['softwareId']),
+		.index('by_softwareId', ['softwareId'])
+		.index('by_loaderId', ['loaderId']),
 
 	pluginWorkflowCatalogState: defineTable({
 		key: v.string(),
@@ -435,7 +470,12 @@ export const tables = {
 		ownerId: v.string(),
 		createdBy: v.string(),
 		repositoryId: v.id('githubRepositories'),
-		softwareId: v.id('serverSoftware'),
+		// Unset means plugin: listings before mods were all plugins.
+		projectType: v.optional(pluginProjectType),
+		// Plugins: the server software they run on.
+		softwareId: v.optional(v.id('serverSoftware')),
+		// Mods: the mod loader that loads them (modLoaders).
+		loaderId: v.optional(v.id('modLoaders')),
 		slug: v.string(),
 		name: v.string(),
 		summary: v.string(),
@@ -477,6 +517,7 @@ export const tables = {
 		.index('by_repository_id', ['repositoryId'])
 		.index('by_owner_type_and_owner_id', ['ownerType', 'ownerId'])
 		.index('by_software_id', ['softwareId'])
+		.index('by_loader_id', ['loaderId'])
 		.index('by_visibility_and_status', ['visibility', 'status'])
 		.index('by_visibility_and_status_and_software_id', [
 			'visibility',

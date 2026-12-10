@@ -203,6 +203,7 @@ export const tables = {
 			v.literal('projectVersion'),
 			v.literal('user'),
 			v.literal('serverSoftware'),
+			v.literal('modLoader'),
 			v.literal('setting'),
 			v.literal('plugin'),
 			v.literal('pluginPublishingDraft'),

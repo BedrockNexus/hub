@@ -2,12 +2,22 @@ export const WORKFLOW_REPOSITORY = 'BedrockNexus/plugin-workflows'
 export const WORKFLOW_REPOSITORY_URL = `https://github.com/${WORKFLOW_REPOSITORY}`
 export const WORKFLOW_CATALOG_LIMIT = 20
 
+/**
+ * One template in templates/index.json. Plugin templates name the server
+ * software they build for (`softwareSlug`); mod templates name a mod loader
+ * (`loaderSlug`). Exactly one of the two is set.
+ */
 export interface WorkflowCatalogEntry {
 	key: string
-	softwareSlug: string
+	softwareSlug?: string
+	loaderSlug?: string
 	label: string
 	path: string
 }
+
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+const isSlug = (value: unknown): value is string =>
+	typeof value === 'string' && SLUG.test(value)
 
 export function parseWorkflowCatalog(value: unknown): WorkflowCatalogEntry[] {
 	if (
@@ -33,8 +43,11 @@ export function parseWorkflowCatalog(value: unknown): WorkflowCatalogEntry[] {
 		if (
 			typeof item.key !== 'string' ||
 			!/^[a-z0-9][a-z0-9:_-]{0,119}$/.test(item.key) ||
-			typeof item.softwareSlug !== 'string' ||
-			!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.softwareSlug) ||
+			// Exactly one platform: a server software or a mod loader.
+			(item.softwareSlug === undefined) ===
+				(item.loaderSlug === undefined) ||
+			(item.softwareSlug !== undefined && !isSlug(item.softwareSlug)) ||
+			(item.loaderSlug !== undefined && !isSlug(item.loaderSlug)) ||
 			typeof item.label !== 'string' ||
 			item.label.trim().length < 3 ||
 			item.label.length > 80 ||
@@ -52,7 +65,10 @@ export function parseWorkflowCatalog(value: unknown): WorkflowCatalogEntry[] {
 		paths.add(item.path)
 		return {
 			key: item.key,
-			softwareSlug: item.softwareSlug,
+			...(isSlug(item.softwareSlug)
+				? { softwareSlug: item.softwareSlug }
+				: {}),
+			...(isSlug(item.loaderSlug) ? { loaderSlug: item.loaderSlug } : {}),
 			label: item.label.trim(),
 			path: item.path,
 		}

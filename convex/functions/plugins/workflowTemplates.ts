@@ -12,13 +12,19 @@ import {
 	listResolvedWorkflowTemplates,
 	resolveWorkflowTemplate,
 } from '../../lib/plugins/workflowTemplates'
-import { workflowTemplateKeyValidator } from '../../schemas/plugins'
+import {
+	pluginProjectType,
+	workflowTemplateKeyValidator,
+} from '../../schemas/plugins'
 
 const resultValidator = v.object({
 	key: workflowTemplateKeyValidator,
-	softwareId: v.id('serverSoftware'),
-	softwareName: v.string(),
-	softwareSlug: v.string(),
+	projectType: pluginProjectType,
+	softwareId: v.optional(v.id('serverSoftware')),
+	loaderId: v.optional(v.id('modLoaders')),
+	// The server software's or mod loader's name and slug.
+	platformName: v.string(),
+	platformSlug: v.string(),
 	label: v.string(),
 	content: v.string(),
 	version: v.number(),
@@ -122,7 +128,8 @@ export const applyCatalog = internalMutation({
 		templates: v.array(
 			v.object({
 				key: v.string(),
-				softwareSlug: v.string(),
+				softwareSlug: v.optional(v.string()),
+				loaderSlug: v.optional(v.string()),
 				label: v.string(),
 				path: v.string(),
 				content: v.string(),
@@ -163,18 +170,42 @@ export const applyCatalog = internalMutation({
 		const now = Date.now()
 		for (const entry of args.templates) {
 			validateWorkflowTemplate(entry.content)
-			const software = await ctx.db
-				.query('serverSoftware')
-				.withIndex('by_slug', (q) => q.eq('slug', entry.softwareSlug))
-				.unique()
-			if (!software)
+			const { loaderSlug, softwareSlug } = entry
+			const platform = loaderSlug
+				? {
+						loaderId: (
+							await ctx.db
+								.query('modLoaders')
+								.withIndex('by_slug', (q) => q.eq('slug', loaderSlug))
+								.unique()
+						)?._id,
+					}
+				: {
+						softwareId: softwareSlug
+							? (
+									await ctx.db
+										.query('serverSoftware')
+										.withIndex('by_slug', (q) =>
+											q.eq('slug', softwareSlug),
+										)
+										.unique()
+								)?._id
+							: undefined,
+					}
+			if (!('loaderId' in platform ? platform.loaderId : platform.softwareId))
 				throw new ConvexError(
-					`Add server software ${entry.softwareSlug} before refreshing its workflow template.`,
+					loaderSlug
+						? `Add mod loader ${loaderSlug} before refreshing its workflow template.`
+						: `Add server software ${softwareSlug} before refreshing its workflow template.`,
 				)
 			const existing = current.find((row) => row.key === entry.key)
-			if (existing && existing.softwareId !== software._id)
+			if (
+				existing &&
+				(existing.softwareId !== ('softwareId' in platform ? platform.softwareId : undefined) ||
+					existing.loaderId !== ('loaderId' in platform ? platform.loaderId : undefined))
+			)
 				throw new ConvexError(
-					`Workflow key ${entry.key} cannot change server software. Use a new key.`,
+					`Workflow key ${entry.key} cannot change its server software or mod loader. Use a new key.`,
 				)
 			const changed =
 				!existing ||
@@ -183,7 +214,8 @@ export const applyCatalog = internalMutation({
 				existing.active === false ||
 				existing.sourcePath !== entry.path
 			const values = {
-				softwareId: software._id,
+				softwareId: 'softwareId' in platform ? platform.softwareId : undefined,
+				loaderId: 'loaderId' in platform ? platform.loaderId : undefined,
 				label: entry.label,
 				content: entry.content,
 				active: true,

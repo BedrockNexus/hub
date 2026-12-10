@@ -1,9 +1,9 @@
 import { createPluginDashboardId } from '../../../lib/plugins/plugin-dashboard-id'
 import {
 	type PluginContentKind,
-	softwareContentKind,
+	pluginKind,
 } from '../../../lib/plugins/plugin-href'
-import { pluginContentKind } from '../../schemas/servers'
+import { pluginContentKind } from '../../schemas/plugins'
 import { resolvePluginReference } from '../../lib/contentReferences'
 import {
 	type FilterBuilder,
@@ -13,7 +13,7 @@ import {
 } from 'convex/server'
 import { v } from 'convex/values'
 
-import type { DataModel, Doc, Id } from '../../_generated/dataModel'
+import type { DataModel, Doc } from '../../_generated/dataModel'
 import { components } from '../../_generated/api'
 import { type QueryCtx, query } from '../../_generated/server'
 import { authComponent } from '../../auth'
@@ -27,6 +27,7 @@ import {
 	countPublishedProjectsForSoftwareBatch,
 } from '../../lib/plugins/aggregates'
 import { readPluginDescription } from '../../lib/pluginDescriptions'
+import { listingPlatform, platformValidator } from '../../lib/plugins/platform'
 
 // The hub account that owns a personally published plugin; links to
 // /user/[username].
@@ -54,12 +55,6 @@ const publicOrganizationValidator = v.object({
 	avatarUrl: v.optional(v.string()),
 })
 
-const publicSoftwareValidator = v.object({
-	slug: v.string(),
-	name: v.string(),
-	// The section the entry is listed in: /plugins or /mods.
-	kind: pluginContentKind,
-})
 
 const latestVersionSummaryValidator = v.object({
 	version: v.string(),
@@ -80,7 +75,9 @@ export const projectCardValidator = v.object({
 	ratingCount: v.number(),
 	publishedAt: v.optional(v.number()),
 	updatedAt: v.number(),
-	software: publicSoftwareValidator,
+	// The section the listing is in: /plugins or /mods.
+	kind: pluginContentKind,
+	platform: platformValidator,
 	creator: v.union(publicCreatorValidator, v.null()),
 	organization: v.union(publicOrganizationValidator, v.null()),
 	latestVersion: v.union(latestVersionSummaryValidator, v.null()),
@@ -92,9 +89,9 @@ async function hydrateProjectCard(
 	ctx: QueryCtx,
 	project: Doc<'plugins'>,
 ): Promise<ProjectCard | null> {
-	const [software, creator, organization, latestVersion, categories, repository] =
+	const [platform, creator, organization, latestVersion, categories, repository] =
 		await Promise.all([
-			ctx.db.get('serverSoftware', project.softwareId),
+			listingPlatform(ctx, project),
 			project.ownerType === 'user'
 				? getPublicCreator(ctx, project.ownerId)
 				: null,
@@ -112,7 +109,7 @@ async function hydrateProjectCard(
 			ctx.db.get('githubRepositories', project.repositoryId),
 		])
 
-	if (!software || !repository) {
+	if (!platform || !repository) {
 		return null
 	}
 
@@ -148,11 +145,8 @@ async function hydrateProjectCard(
 		ratingCount: project.ratingCount,
 		publishedAt: project.publishedAt,
 		updatedAt: project.updatedAt,
-		software: {
-			slug: software.slug,
-			name: software.name,
-			kind: softwareContentKind(software),
-		},
+		kind: pluginKind(project),
+		platform,
 		creator,
 		organization: organization
 			? {
@@ -176,7 +170,6 @@ async function hydrateProjectPage(
 }
 
 const CATEGORY_SCAN_LIMIT = 500
-const SOFTWARE_LIMIT = 100
 const MAX_SLUG_FILTERS = 20
 
 const sortValidator = v.union(
@@ -192,31 +185,21 @@ function cleanSlugs(slugs: string[] | undefined) {
 		.slice(0, MAX_SLUG_FILTERS)
 }
 
-/** Ids of every software entry whose entries are listed as mods. */
-async function softwareOfKind(ctx: QueryCtx) {
-	const software = await ctx.db.query('serverSoftware').take(SOFTWARE_LIMIT)
-	return {
-		mods: software
-			.filter((item) => softwareContentKind(item) === 'mods')
-			.map((item) => item._id),
-	}
-}
-
-/** Plugins whose software is none of `ids` (always true when empty). */
-function withoutSoftware(
+/** Listings of one section: mods, or plugins (which have no type set). */
+function ofKind(
 	q: FilterBuilder<NamedTableInfo<DataModel, 'plugins'>>,
-	ids: Array<Id<'serverSoftware'>>,
+	kind: PluginContentKind,
 ) {
-	return ids.length === 0
-		? true
-		: q.and(...ids.map((id) => q.neq(q.field('softwareId'), id)))
+	return kind === 'mods'
+		? q.eq(q.field('projectType'), 'mod')
+		: q.neq(q.field('projectType'), 'mod')
 }
 
 export const explore = query({
 	args: {
 		paginationOpts: paginationOptsValidator,
 		search: v.optional(v.string()),
-		// Any of these server software, by slug.
+		// Any of these server software, by slug. Plugins only.
 		softwareSlugs: v.optional(v.array(v.string())),
 		// Any of these categories, by slug.
 		categorySlugs: v.optional(v.array(v.string())),
@@ -229,8 +212,9 @@ export const explore = query({
 		const empty = { page: [], isDone: true, continueCursor: '' }
 		const kind = args.kind ?? 'plugins'
 		const categorySlugs = cleanSlugs(args.categorySlugs)
-		const softwareSlugs = cleanSlugs(args.softwareSlugs)
-		const kindSoftware = await softwareOfKind(ctx)
+		// Mods run on a mod loader, not a server software.
+		const softwareSlugs =
+			kind === 'plugins' ? cleanSlugs(args.softwareSlugs) : []
 		const categories = (
 			await Promise.all(
 				categorySlugs.map((slug) =>
@@ -250,28 +234,14 @@ export const explore = query({
 						.unique(),
 				),
 			)
-		).flatMap((software) =>
-			software && softwareContentKind(software) === kind
-				? [software._id]
-				: [],
-		)
-		// Nothing can match only categories or software that do not exist
-		// (or belong to the other section).
+		).flatMap((software) => (software ? [software._id] : []))
+		// Nothing can match only categories or software that do not exist.
 		if (
 			(categorySlugs.length > 0 && categories.length === 0) ||
 			(softwareSlugs.length > 0 && softwareIds.length === 0)
 		) {
 			return empty
 		}
-		// Mods are always narrowed to mod software. Plugins skip mod software,
-		// which is one or two entries, so the filter below drops few rows.
-		if (softwareIds.length === 0 && kind === 'mods') {
-			softwareIds.push(...kindSoftware.mods)
-			if (softwareIds.length === 0) {
-				return empty
-			}
-		}
-		const excluded = softwareIds.length === 0 ? kindSoftware.mods : []
 
 		// Categories, or more than one software, narrow the newest published
 		// plugins in memory: plugins are few, and array membership cannot be
@@ -287,11 +257,12 @@ export const explore = query({
 				.take(CATEGORY_SCAN_LIMIT)
 			const matching = plugins.filter(
 				(plugin) =>
+					pluginKind(plugin) === kind &&
 					(categories.length === 0 ||
 						categories.some((id) => plugin.categoryIds?.includes(id))) &&
 					(softwareIds.length === 0 ||
-						softwareIds.includes(plugin.softwareId)) &&
-					!excluded.includes(plugin.softwareId) &&
+						(plugin.softwareId !== undefined &&
+							softwareIds.includes(plugin.softwareId))) &&
 					(!term || plugin.searchText.toLowerCase().includes(term)),
 			)
 			if (args.sort === 'rating') {
@@ -331,7 +302,7 @@ export const explore = query({
 								.eq('visibility', 'public')
 								.eq('status', 'published'),
 						)
-						.filter((q) => withoutSoftware(q, excluded))
+						.filter((q) => ofKind(q, kind))
 						.paginate(args.paginationOpts)
 
 			return {
@@ -388,7 +359,7 @@ export const explore = query({
 							.eq('status', 'published'),
 				)
 				.order('desc')
-				.filter((q) => withoutSoftware(q, excluded))
+				.filter((q) => ofKind(q, kind))
 				.paginate(args.paginationOpts)
 			return {
 				...result,
@@ -401,7 +372,7 @@ export const explore = query({
 				index.eq('visibility', 'public').eq('status', 'published'),
 			)
 			.order('desc')
-			.filter((q) => withoutSoftware(q, excluded))
+			.filter((q) => ofKind(q, kind))
 			.paginate(args.paginationOpts)
 		return { ...result, page: await hydrateProjectPage(ctx, result.page) }
 	},
@@ -420,22 +391,15 @@ const softwareDirectoryItemValidator = v.object({
 })
 
 export const listSoftware = query({
-	args: {
-		// Only software of this section; every enabled software when unset.
-		kind: v.optional(pluginContentKind),
-	},
+	args: {},
 	returns: v.array(softwareDirectoryItemValidator),
-	handler: async (ctx, args) => {
-		const software = (
-			await ctx.db
-				.query('serverSoftware')
-				.withIndex('by_enabled_and_sortOrder', (index) =>
-					index.eq('enabled', true),
-				)
-				.take(50)
-		).filter(
-			(item) => !args.kind || softwareContentKind(item) === args.kind,
-		)
+	handler: async (ctx) => {
+		const software = await ctx.db
+			.query('serverSoftware')
+			.withIndex('by_enabled_and_sortOrder', (index) =>
+				index.eq('enabled', true),
+			)
+			.take(50)
 
 		const [projectCounts, withWorkflows] = await Promise.all([
 			countPublishedProjectsForSoftwareBatch(
@@ -732,19 +696,15 @@ export const sitemapEntries = query({
 		}),
 	),
 	handler: async (ctx) => {
-		const [projects, kindSoftware] = await Promise.all([
-			ctx.db
-				.query('plugins')
-				.withIndex('by_visibility_and_status', (index) =>
-					index.eq('visibility', 'public').eq('status', 'published'),
-				)
-				.take(1_000),
-			softwareOfKind(ctx),
-		])
+		const projects = await ctx.db
+			.query('plugins')
+			.withIndex('by_visibility_and_status', (index) =>
+				index.eq('visibility', 'public').eq('status', 'published'),
+			)
+			.take(1_000)
 		const entries = await Promise.all(projects.map(async (item) => {
 			const repository = await ctx.db.get('githubRepositories', item.repositoryId)
-			const kind: PluginContentKind = kindSoftware.mods.includes(item.softwareId) ? 'mods' : 'plugins'
-			return repository ? { slug: createPluginDashboardId(repository.githubRepositoryId), kind, updatedAt: item.updatedAt } : null
+			return repository ? { slug: createPluginDashboardId(repository.githubRepositoryId), kind: pluginKind(item), updatedAt: item.updatedAt } : null
 		}))
 		return entries.flatMap(entry => entry ? [entry] : [])
 	},

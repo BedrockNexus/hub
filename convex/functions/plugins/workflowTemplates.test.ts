@@ -264,7 +264,7 @@ describe('repository workflow catalog', () => {
 					templates: [{ ...entry, softwareSlug: 'other' }],
 				},
 			),
-		).rejects.toThrow('cannot change server software')
+		).rejects.toThrow('cannot change its server software or mod loader')
 	})
 
 	it('throttles refreshes and rejects late results from older requests', async () => {
@@ -305,5 +305,59 @@ describe('repository workflow catalog', () => {
 				)
 			)?.lastError,
 		).toBeUndefined()
+	})
+	it('caches mod loader templates by loader and checks the entry names one platform', async () => {
+		const { t, admin } = await fixture()
+		await t.run((ctx) =>
+			ctx.db.insert('modLoaders', {
+				slug: 'levilamina',
+				name: 'LeviLamina',
+				description: 'Fixture',
+				websiteUrl: 'https://levimc.org',
+				targets: ['client', 'server'],
+				enabled: true,
+				sortOrder: 0,
+				createdAt: 1,
+				updatedAt: 1,
+			}),
+		)
+		const modEntry = {
+			key: 'levilamina:levilamina',
+			loaderSlug: 'levilamina',
+			label: 'LeviLamina',
+			path: 'templates/levilamina.yml',
+			content: TEST_WORKFLOW_TEMPLATE,
+		}
+		await t.mutation(
+			internal.functions.plugins.workflowTemplates.applyCatalog,
+			{ generation: await start(t), commit: A, templates: [entry, modEntry] },
+		)
+		const templates = await admin.query(
+			api.functions.plugins.workflowTemplates.list,
+			{},
+		)
+		expect(
+			templates.map((template) => [
+				template.key,
+				template.projectType,
+				template.platformName,
+			]),
+		).toEqual([
+			['levilamina:levilamina', 'mod', 'LeviLamina'],
+			['pocketmine-mp:composer:pmmp', 'plugin', 'PocketMine-MP'],
+		])
+
+		// A loader that isn't added yet, or an entry naming both platforms.
+		for (const bad of [
+			{ ...modEntry, loaderSlug: 'missing' },
+			{ ...modEntry, softwareSlug: 'pocketmine-mp' },
+		]) {
+			await expect(
+				t.mutation(
+					internal.functions.plugins.workflowTemplates.applyCatalog,
+					{ generation: await start(t), commit: B, templates: [entry, bad] },
+				),
+			).rejects.toThrow()
+		}
 	})
 })

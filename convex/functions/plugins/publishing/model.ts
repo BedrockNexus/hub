@@ -69,8 +69,9 @@ import {
 	repositoryValidator,
 	workflowTemplateKeyValidator,
 } from '../../../schemas/plugins'
-import { pluginContentKind } from '../../../schemas/servers'
-import { softwareContentKind } from '../../../../lib/plugins/plugin-href'
+import { pluginContentKind, pluginProjectType } from '../../../schemas/plugins'
+import { pluginKind } from '../../../../lib/plugins/plugin-href'
+import { platformLabel } from '../../../lib/plugins/platform'
 
 /**
  * Publishing a plugin, from the developer's side:
@@ -309,6 +310,8 @@ export const createDraft = internalMutation({
 		summary: v.string(),
 		description: v.optional(v.string()),
 		license: v.optional(v.string()),
+		// A plugin (server software) or a mod (mod loader); plugin when unset.
+		projectType: v.optional(pluginProjectType),
 	},
 	returns: v.id('pluginPublishingDrafts'),
 	handler: async (ctx, args) => {
@@ -333,7 +336,7 @@ export const createDraft = internalMutation({
 			ownerId: args.organizationId ?? user._id,
 			createdBy: user._id,
 			repositoryId: args.repositoryId,
-			projectType: 'plugin',
+			projectType: args.projectType ?? 'plugin',
 			name: args.name,
 			slug: args.slug,
 			summary: args.summary,
@@ -605,9 +608,33 @@ const availableWorkflowValidator = v.object({
 	key: workflowTemplateKeyValidator,
 	label: v.string(),
 	version: v.number(),
-	softwareId: v.id('serverSoftware'),
-	softwareName: v.string(),
+	// The server software (plugins) or mod loader (mods) it builds for.
+	platformName: v.string(),
 })
+
+/** Whether a template's server software or mod loader is turned on. */
+async function platformEnabled(
+	ctx: QueryCtx,
+	template: { softwareId?: Id<'serverSoftware'>; loaderId?: Id<'modLoaders'> },
+) {
+	if (template.loaderId) {
+		return (await ctx.db.get('modLoaders', template.loaderId))?.enabled === true
+	}
+	return template.softwareId
+		? (await ctx.db.get('serverSoftware', template.softwareId))?.enabled ===
+				true
+		: false
+}
+
+function samePlatform(
+	project: Pick<Doc<'plugins'>, 'softwareId' | 'loaderId'>,
+	template: { softwareId?: Id<'serverSoftware'>; loaderId?: Id<'modLoaders'> },
+) {
+	return (
+		project.softwareId === template.softwareId &&
+		project.loaderId === template.loaderId
+	)
+}
 
 export const listAvailableWorkflows = authedQuery({
 	args: { draftId: v.id('pluginPublishingDrafts') },
@@ -620,15 +647,13 @@ export const listAvailableWorkflows = authedQuery({
 		const templates = await listResolvedWorkflowTemplates(ctx)
 		const available = []
 		for (const template of templates) {
-			const software = await ctx.db.get(
-				'serverSoftware',
-				template.softwareId,
-			)
 			if (
-				!software?.enabled ||
-				// A published plugin cannot move to another server software.
+				// Plugin drafts get plugin templates, mod drafts mod templates.
+				template.projectType !== draft.projectType ||
+				!(await platformEnabled(ctx, template)) ||
+				// A published listing cannot move to another platform.
 				(project?.status === 'published' &&
-					project.softwareId !== template.softwareId)
+					!samePlatform(project, template))
 			) {
 				continue
 			}
@@ -636,8 +661,7 @@ export const listAvailableWorkflows = authedQuery({
 				key: template.key,
 				label: template.label,
 				version: template.version,
-				softwareId: template.softwareId,
-				softwareName: template.softwareName,
+				platformName: template.platformName,
 			})
 		}
 		return available
@@ -659,10 +683,11 @@ export const selectWorkflow = authedMutation({
 			'The workflow is locked while a version is in review.',
 		)
 		const template = await resolveWorkflowTemplate(ctx, args.key)
-		const software = template
-			? await ctx.db.get('serverSoftware', template.softwareId)
-			: null
-		if (!template || !software?.enabled) {
+		if (
+			!template ||
+			template.projectType !== draft.projectType ||
+			!(await platformEnabled(ctx, template))
+		) {
 			throw new ConvexError({
 				code: 'WORKFLOW_TEMPLATE_UNAVAILABLE',
 				message: 'That workflow is not available.',
@@ -676,16 +701,19 @@ export const selectWorkflow = authedMutation({
 		let projectId: Id<'plugins'>
 		if (project) {
 			projectId = project._id
-			if (project.softwareId !== software._id) {
+			if (!samePlatform(project, template)) {
 				if (project.status === 'published') {
 					throw new ConvexError({
 						code: 'SOFTWARE_CHANGE_FORBIDDEN',
 						message:
-							'A published plugin cannot move to another server software.',
+							draft.projectType === 'mod'
+								? 'A published mod cannot move to another mod loader.'
+								: 'A published plugin cannot move to another server software.',
 					})
 				}
 				await patchProject(ctx, project, {
-					softwareId: software._id,
+					softwareId: template.softwareId,
+					loaderId: template.loaderId,
 					updatedAt: now,
 				})
 			}
@@ -698,7 +726,9 @@ export const selectWorkflow = authedMutation({
 				ownerId: draft.ownerId,
 				createdBy: draft.createdBy,
 				repositoryId: draft.repositoryId,
-				softwareId: software._id,
+				projectType: draft.projectType,
+				softwareId: template.softwareId,
+				loaderId: template.loaderId,
 				...metadata,
 				searchText: pluginSearchText({ ...metadata, description }),
 				license: draft.license,
@@ -729,7 +759,8 @@ export const selectWorkflow = authedMutation({
 		if (draft.workflowTemplateKey !== template.key) {
 			await ctx.db.patch('pluginPublishingDrafts', draft._id, {
 				projectId,
-				softwareId: software._id,
+				softwareId: template.softwareId,
+				loaderId: template.loaderId,
 				workflowTemplateKey: template.key,
 				workflowTemplateVersion: undefined,
 				workflowTemplateSourceCommit: undefined,
@@ -741,7 +772,8 @@ export const selectWorkflow = authedMutation({
 		} else if (!draft.projectId) {
 			await ctx.db.patch('pluginPublishingDrafts', draft._id, {
 				projectId,
-				softwareId: software._id,
+				softwareId: template.softwareId,
+				loaderId: template.loaderId,
 				updatedAt: now,
 			})
 		}
@@ -1392,9 +1424,6 @@ export const getReleaseActionContext = internalQuery({
 		if (!project || !repository) {
 			return null
 		}
-		const software = project.softwareId
-			? await ctx.db.get('serverSoftware', project.softwareId)
-			: null
 		if (
 			release.status === 'publishing' &&
 			(project.visibility === 'hidden' ||
@@ -1425,7 +1454,7 @@ export const getReleaseActionContext = internalQuery({
 				githubReleaseId: release.githubReleaseId,
 			},
 			projectId: project._id,
-			contentKind: software ? softwareContentKind(software) : 'plugins',
+			contentKind: pluginKind(project),
 			projectName: project.name,
 			projectSlug: project.slug,
 			artifactId: build?.artifactId,
@@ -2247,7 +2276,9 @@ export const getMine = authedQuery({
 			}),
 			v.null(),
 		),
-		softwareName: v.optional(v.string()),
+		// The server software (plugins) or mod loader (mods), and its label.
+		platformName: v.optional(v.string()),
+		platformLabel: v.string(),
 		locked: v.boolean(),
 		// The moderator's note when the latest version was sent back.
 		moderationNote: v.optional(v.string()),
@@ -2267,9 +2298,11 @@ export const getMine = authedQuery({
 		const project = draft.projectId
 			? await ctx.db.get('plugins', draft.projectId)
 			: null
-		const software = draft.softwareId
-			? await ctx.db.get('serverSoftware', draft.softwareId)
-			: null
+		const platform = draft.loaderId
+			? await ctx.db.get('modLoaders', draft.loaderId)
+			: draft.softwareId
+				? await ctx.db.get('serverSoftware', draft.softwareId)
+				: null
 		const latestRelease = project
 			? await ctx.db
 					.query('pluginReleases')
@@ -2295,7 +2328,10 @@ export const getMine = authedQuery({
 						),
 					}
 				: null,
-			softwareName: software?.name,
+			platformName: platform?.name,
+			platformLabel: platformLabel(
+				draft.projectType === 'mod' ? 'loader' : 'software',
+			),
 			locked: project ? await isUnderReview(ctx, project._id) : false,
 			moderationNote:
 				project?.submissionReason ??

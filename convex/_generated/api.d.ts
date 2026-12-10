@@ -30,6 +30,7 @@ import type * as functions_plugins_github_webhookPayload from "../functions/plug
 import type * as functions_plugins_github_webhookSignature from "../functions/plugins/github/webhookSignature.js";
 import type * as functions_plugins_github_webhooks from "../functions/plugins/github/webhooks.js";
 import type * as functions_plugins_icons from "../functions/plugins/icons.js";
+import type * as functions_plugins_loaders from "../functions/plugins/loaders.js";
 import type * as functions_plugins_moderation from "../functions/plugins/moderation.js";
 import type * as functions_plugins_organizations from "../functions/plugins/organizations.js";
 import type * as functions_plugins_projects from "../functions/plugins/projects.js";
@@ -130,6 +131,7 @@ import type * as lib_plugins_access from "../lib/plugins/access.js";
 import type * as lib_plugins_aggregates from "../lib/plugins/aggregates.js";
 import type * as lib_plugins_authorization from "../lib/plugins/authorization.js";
 import type * as lib_plugins_downloadCounts from "../lib/plugins/downloadCounts.js";
+import type * as lib_plugins_platform from "../lib/plugins/platform.js";
 import type * as lib_plugins_rateLimits from "../lib/plugins/rateLimits.js";
 import type * as lib_plugins_searchText from "../lib/plugins/searchText.js";
 import type * as lib_plugins_slugs from "../lib/plugins/slugs.js";
@@ -192,6 +194,7 @@ declare const fullApi: ApiFromModules<{
   "functions/plugins/github/webhookSignature": typeof functions_plugins_github_webhookSignature;
   "functions/plugins/github/webhooks": typeof functions_plugins_github_webhooks;
   "functions/plugins/icons": typeof functions_plugins_icons;
+  "functions/plugins/loaders": typeof functions_plugins_loaders;
   "functions/plugins/moderation": typeof functions_plugins_moderation;
   "functions/plugins/organizations": typeof functions_plugins_organizations;
   "functions/plugins/projects": typeof functions_plugins_projects;
@@ -292,6 +295,7 @@ declare const fullApi: ApiFromModules<{
   "lib/plugins/aggregates": typeof lib_plugins_aggregates;
   "lib/plugins/authorization": typeof lib_plugins_authorization;
   "lib/plugins/downloadCounts": typeof lib_plugins_downloadCounts;
+  "lib/plugins/platform": typeof lib_plugins_platform;
   "lib/plugins/rateLimits": typeof lib_plugins_rateLimits;
   "lib/plugins/searchText": typeof lib_plugins_searchText;
   "lib/plugins/slugs": typeof lib_plugins_slugs;

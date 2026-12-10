@@ -11,13 +11,15 @@ type PublishedProjectKey = [
 	Doc<'plugins'>['status'],
 ]
 
+// Counts per platform: a plugin's server software, or a mod's loader. Ids of
+// different tables never collide, so they share the namespace.
 export const projectsBySoftware = new TableAggregate<{
-	Namespace: Id<'serverSoftware'>
+	Namespace: string
 	Key: PublishedProjectKey
 	DataModel: DataModel
 	TableName: 'plugins'
 }>(components.pluginsBySoftware, {
-	namespace: (project) => project.softwareId,
+	namespace: (project) => project.softwareId ?? project.loaderId ?? 'none',
 	sortKey: (project) => [project.visibility, project.status],
 })
 
@@ -62,7 +64,7 @@ export async function replaceProjectAggregates(
 
 export async function countPublishedProjectsForSoftware(
 	ctx: QueryCtx,
-	softwareId: Id<'serverSoftware'>,
+	softwareId: Id<'serverSoftware'> | Id<'modLoaders'>,
 ): Promise<number> {
 	return await projectsBySoftware.count(ctx, {
 		namespace: softwareId,
@@ -72,7 +74,8 @@ export async function countPublishedProjectsForSoftware(
 
 export async function countPublishedProjectsForSoftwareBatch(
 	ctx: QueryCtx,
-	softwareIds: Array<Id<'serverSoftware'>>,
+	// Server software ids, or mod loader ids for mod counts.
+	softwareIds: Array<Id<'serverSoftware'> | Id<'modLoaders'>>,
 ): Promise<number[]> {
 	return await projectsBySoftware.countBatch(
 		ctx,

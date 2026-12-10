@@ -12,9 +12,14 @@ type DatabaseCtx = QueryCtx | MutationCtx
 
 export type ResolvedWorkflowTemplate = {
 	key: string
-	softwareId: Id<'serverSoftware'>
-	softwareName: string
-	softwareSlug: string
+	// Plugin templates build for a server software, mod templates for a mod
+	// loader; exactly one of the ids is set.
+	projectType: 'plugin' | 'mod'
+	softwareId?: Id<'serverSoftware'>
+	loaderId?: Id<'modLoaders'>
+	// The server software's or mod loader's name and slug.
+	platformName: string
+	platformSlug: string
 	label: string
 	content: string
 	version: number
@@ -29,21 +34,42 @@ async function toResolved(
 	ctx: DatabaseCtx,
 	template: Doc<'pluginWorkflowTemplates'>,
 ): Promise<ResolvedWorkflowTemplate | null> {
-	const software = await ctx.db.get('serverSoftware', template.softwareId)
-	if (!software || template.active === false) {
+	if (template.active === false) {
 		return null
 	}
-	return {
+	const common = {
 		key: template.key,
-		softwareId: software._id,
-		softwareName: software.name,
-		softwareSlug: software.slug,
 		label: template.label ?? template.key,
 		content: template.content,
 		version: template.version,
 		updatedAt: template.updatedAt,
 		sourceCommit: template.sourceCommit,
 		sourcePath: template.sourcePath,
+	}
+	if (template.loaderId) {
+		const loader = await ctx.db.get('modLoaders', template.loaderId)
+		return loader
+			? {
+					...common,
+					projectType: 'mod',
+					loaderId: loader._id,
+					platformName: loader.name,
+					platformSlug: loader.slug,
+				}
+			: null
+	}
+	const software = template.softwareId
+		? await ctx.db.get('serverSoftware', template.softwareId)
+		: null
+	if (!software) {
+		return null
+	}
+	return {
+		...common,
+		projectType: 'plugin',
+		softwareId: software._id,
+		platformName: software.name,
+		platformSlug: software.slug,
 	}
 }
 
@@ -61,7 +87,7 @@ export async function listResolvedWorkflowTemplates(ctx: DatabaseCtx) {
 		)
 		.sort(
 			(left, right) =>
-				left.softwareName.localeCompare(right.softwareName) ||
+				left.platformName.localeCompare(right.platformName) ||
 				left.label.localeCompare(right.label),
 		)
 }
@@ -84,6 +110,8 @@ export async function softwareIdsWithWorkflows(
 	return new Set(
 		templates
 			.filter((template) => template.active !== false)
-			.map((template) => template.softwareId),
+			.flatMap((template) =>
+				template.softwareId ? [template.softwareId] : [],
+			),
 	)
 }

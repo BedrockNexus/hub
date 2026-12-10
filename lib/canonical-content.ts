@@ -28,14 +28,11 @@ export async function canonicalPlugin(
 	if (!result) {
 		notFound()
 	}
-	if (
-		reference !== result.project.publicId ||
-		kind !== result.project.software.kind
-	) {
+	if (reference !== result.project.publicId || kind !== result.project.kind) {
 		permanentRedirect(
 			withContentSearch(
 				pluginHref(
-					result.project.software.kind,
+					result.project.kind,
 					result.project.publicId,
 					section,
 				),

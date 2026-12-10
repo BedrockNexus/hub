@@ -75,7 +75,8 @@ async function createFoundation(
 		slug: string
 		name: string
 		extension: string
-		contentKind?: 'plugins' | 'mods'
+		// Mods are built for a mod loader instead of a server software.
+		projectType?: 'plugin' | 'mod'
 	},
 ) {
 	const developer = await insertUser(t, software.slug, 'user')
@@ -115,15 +116,28 @@ async function createFoundation(
 			slug: software.slug,
 			name: software.name,
 			description: 'Publishing fixture software',
-			...(software.contentKind ? { contentKind: software.contentKind } : {}),
 			enabled: true,
 			sortOrder: 1,
 			createdAt: now,
 			updatedAt: now,
 		})
+		const loaderId =
+			software.projectType === 'mod'
+				? await ctx.db.insert('modLoaders', {
+						slug: software.slug,
+						name: software.name,
+						description: 'Publishing fixture loader',
+						websiteUrl: 'https://example.com/loader',
+						targets: ['client', 'server'],
+						enabled: true,
+						sortOrder: 1,
+						createdAt: now,
+						updatedAt: now,
+					})
+				: undefined
 		await ctx.db.insert('pluginWorkflowTemplates', {
 			key: `${software.slug}:default`,
-			softwareId,
+			...(loaderId ? { loaderId } : { softwareId }),
 			label: `${software.name} build`,
 			content: TEST_WORKFLOW_TEMPLATE,
 			version: 1,
@@ -144,6 +158,7 @@ async function createFoundation(
 			summary: 'A complete publishing workflow fixture.',
 			description: '# Fixture\n\nThe README.',
 			license: 'MIT',
+			projectType: software.projectType,
 		},
 	)
 	await developer.client.mutation(
@@ -418,7 +433,7 @@ describe('publishing a LeviLamina mod', () => {
 		slug: 'levilamina',
 		name: 'LeviLamina',
 		extension: 'zip',
-		contentKind: 'mods' as const,
+		projectType: 'mod' as const,
 	}
 	const modFiles = (projectId: string, releaseId: string) =>
 		(['client', 'server'] as const).map((target) => ({
@@ -456,6 +471,45 @@ describe('publishing a LeviLamina mod', () => {
 		)
 		return { releaseId, files }
 	}
+
+	it('offers a mod only mod loader workflows and records the loader', async () => {
+		const t = createTest()
+		const foundation = await createFoundation(t, LEVILAMINA)
+		await t.run((ctx) =>
+			ctx.db.insert('pluginWorkflowTemplates', {
+				key: 'pocketmine-mp:default',
+				softwareId: foundation.softwareId,
+				label: 'PocketMine-MP build',
+				content: TEST_WORKFLOW_TEMPLATE,
+				version: 1,
+				updatedBy: 'admin',
+				createdAt: 1,
+				updatedAt: 1,
+			}),
+		)
+		const workflows = await foundation.developer.client.query(
+			api.functions.plugins.publishing.model.listAvailableWorkflows,
+			{ draftId: foundation.draftId },
+		)
+		expect(workflows).toEqual([
+			expect.objectContaining({
+				key: 'levilamina:default',
+				platformName: 'LeviLamina',
+			}),
+		])
+		await expect(
+			foundation.developer.client.mutation(
+				api.functions.plugins.publishing.model.selectWorkflow,
+				{ draftId: foundation.draftId, key: 'pocketmine-mp:default' },
+			),
+		).rejects.toThrow('not available')
+		const project = await t.run((ctx) =>
+			ctx.db.get('plugins', foundation.projectId),
+		)
+		expect(project).toMatchObject({ projectType: 'mod' })
+		expect(project?.loaderId).toBeDefined()
+		expect(project?.softwareId).toBeUndefined()
+	})
 
 	it('keeps a file per target from review to the CDN', async () => {
 		const t = createTest()
@@ -1633,7 +1687,8 @@ describe('admin plugin catalog', () => {
 				expect.objectContaining({
 					projectId: foundation.projectId,
 					status,
-					software: POCKETMINE.name,
+					kind: 'plugins',
+					platform: POCKETMINE.name,
 				}),
 			])
 		}

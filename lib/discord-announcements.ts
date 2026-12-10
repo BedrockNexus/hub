@@ -7,6 +7,8 @@ export interface AnnouncementContent {
 	bannerUrl?: string
 	version?: string
 	software?: string
+	// Mods: the mod loader, shown instead of server software.
+	loader?: string
 	address?: string
 	publishedAt?: number
 }
@@ -63,6 +65,7 @@ export function discordAnnouncementBody(
 	for (const [name, value] of [
 		['Version', content.version],
 		['Server software', content.software],
+		['Mod loader', content.loader],
 		['Server address', content.address],
 	] as const) {
 		if (value?.trim()) {

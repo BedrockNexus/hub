@@ -2,10 +2,8 @@ import { v } from 'convex/values'
 import { contentHref } from '../../../lib/content-routes'
 import type { AnnouncementContent } from '../../../lib/discord-announcements'
 import { createPluginDashboardId } from '../../../lib/plugins/plugin-dashboard-id'
-import {
-	pluginHref,
-	softwareContentKind,
-} from '../../../lib/plugins/plugin-href'
+import { pluginHref, pluginKind } from '../../../lib/plugins/plugin-href'
+import { listingPlatform } from '../../lib/plugins/platform'
 import { serverHref, serverReference } from '../../../lib/server-routes'
 import { internal } from '../../_generated/api'
 import type { Doc } from '../../_generated/dataModel'
@@ -86,14 +84,14 @@ async function contentFor(
 		.query('pluginReleases')
 		.withIndex('by_version_id', (q) => q.eq('versionId', versionId))
 		.first()
-	const [repository, version, software] = await Promise.all([
+	const [repository, version, platform] = await Promise.all([
 		ctx.db.get(plugin.repositoryId),
 		ctx.db.get(versionId),
-		ctx.db.get(plugin.softwareId),
+		listingPlatform(ctx, plugin),
 	])
 	if (!release?.cdnKey || release.status !== 'published' || !repository)
 		return null
-	const kind = software ? softwareContentKind(software) : 'plugins'
+	const kind = pluginKind(plugin)
 	return {
 		category: kind === 'mods' ? 'Mod' : 'Plugin',
 		name: plugin.name,
@@ -104,7 +102,9 @@ async function contentFor(
 		),
 		iconUrl: plugin.iconUrl,
 		version: version?.version,
-		software: software?.name,
+		...(platform?.type === 'loader'
+			? { loader: platform.name }
+			: { software: platform?.name }),
 		publishedAt: plugin.publishedAt,
 	}
 }
@@ -124,6 +124,7 @@ const contentValidator = v.object({
 	bannerUrl: v.optional(v.string()),
 	version: v.optional(v.string()),
 	software: v.optional(v.string()),
+	loader: v.optional(v.string()),
 	address: v.optional(v.string()),
 	publishedAt: v.optional(v.number()),
 })

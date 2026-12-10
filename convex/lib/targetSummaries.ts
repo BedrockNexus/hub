@@ -3,10 +3,7 @@ import { contentEditHref, contentHref } from '../../lib/content-routes'
 import { normalizeProjectType } from '../../lib/project-artifacts'
 import { serverEditHref, serverHref } from '../../lib/server-routes'
 import { createPluginDashboardId } from '../../lib/plugins/plugin-dashboard-id'
-import {
-	pluginHref,
-	softwareContentKind,
-} from '../../lib/plugins/plugin-href'
+import { pluginHref, pluginKind } from '../../lib/plugins/plugin-href'
 import { components } from '../_generated/api'
 import type { QueryCtx } from '../_generated/server'
 import { authComponent } from '../auth'
@@ -90,17 +87,11 @@ export async function summarizeOwnListing(
 			const id = ctx.db.normalizeId('plugins', target.targetId)
 			const plugin = id ? await ctx.db.get(id) : null
 			if (!plugin) return null
-			const [software, repository] = await Promise.all([
-				ctx.db.get(plugin.softwareId),
-				ctx.db.get(plugin.repositoryId),
-			])
+			const repository = await ctx.db.get(plugin.repositoryId)
 			if (!repository) return null
 			return {
 				...base,
-				kind:
-					software && softwareContentKind(software) === 'mods'
-						? 'Mod'
-						: 'Plugin',
+				kind: pluginKind(plugin) === 'mods' ? 'Mod' : 'Plugin',
 				name: plugin.name,
 				href: `/dashboard/plugins/${createPluginDashboardId(repository.githubRepositoryId)}`,
 				imageUrl: plugin.iconUrl,
@@ -165,18 +156,15 @@ export async function summarizeTarget(
 			const id = ctx.db.normalizeId('plugins', target.targetId)
 			const plugin = id ? await ctx.db.get(id) : null
 			if (!plugin || !isPublicPlugin(plugin)) return null
-			const [software, repository] = await Promise.all([
-				ctx.db.get(plugin.softwareId),
-				ctx.db.get(plugin.repositoryId),
-			])
-			const pluginKind = software ? softwareContentKind(software) : 'plugins'
+			const repository = await ctx.db.get(plugin.repositoryId)
+			const kind = pluginKind(plugin)
 			return {
 				...base,
-				kind: pluginKind === 'mods' ? 'Mod' : 'Plugin',
+				kind: kind === 'mods' ? 'Mod' : 'Plugin',
 				name: plugin.name,
 				href: repository
 					? pluginHref(
-							pluginKind,
+							kind,
 							createPluginDashboardId(repository.githubRepositoryId),
 						)
 					: `/plugins/${encodeURIComponent(plugin.slug)}`,
