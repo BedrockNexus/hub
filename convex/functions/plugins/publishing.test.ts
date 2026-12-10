@@ -637,6 +637,21 @@ describe('publishing a LeviLamina mod', () => {
 				sha256: file.sha256,
 			})),
 		)
+		// The launcher's update check finds it under mods, not plugins.
+		const [asMod, asPlugin] = await t.query(api.functions.site.releases.latest, {
+			items: [
+				{ section: 'mods', reference: project?.slug ?? '' },
+				{ section: 'plugins', reference: project?.slug ?? '' },
+			],
+		})
+		expect(asPlugin).toBeNull()
+		expect(asMod?.release).toMatchObject({
+			version: '1.0.0',
+			files: [
+				{ target: 'client', downloadPath: expect.stringMatching(/\?target=client$/) },
+				{ target: 'server', downloadPath: expect.stringMatching(/\?target=server$/) },
+			],
+		})
 	})
 
 	it('deletes every target’s review copy when a version is rejected', async () => {

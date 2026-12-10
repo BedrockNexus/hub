@@ -12,7 +12,7 @@ const SHA256 = 'a'.repeat(64)
 async function latest(
 	t: TestClient,
 	items: Array<{
-		section: 'addons' | 'resource-packs' | 'plugins'
+		section: 'addons' | 'resource-packs' | 'plugins' | 'mods'
 		reference: string
 	}>,
 ) {

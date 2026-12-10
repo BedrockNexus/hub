@@ -3,6 +3,10 @@ import { projectReference } from '../../../lib/content-reference'
 import { ConvexError, v } from 'convex/values'
 import { normalizeProjectType } from '../../../lib/project-artifacts'
 import { createPluginDashboardId } from '../../../lib/plugins/plugin-dashboard-id'
+import {
+	type PluginContentKind,
+	pluginKind,
+} from '../../../lib/plugins/plugin-href'
 import type { Doc } from '../../_generated/dataModel'
 import { type QueryCtx, query } from '../../_generated/server'
 import {
@@ -25,6 +29,7 @@ const sectionValidator = v.union(
 	v.literal('addons'),
 	v.literal('resource-packs'),
 	v.literal('plugins'),
+	v.literal('mods'),
 )
 
 const CONTENT_TYPE = {
@@ -96,7 +101,10 @@ async function apiReference(
 	ctx: QueryCtx,
 	targetType: string,
 	targetId: string,
-): Promise<{ section: 'addons' | 'resource-packs' | 'plugins'; id: string } | null> {
+): Promise<{
+	section: 'addons' | 'resource-packs' | 'plugins' | 'mods'
+	id: string
+} | null> {
 	if (targetType === 'project') {
 		const id = ctx.db.normalizeId('projects', targetId)
 		const project = id ? await ctx.db.get(id) : null
@@ -115,9 +123,9 @@ async function apiReference(
 		const repository = plugin
 			? await ctx.db.get('githubRepositories', plugin.repositoryId)
 			: null
-		return repository
+		return plugin && repository
 			? {
-					section: 'plugins',
+					section: pluginKind(plugin),
 					id: createPluginDashboardId(repository.githubRepositoryId),
 				}
 			: null
@@ -125,9 +133,17 @@ async function apiReference(
 	return null
 }
 
-async function latestPluginRelease(ctx: QueryCtx, reference: string) {
+async function latestPluginRelease(
+	ctx: QueryCtx,
+	reference: string,
+	kind: PluginContentKind,
+) {
 	const plugin = await resolvePluginReference(ctx, reference)
-	if (plugin?.visibility !== 'public' || plugin.status !== 'published') {
+	if (
+		plugin?.visibility !== 'public' ||
+		plugin.status !== 'published' ||
+		pluginKind(plugin) !== kind
+	) {
 		return null
 	}
 	const repository = await ctx.db.get('githubRepositories', plugin.repositoryId)
@@ -155,6 +171,7 @@ async function latestPluginRelease(ctx: QueryCtx, reference: string) {
 			? release
 			: null
 
+	const downloadPath = `/plugins/${publicId}/download/${encodeURIComponent(version.normalizedVersion)}`
 	return {
 		...found,
 		release: {
@@ -164,22 +181,40 @@ async function latestPluginRelease(ctx: QueryCtx, reference: string) {
 			fileSize: asset?.size ?? null,
 			gameVersions: version.minecraftVersion ? [version.minecraftVersion] : [],
 			sha256: asset?.sha256 ?? null,
-			downloadPath: asset
-				? `/plugins/${publicId}/download/${encodeURIComponent(version.normalizedVersion)}`
-				: null,
+			downloadPath: asset ? downloadPath : null,
+			// Mods: the game (client) and server builds, each its own download.
+			...(kind === 'mods'
+				? {
+						files: (asset ? (release?.files ?? []) : []).flatMap((file) =>
+							file.cdnKey
+								? [
+										{
+											target: file.target,
+											fileName: file.fileName,
+											fileSize: file.size,
+											sha256: file.sha256,
+											downloadPath: `${downloadPath}?target=${file.target}`,
+										},
+									]
+								: [],
+						),
+					}
+				: {}),
 		},
 	}
 }
 
-async function pluginsAreEnabled(ctx: QueryCtx) {
-	const features = await ctx.db
-		.query('siteSettings')
-		.withIndex('by_key', (q) => q.eq('key', 'features'))
-		.unique()
-	return (
-		(features?.value as { pluginsEnabled?: boolean } | undefined)
-			?.pluginsEnabled === true
-	)
+async function enabledSections(ctx: QueryCtx) {
+	const features = (
+		await ctx.db
+			.query('siteSettings')
+			.withIndex('by_key', (q) => q.eq('key', 'features'))
+			.unique()
+	)?.value as { pluginsEnabled?: boolean; modsEnabled?: boolean } | undefined
+	return {
+		plugins: features?.pluginsEnabled === true,
+		mods: features?.modsEnabled === true,
+	}
 }
 
 /**
@@ -197,14 +232,18 @@ export const latest = query({
 		if (args.items.length > MAX_ITEMS) {
 			throw new ConvexError(`At most ${MAX_ITEMS} items can be checked at once`)
 		}
-		const plugins = args.items.some((item) => item.section === 'plugins')
-			? await pluginsAreEnabled(ctx)
-			: false
+		const enabled = args.items.some(
+			(item) => item.section === 'plugins' || item.section === 'mods',
+		)
+			? await enabledSections(ctx)
+			: { plugins: false, mods: false }
 
 		return await Promise.all(
 			args.items.map(async ({ section, reference }) => {
-				if (section === 'plugins') {
-					return plugins ? await latestPluginRelease(ctx, reference) : null
+				if (section === 'plugins' || section === 'mods') {
+					return enabled[section]
+						? await latestPluginRelease(ctx, reference, section)
+						: null
 				}
 				return await latestContentRelease(ctx, section, reference)
 			}),
