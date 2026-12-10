@@ -8,7 +8,12 @@ import {
 import { HugeiconsIcon } from '@hugeicons/react'
 import Link from 'next/link'
 import { BrandMark } from '@/components/brand-mark'
-import { legalNavigation, pluginsNavigation, siteConfig } from '@/lib/site'
+import {
+	legalNavigation,
+	modsNavigation,
+	pluginsNavigation,
+	siteConfig,
+} from '@/lib/site'
 
 interface FooterProps {
 	socials?: {
@@ -20,6 +25,7 @@ interface FooterProps {
 	}
 	/** Until the registry is switched on here, Plugins links to its old site. */
 	pluginsEnabled?: boolean
+	modsEnabled?: boolean
 }
 
 interface FooterLink {
@@ -30,6 +36,7 @@ interface FooterLink {
 
 function footerColumns(
 	pluginsEnabled: boolean,
+	modsEnabled: boolean,
 ): { title: string; links: FooterLink[] }[] {
 	return [
 		{
@@ -46,6 +53,9 @@ function footerColumns(
 				{ href: '/tools/server-ping', label: 'Server Ping' },
 				...(pluginsEnabled
 					? [{ href: pluginsNavigation.href, label: 'Plugins' }]
+					: []),
+				...(modsEnabled
+					? [{ href: modsNavigation.href, label: 'Mods' }]
 					: []),
 			],
 		},
@@ -66,6 +76,9 @@ function footerColumns(
 							},
 						]
 					: []),
+				...(modsEnabled
+					? [{ href: '/dashboard/mods/new', label: 'Publish a mod' }]
+					: []),
 				{
 					href: '/dashboard/organizations',
 					label: 'Your organizations',
@@ -83,7 +96,11 @@ function footerColumns(
 	]
 }
 
-export function Footer({ socials = {}, pluginsEnabled = false }: FooterProps) {
+export function Footer({
+	socials = {},
+	pluginsEnabled = false,
+	modsEnabled = false,
+}: FooterProps) {
 	const socialLinks = [
 		{ href: socials.discord, icon: DiscordIcon, label: 'Discord' },
 		{ href: socials.youtube, icon: YoutubeIcon, label: 'YouTube' },
@@ -133,38 +150,40 @@ export function Footer({ socials = {}, pluginsEnabled = false }: FooterProps) {
 					</div>
 
 					<div className="flex flex-wrap gap-x-16 gap-y-10">
-						{footerColumns(pluginsEnabled).map((column) => (
-							<nav
-								aria-label={column.title}
-								className="flex flex-col gap-2.5"
-								key={column.title}
-							>
-								<h2 className="font-display font-semibold text-foreground text-sm">
-									{column.title}
-								</h2>
-								{column.links.map((link) =>
-									link.external ? (
-										<a
-											className="text-muted-foreground text-sm transition-colors hover:text-foreground"
-											href={link.href}
-											key={link.href}
-											rel="noopener"
-											target="_blank"
-										>
-											{link.label}
-										</a>
-									) : (
-										<Link
-											className="text-muted-foreground text-sm transition-colors hover:text-foreground"
-											href={link.href}
-											key={link.href}
-										>
-											{link.label}
-										</Link>
-									),
-								)}
-							</nav>
-						))}
+						{footerColumns(pluginsEnabled, modsEnabled).map(
+							(column) => (
+								<nav
+									aria-label={column.title}
+									className="flex flex-col gap-2.5"
+									key={column.title}
+								>
+									<h2 className="font-display font-semibold text-foreground text-sm">
+										{column.title}
+									</h2>
+									{column.links.map((link) =>
+										link.external ? (
+											<a
+												className="text-muted-foreground text-sm transition-colors hover:text-foreground"
+												href={link.href}
+												key={link.href}
+												rel="noopener"
+												target="_blank"
+											>
+												{link.label}
+											</a>
+										) : (
+											<Link
+												className="text-muted-foreground text-sm transition-colors hover:text-foreground"
+												href={link.href}
+												key={link.href}
+											>
+												{link.label}
+											</Link>
+										),
+									)}
+								</nav>
+							),
+						)}
 					</div>
 				</div>
 				<div className="container mx-auto flex flex-col gap-2 border-t px-4 py-6 text-muted-foreground text-xs sm:flex-row sm:justify-between md:px-6">

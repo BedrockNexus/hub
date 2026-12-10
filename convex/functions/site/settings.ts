@@ -35,6 +35,7 @@ type FeatureSettings = {
 	registrationEnabled?: boolean
 	maintenanceMode?: boolean
 	pluginsEnabled?: boolean
+	modsEnabled?: boolean
 }
 
 const DEFAULT_SEO = {
@@ -46,6 +47,8 @@ const DEFAULT_FEATURES = {
 	maintenanceMode: false,
 	// The plugin registry's public and dashboard pages; off until launch.
 	pluginsEnabled: false,
+	// The /mods section and mod publishing; off until launch.
+	modsEnabled: false,
 }
 
 const R2_SITE_IMAGE_URL_EXPIRES_IN = 60 * 60 * 24 * 7
@@ -292,6 +295,7 @@ export const updateFeatures = adminMutation({
 		registrationEnabled: v.boolean(),
 		maintenanceMode: v.boolean(),
 		pluginsEnabled: v.optional(v.boolean()),
+		modsEnabled: v.optional(v.boolean()),
 	},
 	handler: async (ctx, args) => {
 		const user = ctx.admin

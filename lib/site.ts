@@ -4,6 +4,7 @@ import {
 	Package01Icon,
 	PaintBrush01Icon,
 	PlugSocketIcon,
+	PuzzleIcon,
 	ServerStack01Icon,
 	Wifi01Icon,
 } from '@hugeicons/core-free-icons'
@@ -61,6 +62,12 @@ export const pluginsNavigation = {
 	href: '/plugins',
 	label: 'Plugins',
 	icon: PlugSocketIcon,
+} as const
+
+export const modsNavigation = {
+	href: '/mods',
+	label: 'Mods',
+	icon: PuzzleIcon,
 } as const
 
 export const legalNavigation = [

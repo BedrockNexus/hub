@@ -6,6 +6,7 @@ export default async function Page() {
 	return (
 		<AddProjectForm
 			key="addons"
+			showMods={features.modsEnabled}
 			showPlugins={features.pluginsEnabled}
 			type="addon"
 		/>

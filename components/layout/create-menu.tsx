@@ -5,6 +5,7 @@ import {
 	CubeIcon,
 	PaintBrush01Icon,
 	PlugSocketIcon,
+	PuzzleIcon,
 	ServerStack03Icon,
 } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
@@ -48,19 +49,39 @@ const PLUGIN_ITEM = {
 	icon: PlugSocketIcon,
 }
 
+// "a, b, c" becomes "a, b or c".
+const LAST_COMMA = /, ([^,]+)$/
+
+const MOD_ITEM = {
+	href: '/dashboard/mods/new',
+	label: 'Add a mod',
+	description: 'Publish a mod from GitHub',
+	icon: PuzzleIcon,
+}
+
 /**
  * The one entry point for adding content: the "+" button in the desktop
  * header, and the "+" in the middle of the phone bottom bar (`mobile`).
  */
 export function CreateMenu({ mobile = false }: { mobile?: boolean }) {
-	// Plugin publishing appears only while the feature is switched on.
-	const pluginsEnabled =
-		useQuery(api.functions.site.settings.getFeatures, {})
-			?.pluginsEnabled === true
-	const items = pluginsEnabled ? [...ITEMS, PLUGIN_ITEM] : ITEMS
-	const label = pluginsEnabled
-		? 'Add a server, addon, resource pack or plugin'
-		: 'Add a server, addon or resource pack'
+	// Plugin and mod publishing appear only while their feature is on.
+	const features = useQuery(api.functions.site.settings.getFeatures, {})
+	const pluginsEnabled = features?.pluginsEnabled === true
+	const modsEnabled = features?.modsEnabled === true
+	const items = [
+		...ITEMS,
+		...(pluginsEnabled ? [PLUGIN_ITEM] : []),
+		...(modsEnabled ? [MOD_ITEM] : []),
+	]
+	const label = `Add a ${[
+		'server',
+		'addon',
+		'resource pack',
+		...(pluginsEnabled ? ['plugin'] : []),
+		...(modsEnabled ? ['mod'] : []),
+	]
+		.join(', ')
+		.replace(LAST_COMMA, ' or $1')}`
 
 	return (
 		<DropdownMenu>

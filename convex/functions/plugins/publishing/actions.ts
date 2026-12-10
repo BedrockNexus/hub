@@ -20,9 +20,9 @@ import {
 	extractPluginFile,
 	MAX_PLUGIN_FILE_BYTES,
 } from '../../../../lib/plugins/publishing/artifact'
+import type { ModTarget } from '../../../../lib/plugins/mod-targets'
 import {
 	extractModFiles,
-	type ModTarget,
 	sameModVersion,
 } from '../../../../lib/plugins/publishing/mod-artifact'
 import {
@@ -46,6 +46,7 @@ import {
 } from '../../../_generated/server'
 import { enforceRateLimit } from '../../../lib/plugins/rateLimits'
 import { cdnR2, uploadsR2 } from '../../../lib/r2'
+import { pluginProjectType } from '../../../schemas/plugins'
 import {
 	buildPluginDownloadR2ObjectKey,
 	buildPluginReviewR2ObjectKey,
@@ -295,6 +296,8 @@ export const startFromRepository = action({
 		repositoryId: v.id('githubRepositories'),
 		/** Publish for this organization; the caller when omitted. */
 		organizationId: v.optional(v.string()),
+		/** A mod is offered mod loader workflows; a plugin server software ones. */
+		projectType: v.optional(pluginProjectType),
 	},
 	returns: v.id('pluginPublishingDrafts'),
 	handler: async (ctx, args): Promise<Id<'pluginPublishingDrafts'>> => {
@@ -351,6 +354,7 @@ export const startFromRepository = action({
 				...(args.organizationId
 					? { organizationId: args.organizationId }
 					: {}),
+				...(args.projectType ? { projectType: args.projectType } : {}),
 				name: name.slice(0, 80),
 				slug: slugifyProjectName(name),
 				summary,

@@ -14,6 +14,10 @@ import { rateLimiter } from '../../lib/plugins/rateLimits'
 import { adjustPluginDay } from '../../lib/dailyStats'
 import { recordDownloadEvent } from '../../lib/downloadEvents'
 import { canEditContent } from '../../lib/permissions'
+import { modTargetValidator } from '../../schemas/plugins'
+import { pluginKind } from '../../../lib/plugins/plugin-href'
+import type { Doc } from '../../_generated/dataModel'
+import type { ModTarget } from '../../../lib/plugins/mod-targets'
 
 const notFound = () =>
 	new ConvexError({
@@ -44,6 +48,14 @@ export const refreshMaterializedCount = internalMutation({
 	},
 })
 
+/** The CDN key for a target's file, or the release's main file. */
+function servedKey(release: Doc<'pluginReleases'>, target: ModTarget | undefined) {
+	if (!target) {
+		return release.cdnKey ?? null
+	}
+	return release.files?.find((file) => file.target === target)?.cdnKey ?? null
+}
+
 export const resolveAndRecord = mutation({
 	args: {
 		projectSlug: v.string(),
@@ -54,6 +66,8 @@ export const resolveAndRecord = mutation({
 		source: v.optional(v.union(v.literal('website'), v.literal('api'))),
 		/** A crawler or preview client: served, never counted. */
 		automated: v.optional(v.boolean()),
+		/** A mod's game or server build; without it, a mod serves its first file. */
+		target: v.optional(modTargetValidator),
 	},
 	returns: v.object({
 		url: v.string(),
@@ -64,11 +78,6 @@ export const resolveAndRecord = mutation({
 			!process.env.DOWNLOAD_REDIRECT_SECRET ||
 			args.redirectSecret !== process.env.DOWNLOAD_REDIRECT_SECRET
 		) {
-			throw notFound()
-		}
-		const features = await ctx.db.query('siteSettings')
-			.withIndex('by_key', (q) => q.eq('key', 'features')).unique()
-		if ((features?.value as { pluginsEnabled?: boolean } | undefined)?.pluginsEnabled !== true) {
 			throw notFound()
 		}
 		if (
@@ -87,6 +96,14 @@ export const resolveAndRecord = mutation({
 			project?.visibility !== 'public' ||
 			project.status !== 'published'
 		) {
+			throw notFound()
+		}
+		const kind = pluginKind(project)
+		const features = (await ctx.db.query('siteSettings')
+			.withIndex('by_key', (q) => q.eq('key', 'features')).unique())
+			?.value as { pluginsEnabled?: boolean; modsEnabled?: boolean } | undefined
+		const enabled = kind === 'mods' ? features?.modsEnabled : features?.pluginsEnabled
+		if (enabled !== true || (args.target && kind !== 'mods')) {
 			throw notFound()
 		}
 
@@ -108,10 +125,8 @@ export const resolveAndRecord = mutation({
 				index.eq('versionId', version._id),
 			)
 			.first()
-		const url =
-			release?.status === 'published' && release.cdnKey
-				? getCdnObjectUrl(release.cdnKey)
-				: null
+		const cdnKey = release?.status === 'published' ? servedKey(release, args.target) : null
+		const url = cdnKey ? getCdnObjectUrl(cdnKey) : null
 		if (!release || !url) {
 			throw notFound()
 		}
@@ -167,7 +182,7 @@ export const resolveAndRecord = mutation({
 		})
 		const repository = await ctx.db.get(project.repositoryId)
 		if (repository) await scheduleDownloadEvent(ctx, {
-			section: 'plugins', reference: createPluginDashboardId(repository.githubRepositoryId),
+			section: kind, reference: createPluginDashboardId(repository.githubRepositoryId),
 			version: version.normalizedVersion, requesterKey, counted: count.ok, source: args.source ?? 'website',
 		})
 		return { url, counted: count.ok }

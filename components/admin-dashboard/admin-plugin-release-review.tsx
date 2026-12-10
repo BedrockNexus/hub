@@ -4,13 +4,15 @@ import { Download01Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { useAction, useMutation, useQuery } from 'convex/react'
 import type { FunctionReturnType } from 'convex/server'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { toast } from 'sonner'
 import { PluginReviewStatusBadge } from '@/components/admin-dashboard/plugin-review-status'
 import type { ReviewVersionRow } from '@/components/admin-dashboard/review-versions-table'
 import { RichTextViewer } from '@/components/editor/rich-text-viewer'
 import { Button } from '@/components/ui/button'
 import { api } from '@/convex/_generated/api'
+import { formatBytes } from '@/lib/plugins/format-registry'
+import { MOD_TARGET_LABELS } from '@/lib/plugins/mod-targets'
 import { userFacingError } from '@/lib/user-facing-error'
 
 type Review = NonNullable<
@@ -74,7 +76,19 @@ function releaseFacts(release: Release, repositoryUrl?: string) {
 			</a>,
 		])
 	}
-	if (release.sha256) {
+	// A mod has a game and/or server build; each is checked on its own.
+	for (const file of release.files ?? []) {
+		facts.push([
+			MOD_TARGET_LABELS[file.target],
+			<span className="space-y-0.5" key={`file-${file.target}`}>
+				<span className="block">
+					{file.fileName} - {formatBytes(file.size)}
+				</span>
+				<span className="block font-mono text-xs">{file.sha256}</span>
+			</span>,
+		])
+	}
+	if (release.sha256 && !release.files?.length) {
 		facts.push([
 			'SHA-256',
 			<span className="font-mono text-xs" key="sha">
@@ -191,22 +205,52 @@ function AdminPluginReleaseActions({
 			setBusy(false)
 		}
 	}
-	const download = release.uploadKey ? (
-		<Button
-			disabled={busy}
-			onClick={() =>
-				attempt(async () => {
-					window.location.assign(
-						await getDownload({ releaseId: release._id }),
-					)
-				})
-			}
-			variant="outline"
-		>
-			<HugeiconsIcon aria-hidden icon={Download01Icon} />
-			Download submitted file
-		</Button>
-	) : null
+	const reviewFiles = (release.files ?? []).filter((file) => file.uploadKey)
+	let download: ReactNode = null
+	if (reviewFiles.length > 0) {
+		download = (
+			<div className="flex flex-wrap gap-2">
+				{reviewFiles.map((file) => (
+					<Button
+						disabled={busy}
+						key={file.target}
+						onClick={() =>
+							attempt(async () => {
+								window.location.assign(
+									await getDownload({
+										releaseId: release._id,
+										target: file.target,
+									}),
+								)
+							})
+						}
+						variant="outline"
+					>
+						<HugeiconsIcon aria-hidden icon={Download01Icon} />
+						Download {MOD_TARGET_LABELS[file.target].toLowerCase()}{' '}
+						build
+					</Button>
+				))}
+			</div>
+		)
+	} else if (release.uploadKey) {
+		download = (
+			<Button
+				disabled={busy}
+				onClick={() =>
+					attempt(async () => {
+						window.location.assign(
+							await getDownload({ releaseId: release._id }),
+						)
+					})
+				}
+				variant="outline"
+			>
+				<HugeiconsIcon aria-hidden icon={Download01Icon} />
+				Download submitted file
+			</Button>
+		)
+	}
 	if (release.status === 'publishing') {
 		return (
 			<div className="flex flex-wrap items-center justify-between gap-3 text-sm">

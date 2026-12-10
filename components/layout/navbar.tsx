@@ -24,6 +24,7 @@ import {
 import { api } from '@/convex/_generated/api'
 import {
 	homeNavigation,
+	modsNavigation,
 	pluginsNavigation,
 	publicNavigation,
 	toolsNavigation,
@@ -150,18 +151,25 @@ function NavMenu({
 
 export function Navbar({
 	pluginsEnabled: initialPluginsEnabled,
+	modsEnabled: initialModsEnabled,
 }: {
 	/** From the server render, so Plugins shows without a flash. */
 	pluginsEnabled: boolean
+	modsEnabled: boolean
 }) {
 	const pathname = usePathname()
 	const features = useQuery(api.functions.site.settings.getFeatures, {})
 	const pluginsEnabled = features
 		? features.pluginsEnabled === true
 		: initialPluginsEnabled
-	const desktopNavigation = pluginsEnabled
-		? [...publicNavigation, pluginsNavigation]
-		: publicNavigation
+	const modsEnabled = features
+		? features.modsEnabled === true
+		: initialModsEnabled
+	const desktopNavigation = [
+		...publicNavigation,
+		...(pluginsEnabled ? [pluginsNavigation] : []),
+		...(modsEnabled ? [modsNavigation] : []),
+	]
 	// Phones fit five buttons: Home, Projects (servers and every content
 	// listing), the "+" add menu in the middle, Tools and Account.
 	const accountLinks = useAccountLinks()

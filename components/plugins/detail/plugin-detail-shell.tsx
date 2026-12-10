@@ -39,7 +39,12 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/convex/_generated/api'
 import { formatBytes } from '@/lib/plugins/format-registry'
-import { pluginHref, pluginSectionPath } from '@/lib/plugins/plugin-href'
+import { MOD_TARGET_LABELS, runsOnLabel } from '@/lib/plugins/mod-targets'
+import {
+	type PluginContentKind,
+	pluginHref,
+	pluginSectionPath,
+} from '@/lib/plugins/plugin-href'
 import { pluginReadmeUrlBase } from '@/lib/plugins/readme-urls'
 
 export type PluginDetailTab = 'description' | 'gallery' | 'versions' | 'reviews'
@@ -50,6 +55,7 @@ type PluginDetail = NonNullable<
 type PluginVersion = PluginDetail['versions'][number]
 
 type PluginProject = PluginDetail['project']
+type ModFile = NonNullable<PluginVersion['release']>['files'][number]
 
 /** A section of this plugin's (or mod's) page. */
 function projectHref(project: PluginProject, section = '') {
@@ -68,9 +74,20 @@ function versionHref(project: PluginProject, version: PluginVersion) {
 }
 
 // Downloads stay under /plugins for every kind: the route serves both, and
-// published download links must keep working.
-function downloadHref(project: PluginProject, version: PluginVersion) {
-	return `/plugins/${project.publicId}/download/${version.normalizedVersion}` as Route
+// published download links must keep working. A mod picks its game or server
+// build with ?target=.
+function downloadHref(
+	project: PluginProject,
+	version: PluginVersion,
+	target?: ModFile['target'],
+) {
+	const path = `/plugins/${project.publicId}/download/${version.normalizedVersion}`
+	return (target ? `${path}?target=${target}` : path) as Route
+}
+
+/** A mod's game and server builds; empty for plugins. */
+function modFiles(version: PluginVersion | undefined) {
+	return version?.release?.files ?? []
 }
 
 /** README-style markdown: relative images and links point into the repo. */
@@ -104,11 +121,16 @@ function PluginHero({
 }) {
 	const { project } = detail
 	const asset = downloadable?.release?.asset
+	const files = modFiles(downloadable)
 	const extension = asset?.name.split('.').pop()
 	const releaseFacts = [
 		downloadable ? `v${downloadable.version}` : null,
-		extension ? `.${extension}` : null,
-		asset ? formatBytes(asset.size) : null,
+		files.length > 0
+			? runsOnLabel(files.map((file) => file.target))
+			: extension
+				? `.${extension}`
+				: null,
+		asset && files.length === 0 ? formatBytes(asset.size) : null,
 	].filter(Boolean)
 	const updatedAt = project.latestVersion?.publishedAt ?? project.updatedAt
 
@@ -191,7 +213,11 @@ function PluginHero({
 										className: 'min-w-0 flex-1',
 									})}
 									data-track="download_clicked"
-									href={downloadHref(project, downloadable)}
+									href={downloadHref(
+										project,
+										downloadable,
+										files[0]?.target,
+									)}
 									prefetch={false}
 									rel="nofollow"
 								>
@@ -199,7 +225,9 @@ function PluginHero({
 										data-icon="inline-start"
 										icon={Download01Icon}
 									/>
-									Download
+									{files.length > 1
+										? `Download for ${MOD_TARGET_LABELS[files[0].target].toLowerCase()}`
+										: 'Download'}
 								</Link>
 							) : (
 								<p className="flex min-w-0 flex-1 items-center justify-center rounded-sm border border-dashed px-3 text-center text-muted-foreground text-sm">
@@ -211,6 +239,34 @@ function PluginHero({
 								targetType="plugin"
 							/>
 						</div>
+						{downloadable
+							? files.slice(1).map((file) => (
+									<Link
+										className={buttonVariants({
+											size: 'lg',
+											variant: 'outline',
+										})}
+										data-track="download_clicked"
+										href={downloadHref(
+											project,
+											downloadable,
+											file.target,
+										)}
+										key={file.target}
+										prefetch={false}
+										rel="nofollow"
+									>
+										<HugeiconsIcon
+											data-icon="inline-start"
+											icon={Download01Icon}
+										/>
+										Download for{' '}
+										{MOD_TARGET_LABELS[
+											file.target
+										].toLowerCase()}
+									</Link>
+								))
+							: null}
 						{releaseFacts.length > 0 ? (
 							<p className="flex flex-wrap justify-center gap-x-3 font-mono text-muted-foreground text-xs">
 								{releaseFacts.map((fact) => (
@@ -276,7 +332,27 @@ function PluginVersions({
 					</section>
 					{selectedVersion && version.release ? (
 						<div className="space-y-2 border-t pt-4 text-sm">
-							{version.release.asset ? (
+							{version.release.files.length > 0 ? (
+								<ul className="space-y-1">
+									{version.release.files.map((file) => (
+										<li key={file.target}>
+											<a
+												className="hover:underline"
+												href={downloadHref(
+													project,
+													version,
+													file.target,
+												)}
+												rel="nofollow"
+											>
+												{MOD_TARGET_LABELS[file.target]}
+												: {file.name}
+											</a>{' '}
+											- {formatBytes(file.size)}
+										</li>
+									))}
+								</ul>
+							) : version.release.asset ? (
 								<p>
 									{version.release.asset.name} -{' '}
 									{formatBytes(version.release.asset.size)}
@@ -350,8 +426,17 @@ function PluginVersions({
 	)
 }
 
-function PluginSidebar({ detail }: { detail: PluginDetail }) {
+function PluginSidebar({
+	detail,
+	downloadable,
+}: {
+	detail: PluginDetail
+	downloadable: PluginVersion | undefined
+}) {
 	const { project, repository } = detail
+	const runsOn = runsOnLabel(
+		modFiles(downloadable).map((file) => file.target),
+	)
 	return (
 		<aside className="flex min-w-0 flex-col gap-4">
 			{project.categories.length > 0 ? (
@@ -447,6 +532,9 @@ function PluginSidebar({ detail }: { detail: PluginDetail }) {
 							</Link>
 						</KeyValue>
 					)}
+					{runsOn ? (
+						<KeyValue label="Runs on">{runsOn}</KeyValue>
+					) : null}
 					<KeyValue label="License">
 						{project.license ?? 'Not specified'}
 					</KeyValue>
@@ -473,6 +561,13 @@ function PluginSidebar({ detail }: { detail: PluginDetail }) {
 						)}
 					</KeyValue>
 				</dl>
+				{project.platform.type === 'loader' ? (
+					<p className="pt-2 text-muted-foreground text-xs leading-5">
+						Needs {project.platform.name} installed. This mod is not
+						made by or affiliated with the {project.platform.name}{' '}
+						team.
+					</p>
+				) : null}
 			</SideCard>
 
 			<OwnerCard
@@ -503,11 +598,14 @@ function PluginSidebar({ detail }: { detail: PluginDetail }) {
 /** A plugin's public page: the same layout and tabs as a project's. */
 export function PluginDetailShell({
 	activeTab,
+	kind = 'plugins',
 	slug,
 	releaseVersion,
 	renderedMarkdown,
 }: {
 	activeTab: PluginDetailTab
+	/** The section the page was opened from, for the not-found message. */
+	kind?: PluginContentKind
 	slug: string
 	releaseVersion?: string
 	/** The description and changelogs, rendered by the page on the server. */
@@ -519,22 +617,25 @@ export function PluginDetailShell({
 		detail ? { pluginId: detail.project.projectId } : 'skip',
 	)
 
+	const noun = kind === 'mods' ? 'mod' : 'plugin'
 	if (detail === undefined) {
 		return <DetailSkeleton />
 	}
 	if (detail === null) {
 		return (
 			<main className="container mx-auto flex max-w-xl flex-col items-center gap-3 px-4 py-20 text-center">
-				<h1 className="font-bold text-3xl">Plugin not found</h1>
+				<h1 className="font-bold text-3xl">
+					{noun === 'mod' ? 'Mod' : 'Plugin'} not found
+				</h1>
 				<p className="text-muted-foreground">
-					This plugin doesn&apos;t exist or is no longer published.
+					This {noun} doesn&apos;t exist or is no longer published.
 				</p>
 				<Link
 					className={buttonVariants({ className: 'mt-2' })}
-					href="/plugins"
+					href={pluginSectionPath(kind)}
 				>
 					<HugeiconsIcon icon={ArrowLeft02Icon} />
-					Back to plugins
+					Back to {kind}
 				</Link>
 			</main>
 		)
@@ -603,7 +704,7 @@ export function PluginDetailShell({
 				<div className="flex min-w-0 flex-col gap-6">
 					<DetailTabs
 						active={activeTab}
-						label="Plugin sections"
+						label={`${project.kind === 'mods' ? 'Mod' : 'Plugin'} sections`}
 						tabs={[
 							{
 								value: 'description',
@@ -634,7 +735,7 @@ export function PluginDetailShell({
 					{tabContent}
 				</div>
 
-				<PluginSidebar detail={detail} />
+				<PluginSidebar detail={detail} downloadable={downloadable} />
 			</div>
 		</main>
 	)

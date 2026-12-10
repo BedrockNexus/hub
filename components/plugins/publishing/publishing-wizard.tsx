@@ -168,7 +168,16 @@ function useConnectionRefresh(connections: GitHubConnections | undefined) {
  * and can be changed from the plugin's dashboard; the next step is choosing
  * a build workflow.
  */
-export function AddPluginFlow() {
+export function AddPluginFlow({
+	projectType = 'plugin',
+	showPlugins = true,
+	showMods = false,
+}: {
+	projectType?: 'plugin' | 'mod'
+	showPlugins?: boolean
+	showMods?: boolean
+}) {
+	const noun = projectType === 'mod' ? 'mod' : 'plugin'
 	const auth = useConvexAuth()
 	const router = useRouter()
 	const installations = useQuery(
@@ -217,9 +226,10 @@ export function AddPluginFlow() {
 
 	return (
 		<CreateListingShell
-			intro="Pick the public repository to publish from (private ones are not listed). We fill in the name, summary and description from it, and you can change them after."
-			kind="plugin"
-			showPlugins
+			intro={`Pick the public repository to publish from (private ones are not listed). We fill in the name, summary and description from it, and you can change them after.${projectType === 'mod' ? ' The repository needs to build with your mod loader’s official template.' : ''}`}
+			kind={projectType}
+			showMods={showMods}
+			showPlugins={showPlugins}
 		>
 			{auth.isLoading || installations === undefined ? (
 				<p className="text-muted-foreground text-sm" role="status">
@@ -267,6 +277,7 @@ export function AddPluginFlow() {
 						void run('start', async () => {
 							await startFromRepository({
 								repositoryId: repository._id,
+								projectType,
 								...(organizationId ? { organizationId } : {}),
 							})
 							router.push(
@@ -316,7 +327,7 @@ export function AddPluginFlow() {
 					</fieldset>
 
 					<OwnerField
-						description="Publish for yourself or for an organization you manage. You can change this later in the plugin's settings."
+						description={`Publish for yourself or for an organization you manage. You can change this later in the ${noun}'s settings.`}
 						onChange={setOrganizationId}
 						value={organizationId}
 					/>

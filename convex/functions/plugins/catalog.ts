@@ -3,7 +3,7 @@ import {
 	type PluginContentKind,
 	pluginKind,
 } from '../../../lib/plugins/plugin-href'
-import { pluginContentKind } from '../../schemas/plugins'
+import { modTargetValidator, pluginContentKind } from '../../schemas/plugins'
 import { resolvePluginReference } from '../../lib/contentReferences'
 import {
 	type FilterBuilder,
@@ -476,6 +476,14 @@ const publicAssetValidator = v.object({
 	sha256: v.optional(v.string()),
 })
 
+// A mod's game or server build, when it has been published to the CDN.
+const publicFileValidator = v.object({
+	target: modTargetValidator,
+	name: v.string(),
+	size: v.number(),
+	sha256: v.string(),
+})
+
 const publicBuildValidator = v.object({
 	workflowRunId: v.number(),
 	logsUrl: v.string(),
@@ -489,6 +497,7 @@ const publicReleaseValidator = v.object({
 	// The build ran the unmodified managed workflow ("Traceable build").
 	verifiedBuild: v.boolean(),
 	asset: v.union(publicAssetValidator, v.null()),
+	files: v.array(publicFileValidator),
 	build: v.union(publicBuildValidator, v.null()),
 	githubReleaseUrl: v.optional(v.string()),
 })
@@ -586,6 +595,18 @@ export const getProject = query({
 												sha256: published.sha256,
 											}
 										: null,
+								files: (published.files ?? []).flatMap((file) =>
+									file.cdnKey
+										? [
+												{
+													target: file.target,
+													name: file.fileName,
+													size: file.size,
+													sha256: file.sha256,
+												},
+											]
+										: [],
+								),
 								build: build
 									? {
 											workflowRunId: build.workflowRunId,

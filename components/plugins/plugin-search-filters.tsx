@@ -15,14 +15,19 @@ import {
 	ListingSort,
 } from '@/components/listings/listing-filters'
 import { ListingSearch } from '@/components/listings/listing-search'
+import type { PluginContentKind } from '@/lib/plugins/plugin-href'
 
 export function PluginSearchFilters({
+	kind = 'plugins',
 	software,
 	categories,
 }: {
+	kind?: PluginContentKind
+	/** Server software to filter by; mods have none. */
 	software: ListingOption[]
 	categories: ListingOption[]
 }) {
+	const noun = kind === 'mods' ? 'mod' : 'plugin'
 	const [pending, startTransition] = useTransition()
 	const [filters, setFilters] = useQueryStates(
 		{
@@ -48,7 +53,7 @@ export function PluginSearchFilters({
 	return (
 		<div className="space-y-3 rounded-lg border bg-card/60 p-3 shadow-[0_16px_40px_-28px_rgb(0_0_0/0.6)]">
 			<ListingSearch
-				label="Search plugins"
+				label={`Search ${noun}s`}
 				maxLength={100}
 				onChange={(q) => update({ q })}
 				value={filters.q}
@@ -79,12 +84,14 @@ export function PluginSearchFilters({
 					placeholder="Filter by category..."
 					values={categoryValues}
 				/>
-				<ListingCombobox
-					label="Server software"
-					onChange={(value) => update({ software: value })}
-					options={software}
-					values={softwareValues}
-				/>
+				{software.length > 0 ? (
+					<ListingCombobox
+						label="Server software"
+						onChange={(value) => update({ software: value })}
+						options={software}
+						values={softwareValues}
+					/>
+				) : null}
 				<ListingSort
 					onChange={(sort) =>
 						update({ sort: sort as 'latest' | 'rating' })
@@ -98,7 +105,7 @@ export function PluginSearchFilters({
 				/>
 			</ListingFilters>
 			<span aria-live="polite" className="sr-only">
-				{pending ? 'Updating plugin results' : ''}
+				{pending ? `Updating ${noun} results` : ''}
 			</span>
 		</div>
 	)

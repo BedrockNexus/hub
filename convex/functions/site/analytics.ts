@@ -4,7 +4,7 @@ import { internalAction } from '../../_generated/server'
 /** Best-effort telemetry. Never retry a non-idempotent collector request automatically. */
 export const downloadRedirect = internalAction({
 	args: {
-		section: v.union(v.literal('addons'), v.literal('resource-packs'), v.literal('plugins')),
+		section: v.union(v.literal('addons'), v.literal('resource-packs'), v.literal('plugins'), v.literal('mods')),
 		reference: v.string(),
 		version: v.string(),
 		requesterKey: v.string(),

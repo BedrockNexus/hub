@@ -1,9 +1,7 @@
 import { unzipSync } from 'fflate'
-
+import type { ModTarget } from '../mod-targets'
 import { ArtifactError, MAX_PLUGIN_FILE_BYTES } from './artifact'
 
-/** Where a LeviLamina mod build runs: the game (client) or the server (BDS). */
-export type ModTarget = 'client' | 'server'
 export const MOD_TARGETS: readonly ModTarget[] = ['client', 'server']
 
 export interface ModManifest {

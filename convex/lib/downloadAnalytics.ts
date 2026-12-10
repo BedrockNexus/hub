@@ -1,7 +1,7 @@
 import { internal } from '../_generated/api'
 import type { MutationCtx } from '../_generated/server'
 
-export type DownloadSection = 'addons' | 'resource-packs' | 'plugins'
+export type DownloadSection = 'addons' | 'resource-packs' | 'plugins' | 'mods'
 
 /** Delivery is scheduled after commit; analytics never makes an HTTP call in a mutation. */
 export async function scheduleDownloadEvent(

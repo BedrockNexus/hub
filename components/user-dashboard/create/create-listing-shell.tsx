@@ -3,7 +3,12 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
-export type CreateListingKind = 'addon' | 'resource_pack' | 'server' | 'plugin'
+export type CreateListingKind =
+	| 'addon'
+	| 'resource_pack'
+	| 'server'
+	| 'plugin'
+	| 'mod'
 
 const KINDS: {
 	kind: CreateListingKind
@@ -35,6 +40,12 @@ const KINDS: {
 		hint: 'A server plugin, built from GitHub',
 		href: '/dashboard/plugins/new',
 	},
+	{
+		kind: 'mod',
+		label: 'Mod',
+		hint: 'A mod for a mod loader, built from GitHub',
+		href: '/dashboard/mods/new',
+	},
 ]
 
 interface CreateListingShellProps {
@@ -42,6 +53,8 @@ interface CreateListingShellProps {
 	kind: CreateListingKind
 	/** Plugins are listed only while the Plugins feature is on. */
 	showPlugins: boolean
+	/** Mods are listed only while the Mods feature is on. */
+	showMods?: boolean
 	/** Small line above the title. */
 	eyebrow?: string
 	title?: string
@@ -59,13 +72,18 @@ interface CreateListingShellProps {
 export function CreateListingShell({
 	kind,
 	showPlugins,
+	showMods = false,
 	eyebrow = 'New listing',
 	title = 'What are you sharing?',
 	intro = 'Start with the basics. You add the description, categories, images and files on the next screen.',
 	hideKinds = false,
 	children,
 }: CreateListingShellProps) {
-	const kinds = KINDS.filter((item) => showPlugins || item.kind !== 'plugin')
+	const kinds = KINDS.filter(
+		(item) =>
+			(showPlugins || item.kind !== 'plugin') &&
+			(showMods || item.kind !== 'mod'),
+	)
 
 	return (
 		<div className="mx-auto flex w-full max-w-[600px] flex-col gap-9 py-6 sm:py-10">
@@ -86,7 +104,7 @@ export function CreateListingShell({
 					<ul
 						className={cn(
 							'grid gap-3',
-							kinds.length === 4
+							kinds.length % 2 === 0
 								? 'grid-cols-1 sm:grid-cols-2'
 								: 'grid-cols-1 sm:grid-cols-3',
 						)}

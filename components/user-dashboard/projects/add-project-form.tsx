@@ -72,9 +72,11 @@ const LIST_HREF: Record<ProjectType, Route> = {
 export function AddProjectForm({
 	type,
 	showPlugins,
+	showMods = false,
 }: {
 	type: ProjectType
 	showPlugins: boolean
+	showMods?: boolean
 }) {
 	const label = PROJECT_TYPE_LABELS[type]
 	const router = useRouter()
@@ -121,7 +123,11 @@ export function AddProjectForm({
 	}
 
 	return (
-		<CreateListingShell kind={type} showPlugins={showPlugins}>
+		<CreateListingShell
+			kind={type}
+			showMods={showMods}
+			showPlugins={showPlugins}
+		>
 			<form
 				className="flex flex-col gap-9"
 				noValidate

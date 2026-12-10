@@ -565,6 +565,75 @@ describe('publishing a LeviLamina mod', () => {
 		expect(release?.files?.some((file) => file.uploadKey)).toBe(false)
 	})
 
+	it('serves each target’s build behind the Mods switch', async () => {
+		const t = createTest()
+		const foundation = await createFoundation(t, LEVILAMINA)
+		const { releaseId, files } = await prepareMod(t, foundation)
+		await reviewMutation(
+			t,
+			foundation.moderator.client,
+			api.functions.plugins.publishing.model.approveReview,
+			{ releaseId },
+		)
+		const published = files.map((file) => ({
+			...file,
+			cdnKey: `plugins/${foundation.projectId}/versions/1.0.0/${file.fileName}`,
+		}))
+		await t.mutation(
+			internal.functions.plugins.publishing.model.finishPublishing,
+			{ releaseId, cdnKey: published[0]?.cdnKey ?? '', files: published },
+		)
+		vi.stubEnv('DOWNLOAD_REDIRECT_SECRET', 'mod-test-secret')
+		vi.stubEnv('R2_CDN_PUBLIC_URL', 'https://cdn.example.com')
+		const settingsId = await t.run(async (ctx) => {
+			await ctx.db.patch('plugins', foundation.projectId, {
+				status: 'published',
+				visibility: 'public',
+			})
+			return await ctx.db.insert('siteSettings', {
+				key: 'features',
+				value: { pluginsEnabled: true },
+				updatedAt: Date.now(),
+			})
+		})
+		const project = await t.run((ctx) =>
+			ctx.db.get('plugins', foundation.projectId),
+		)
+		const download = (target?: 'client' | 'server') =>
+			t.mutation(api.functions.plugins.downloads.resolveAndRecord, {
+				projectSlug: project?.slug ?? '',
+				version: '1.0.0',
+				anonymousIdHash: 'b'.repeat(64),
+				redirectSecret: 'mod-test-secret',
+				automated: true,
+				...(target ? { target } : {}),
+			})
+		// The Plugins switch does not open mods.
+		await expect(download()).rejects.toThrow('Download not found')
+		await t.run((ctx) =>
+			ctx.db.patch('siteSettings', settingsId, {
+				value: { pluginsEnabled: false, modsEnabled: true },
+			}),
+		)
+		await expect(download('server')).resolves.toMatchObject({
+			url: `https://cdn.example.com/${published[1]?.cdnKey}`,
+		})
+		await expect(download()).resolves.toMatchObject({
+			url: `https://cdn.example.com/${published[0]?.cdnKey}`,
+		})
+		const detail = await t.query(api.functions.plugins.catalog.getProject, {
+			slug: project?.slug ?? '',
+		})
+		expect(detail?.versions[0]?.release?.files).toEqual(
+			files.map((file) => ({
+				target: file.target,
+				name: file.fileName,
+				size: file.size,
+				sha256: file.sha256,
+			})),
+		)
+	})
+
 	it('deletes every target’s review copy when a version is rejected', async () => {
 		const t = createTest()
 		const foundation = await createFoundation(t, LEVILAMINA)

@@ -51,7 +51,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 			[],
 		),
 		safeFetch(fetchQuery(api.functions.servers.software.directory, {}), []),
-		features.pluginsEnabled
+		features.pluginsEnabled || features.modsEnabled
 			? safeFetch(
 					fetchQuery(
 						api.functions.plugins.catalog.sitemapEntries,
@@ -63,9 +63,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 	])
 
 	const now = new Date()
-	const routes = features.pluginsEnabled
-		? [...staticRoutes, ...pluginRoutes]
-		: staticRoutes
+	const routes = [
+		...staticRoutes,
+		...(features.pluginsEnabled ? pluginRoutes : []),
+		...(features.modsEnabled ? ['/mods'] : []),
+	]
 	const staticEntries: MetadataRoute.Sitemap = routes.map((route) => ({
 		url: absoluteUrl(route),
 		lastModified: now,
@@ -94,12 +96,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 		priority: 0.8,
 	}))
 
-	const pluginEntries: MetadataRoute.Sitemap = plugins.map((plugin) => ({
-		url: absoluteUrl(pluginHref(plugin.kind, plugin.slug)),
-		lastModified: new Date(plugin.updatedAt),
-		changeFrequency: 'daily',
-		priority: 0.8,
-	}))
+	const pluginEntries: MetadataRoute.Sitemap = plugins
+		.filter((plugin) =>
+			plugin.kind === 'mods'
+				? features.modsEnabled
+				: features.pluginsEnabled,
+		)
+		.map((plugin) => ({
+			url: absoluteUrl(pluginHref(plugin.kind, plugin.slug)),
+			lastModified: new Date(plugin.updatedAt),
+			changeFrequency: 'daily',
+			priority: 0.8,
+		}))
 
 	const creatorEntries: MetadataRoute.Sitemap = creators.map((creator) => ({
 		url: absoluteUrl(

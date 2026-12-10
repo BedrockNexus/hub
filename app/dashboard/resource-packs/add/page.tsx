@@ -6,6 +6,7 @@ export default async function Page() {
 	return (
 		<AddProjectForm
 			key="resource-packs"
+			showMods={features.modsEnabled}
 			showPlugins={features.pluginsEnabled}
 			type="resource_pack"
 		/>

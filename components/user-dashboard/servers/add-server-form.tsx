@@ -55,7 +55,13 @@ const SUMMARY_MAX = 150
  * proof that you run the server. Everything else (description, categories,
  * branding, links) is added from the server's dashboard.
  */
-export function AddServerForm({ showPlugins }: { showPlugins: boolean }) {
+export function AddServerForm({
+	showPlugins,
+	showMods = false,
+}: {
+	showPlugins: boolean
+	showMods?: boolean
+}) {
 	const router = useRouter()
 	const [step, setStep] = useState<'details' | 'verify'>('details')
 	const [isSubmitting, setIsSubmitting] = useState(false)
@@ -148,6 +154,7 @@ export function AddServerForm({ showPlugins }: { showPlugins: boolean }) {
 				hideKinds
 				intro="This stops people listing servers that are not theirs. It takes a minute, and you can remove the code afterwards."
 				kind="server"
+				showMods={showMods}
 				showPlugins={showPlugins}
 				title="Prove you own the server"
 			>
@@ -202,7 +209,11 @@ export function AddServerForm({ showPlugins }: { showPlugins: boolean }) {
 	}
 
 	return (
-		<CreateListingShell kind="server" showPlugins={showPlugins}>
+		<CreateListingShell
+			kind="server"
+			showMods={showMods}
+			showPlugins={showPlugins}
+		>
 			<form
 				className="flex flex-col gap-9"
 				noValidate

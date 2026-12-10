@@ -51,11 +51,18 @@ export async function GET(
 	}
 
 	const { slug: projectSlug, version } = await params
+	// A mod's game (client) or server build; plugins have one file.
+	const requestedTarget = new URL(request.url).searchParams.get('target')
+	const target =
+		requestedTarget === 'client' || requestedTarget === 'server'
+			? requestedTarget
+			: undefined
 	if (
 		(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(projectSlug) &&
 			parsePluginDashboardId(projectSlug) === null) ||
 		version.length < 1 ||
-		version.length > 100
+		version.length > 100 ||
+		(requestedTarget !== null && !target)
 	) {
 		return new Response('Download not found.', {
 			status: 404,
@@ -78,6 +85,7 @@ export async function GET(
 				source: 'website',
 				automated: isAutomatedClient(request.headers),
 				redirectSecret,
+				target,
 			},
 		)
 		analyticsEvent({ projectSlug, version, counted: result.counted })
