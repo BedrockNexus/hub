@@ -17,7 +17,6 @@ action   functions/site/organizations:confirmLogoUpload
 action   functions/site/users:confirmAvatarUpload
 action   lib/r2:syncMetadataNow
 mutation functions/moderation/work:claim
-mutation functions/moderation/work:markRead
 mutation functions/plugins/categories:create
 mutation functions/plugins/categories:remove
 mutation functions/plugins/categories:update
@@ -137,7 +136,6 @@ query    functions/moderation/history:getComparison
 query    functions/moderation/history:getCurrentComparison
 query    functions/moderation/history:list
 query    functions/moderation/work:assignment
-query    functions/moderation/work:notices
 query    functions/moderation/work:queue
 query    functions/plugins/catalog:explore
 query    functions/plugins/catalog:getProject

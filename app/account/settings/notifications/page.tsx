@@ -27,6 +27,8 @@ type Kind =
 	| 'dependency_breaking'
 	| 'server_offline'
 	| 'server_online'
+	// Review decisions are always on, so they have no switch below.
+	| 'review'
 type Digest = 'off' | 'daily' | 'weekly'
 
 const KINDS: { value: Kind; label: string; description: string }[] = [

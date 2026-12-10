@@ -32,6 +32,8 @@ export const notificationKind = v.union(
 	// Phase 5: alerts to a server's owners.
 	v.literal('server_offline'),
 	v.literal('server_online'),
+	// A moderator decided on a listing you submitted (lib/reviewWork.ts).
+	v.literal('review'),
 )
 
 export const digestFrequency = v.union(
@@ -118,6 +120,8 @@ export const tables = {
 		subjectType: listingTargetType,
 		subjectId: v.string(),
 		version: v.optional(v.string()), // the release, for `release`
+		// For `review`: the decision, e.g. "Changes requested".
+		detail: v.optional(v.string()),
 		// For `dependency_breaking`: your listing that depends on the subject.
 		relatedType: v.optional(listingTargetType),
 		relatedId: v.optional(v.string()),

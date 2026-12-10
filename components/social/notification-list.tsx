@@ -42,6 +42,11 @@ function headline(row: NotificationRow) {
 			}
 		case 'server_online':
 			return { title: subject.name, detail: 'Your server is back online' }
+		case 'review':
+			return {
+				title: `${subject.name}${row.version ? ` ${row.version}` : ''}`,
+				detail: row.detail ?? 'A moderator reviewed your submission',
+			}
 		default:
 			return null
 	}

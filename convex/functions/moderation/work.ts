@@ -4,9 +4,8 @@ import type { QueryCtx } from '../../_generated/server'
 import { internal } from '../../_generated/api'
 import { internalMutation } from '../../_generated/server'
 import { ConvexError, v } from 'convex/values'
-import { authedMutation, authedQuery, moderatorMutation, moderatorQuery } from '../../lib/functions'
+import { moderatorMutation, moderatorQuery } from '../../lib/functions'
 import { authComponent } from '../../auth'
-import schema from '../../schema'
 import { contentType } from '../../schemas/moderation'
 import { components } from '../../_generated/api'
 import { resolveCdnObjectUrl } from '../../lib/r2'
@@ -280,24 +279,40 @@ export const claim = moderatorMutation({
 		return null
 	},
 })
-export const notices = authedQuery({
+const MOVE_BATCH = 200
+
+/**
+ * One-off, run once after deploy (2026-12-10): review decisions used to sit
+ * in `reviewNotices`, shown in a dashboard card. They are `review`
+ * notifications now. Unread ones move to the bell; read ones are dropped.
+ * The table is removed from the schema once this has run in production.
+ */
+export const moveReviewNotices = internalMutation({
 	args: {},
-	returns: v.array(schema.doc('reviewNotices')),
-	handler: async (ctx) =>
-		ctx.db
-			.query('reviewNotices')
-			.withIndex('by_userId', (q) => q.eq('userId', ctx.user._id))
-			.order('desc')
-			.take(25),
-})
-export const markRead = authedMutation({
-	args: { id: v.id('reviewNotices') },
 	returns: v.null(),
-	handler: async (ctx, input) => {
-		const row = await ctx.db.get(input.id)
-		if (!row || row.userId !== ctx.user._id)
-			throw new ConvexError('Notification not found')
-		await ctx.db.patch(row._id, { read: true })
+	handler: async (ctx) => {
+		const rows = await ctx.db.query('reviewNotices').take(MOVE_BATCH)
+		for (const row of rows) {
+			if (!row.read) {
+				await ctx.db.insert('notifications', {
+					userId: row.userId,
+					kind: 'review',
+					eventKey: `review:${row.contentId}:${row.createdAt}`,
+					subjectType: row.contentType,
+					subjectId: row.contentId,
+					detail: row.title,
+					createdAt: row.createdAt,
+				})
+			}
+			await ctx.db.delete(row._id)
+		}
+		if (rows.length === MOVE_BATCH) {
+			await ctx.scheduler.runAfter(
+				0,
+				internal.functions.moderation.work.moveReviewNotices,
+				{},
+			)
+		}
 		return null
 	},
 })

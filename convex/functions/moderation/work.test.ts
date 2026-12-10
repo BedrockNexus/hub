@@ -10,6 +10,17 @@ import {
 	reviewMutation,
 } from '../../test.setup'
 beforeEach(() => vi.useFakeTimers())
+
+/** The caller's review decisions, as the notification bell lists them. */
+async function reviewNotifications(client: {
+	query: ReturnType<typeof createTest>['query']
+}) {
+	const result = await client.query(
+		api.functions.social.notifications.listMine,
+		{ paginationOpts: { cursor: null, numItems: 20 } },
+	)
+	return result.page.filter((row) => row.kind === 'review')
+}
 afterEach(() => vi.useRealTimers())
 describe('review assignment and notifications', () => {
 	it('blocks competing decisions, releases claims, and delivers private creator feedback', async () => {
@@ -81,29 +92,18 @@ describe('review assignment and notifications', () => {
 			api.functions.projects.projects.requestChanges,
 			{ id, reason: 'Add installation instructions.' },
 		)
-		const notices = await owner.query(
-			api.functions.moderation.work.notices,
-			{},
-		)
+		const notices = await reviewNotifications(owner)
 		expect(notices[0]).toMatchObject({
-			reason: 'Add installation instructions.',
-			read: false,
+			detail: 'Changes requested',
+			// The owner's view: the dashboard page, even while unpublished.
+			subject: { targetId: id, href: expect.stringContaining('/dashboard/') },
 		})
-		expect(
-			await second.query(api.functions.moderation.work.notices, {}),
-		).toEqual([])
-		await expect(
-			second.mutation(api.functions.moderation.work.markRead, {
-				id: notices[0]._id,
-			}),
-		).rejects.toThrow('not found')
-		await owner.mutation(api.functions.moderation.work.markRead, {
-			id: notices[0]._id,
+		expect(notices[0].readAt).toBeUndefined()
+		expect(await reviewNotifications(second)).toEqual([])
+		await owner.mutation(api.functions.social.notifications.markRead, {
+			notificationIds: [notices[0]._id],
 		})
-		expect(
-			(await owner.query(api.functions.moderation.work.notices, {}))[0]
-				.read,
-		).toBe(true)
+		expect((await reviewNotifications(owner))[0].readAt).toBeDefined()
 		expect(
 			(await first.query(api.functions.moderation.work.queue, {})).rows,
 		).toEqual([])
@@ -137,14 +137,11 @@ describe('review assignment and notifications', () => {
 				targetId: id,
 			})
 		})
-		const notices = await owner.query(
-			api.functions.moderation.work.notices,
-			{},
-		)
+		const notices = await reviewNotifications(owner)
 		expect(notices).toHaveLength(1)
 		expect(notices[0]).toMatchObject({
-			title: `${name}: approved for publication`,
-			reason: 'Version approved for publication.',
+			detail: 'Approved for publication',
+			subject: { name },
 		})
 
 		// A later decision on the same listing is a new notice.
@@ -157,9 +154,35 @@ describe('review assignment and notifications', () => {
 				reason: 'Add screenshots.',
 			}),
 		)
+		expect(await reviewNotifications(owner)).toHaveLength(2)
+	})
+	it('moves unread old review notices to the bell and drops read ones', async () => {
+		const t = createTest()
+		const owner = await signIn(t, 'owner')
+		const id = await insertProject(t, {
+			slug: 'moved',
+			ownerId: owner.userId,
+			createdBy: owner.userId,
+		})
+		await t.run(async (ctx) => {
+			for (const read of [false, true]) {
+				await ctx.db.insert('reviewNotices', {
+					userId: owner.userId,
+					contentId: id,
+					contentType: 'project',
+					title: read ? 'Old and read' : 'Changes requested',
+					read,
+					createdAt: Date.now(),
+				})
+			}
+		})
+		await t.mutation(internal.functions.moderation.work.moveReviewNotices, {})
+		const notices = await reviewNotifications(owner)
+		expect(notices).toHaveLength(1)
+		expect(notices[0]).toMatchObject({ detail: 'Changes requested' })
 		expect(
-			await owner.query(api.functions.moderation.work.notices, {}),
-		).toHaveLength(2)
+			await t.run((ctx) => ctx.db.query('reviewNotices').collect()),
+		).toEqual([])
 	})
 	it('expires abandoned claims after thirty minutes', async () => {
 		const t = createTest()
@@ -282,18 +305,13 @@ describe.each(['addon', 'resource_pack'] as const)(
 					reason: 'Fix the installation instructions.',
 				},
 			)
-			const notices = await owner.query(
-				api.functions.moderation.work.notices,
-				{},
-			)
+			const notices = await reviewNotifications(owner)
 			expect(notices[0]).toMatchObject({
-				contentId: projectId,
-				reason: 'Fix the installation instructions.',
-				title: 'release-project 2.0.0: release rejected',
+				subject: { targetId: projectId },
+				version: '2.0.0',
+				detail: 'Release rejected',
 			})
-			expect(
-				await second.query(api.functions.moderation.work.notices, {}),
-			).toEqual([])
+			expect(await reviewNotifications(second)).toEqual([])
 			expect(
 				await t.run((ctx) =>
 					ctx.db

@@ -20,8 +20,10 @@ describe('email verification', () => {
 		const t = createTest()
 		const user = await signIn(t, 'unverified')
 		await expect(
-			user.query(api.functions.moderation.work.notices, {}),
-		).resolves.toEqual([])
+			user.query(api.functions.social.notifications.listMine, {
+				paginationOpts: { cursor: null, numItems: 5 },
+			}),
+		).resolves.toMatchObject({ page: [] })
 		await t.mutation(components.betterAuth.adapter.updateMany, {
 			paginationOpts: { cursor: null, numItems: 1 },
 			input: {
@@ -31,7 +33,9 @@ describe('email verification', () => {
 			},
 		})
 		await expect(
-			user.query(api.functions.moderation.work.notices, {}),
+			user.query(api.functions.social.notifications.listMine, {
+				paginationOpts: { cursor: null, numItems: 5 },
+			}),
 		).rejects.toThrow('Verify your email address')
 	})
 })

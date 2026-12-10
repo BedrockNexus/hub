@@ -12,7 +12,7 @@ import {
 	internalMutation,
 } from '../../_generated/server'
 import { authComponent } from '../../auth'
-import { summarizeTarget } from '../../lib/targetSummaries'
+import { summarizeNotificationSubject } from '../../lib/targetSummaries'
 
 /**
  * The optional daily or weekly email digest (roadmap Phase 2). Two crons
@@ -45,6 +45,7 @@ const KIND_LABEL = {
 	dependency_breaking: 'Breaking release of a dependency',
 	server_offline: 'Server offline',
 	server_online: 'Server back online',
+	review: 'Review decision',
 } as const
 
 /** Schedules a digest for every subscriber at this frequency, a page at a time. */
@@ -125,15 +126,12 @@ export const prepare = internalMutation({
 		const items: DigestItem[] = []
 		for (const row of unread) {
 			if (items.length >= MAX_ITEMS) break
-			const subject = await summarizeTarget(ctx, {
-				targetType: row.subjectType,
-				targetId: row.subjectId,
-			})
+			const subject = await summarizeNotificationSubject(ctx, row)
 			if (!subject) continue
 			items.push({
 				title: row.version ? `${subject.name} ${row.version}` : subject.name,
 				detail: [
-					KIND_LABEL[row.kind],
+					row.detail ?? KIND_LABEL[row.kind],
 					subject.ownerName
 						? `${subject.kind} by ${subject.ownerName}`
 						: subject.kind,

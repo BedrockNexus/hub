@@ -16,7 +16,10 @@ import {
 import { ownerRecipients } from '../../lib/ownerRecipients'
 import { dependentProjects } from '../../lib/releaseDependencies'
 import { enforceRateLimit } from '../../lib/rateLimits'
-import { summarizeTarget } from '../../lib/targetSummaries'
+import {
+	summarizeNotificationSubject,
+	summarizeTarget,
+} from '../../lib/targetSummaries'
 import {
 	digestFrequency,
 	followTargetType,
@@ -145,7 +148,8 @@ export const unreadCount = query({
 
 /**
  * The caller's notifications, newest first, with what each is about. The
- * subject is null when it is gone or no longer public; the UI skips those.
+ * subject is null when it is gone or no longer public (review decisions show
+ * the caller's own listing, public or not); the UI skips those.
  */
 export const listMine = authedQuery({
 	args: { paginationOpts: paginationOptsValidator },
@@ -165,12 +169,10 @@ export const listMine = authedQuery({
 				_id: row._id,
 				kind: row.kind,
 				version: row.version,
+				detail: row.detail,
 				readAt: row.readAt,
 				createdAt: row.createdAt,
-				subject: await summarizeTarget(ctx, {
-					targetType: row.subjectType,
-					targetId: row.subjectId,
-				}),
+				subject: await summarizeNotificationSubject(ctx, row),
 				related:
 					row.relatedType && row.relatedId
 						? await summarizeTarget(ctx, {

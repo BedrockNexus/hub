@@ -1,7 +1,7 @@
 import { v } from 'convex/values'
-import { contentHref } from '../../lib/content-routes'
+import { contentEditHref, contentHref } from '../../lib/content-routes'
 import { normalizeProjectType } from '../../lib/project-artifacts'
-import { serverHref } from '../../lib/server-routes'
+import { serverEditHref, serverHref } from '../../lib/server-routes'
 import { createPluginDashboardId } from '../../lib/plugins/plugin-dashboard-id'
 import {
 	pluginHref,
@@ -46,6 +46,83 @@ export const targetSummaryValidator = v.object({
 })
 
 export type TargetSummary = typeof targetSummaryValidator.type
+
+/**
+ * A listing as its owner sees it, public or not, linking to its dashboard
+ * page. Only for notifications sent to that owner, like review decisions.
+ */
+export async function summarizeOwnListing(
+	ctx: QueryCtx,
+	target: { targetType: 'project' | 'server' | 'plugin'; targetId: string },
+): Promise<TargetSummary | null> {
+	const base = { targetType: target.targetType, targetId: target.targetId }
+	switch (target.targetType) {
+		case 'project': {
+			const id = ctx.db.normalizeId('projects', target.targetId)
+			const project = id ? await ctx.db.get(id) : null
+			if (!project) return null
+			const type = normalizeProjectType(project.type)
+			return {
+				...base,
+				kind: type === 'addon' ? 'Add-on' : 'Resource pack',
+				name: project.name,
+				href: contentEditHref(type, project._id, project.publicId),
+				imageUrl: project.iconR2Key
+					? await resolveCdnObjectUrl(project.iconR2Key, IMAGE_URL_EXPIRES_IN)
+					: undefined,
+			}
+		}
+		case 'server': {
+			const id = ctx.db.normalizeId('servers', target.targetId)
+			const server = id ? await ctx.db.get(id) : null
+			if (!server) return null
+			return {
+				...base,
+				kind: 'Server',
+				name: server.name,
+				href: serverEditHref(server),
+				imageUrl: server.logoR2Key
+					? await resolveCdnObjectUrl(server.logoR2Key, IMAGE_URL_EXPIRES_IN)
+					: undefined,
+			}
+		}
+		case 'plugin': {
+			const id = ctx.db.normalizeId('plugins', target.targetId)
+			const plugin = id ? await ctx.db.get(id) : null
+			if (!plugin) return null
+			const [software, repository] = await Promise.all([
+				ctx.db.get(plugin.softwareId),
+				ctx.db.get(plugin.repositoryId),
+			])
+			if (!repository) return null
+			return {
+				...base,
+				kind:
+					software && softwareContentKind(software) === 'mods'
+						? 'Mod'
+						: 'Plugin',
+				name: plugin.name,
+				href: `/dashboard/plugins/${createPluginDashboardId(repository.githubRepositoryId)}`,
+				imageUrl: plugin.iconUrl,
+			}
+		}
+	}
+}
+
+/** What a notification is about: the owner's view for review decisions. */
+export async function summarizeNotificationSubject(
+	ctx: QueryCtx,
+	row: {
+		kind: string
+		subjectType: 'project' | 'server' | 'plugin'
+		subjectId: string
+	},
+) {
+	const target = { targetType: row.subjectType, targetId: row.subjectId }
+	return row.kind === 'review'
+		? await summarizeOwnListing(ctx, target)
+		: await summarizeTarget(ctx, target)
+}
 
 export async function summarizeTarget(
 	ctx: QueryCtx,

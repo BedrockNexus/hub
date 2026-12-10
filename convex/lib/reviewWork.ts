@@ -2,17 +2,41 @@ import { ConvexError } from 'convex/values'
 import type { MutationCtx } from '../_generated/server'
 import type { AdminActionEntry } from './audit'
 
+/**
+ * Runs with every recorded admin action. For a moderation decision it
+ * releases the moderator's claim and tells the listing's owner through a
+ * `review` notification (the bell, and the email digest if they use it).
+ */
+
 /** Actions this close together on one listing are one decision. */
 const SAME_DECISION_MS = 10_000
 
-const DECISION_TITLES: Record<string, string> = {
-	approve: 'approved for publication',
-	reject: 'submission rejected',
-	requestChanges: 'changes requested',
-	changes: 'changes requested',
-	flag: 'listing flagged',
-	unpublish: 'listing unpublished',
+const DECISIONS: Record<string, string> = {
+	approve: 'Approved for publication',
+	reject: 'Submission rejected',
+	requestChanges: 'Changes requested',
+	changes: 'Changes requested',
+	flag: 'Listing flagged',
+	unpublish: 'Listing unpublished',
 }
+
+function statusText(value: unknown) {
+	if (typeof value !== 'string') return 'updated'
+	return value.replaceAll('_', ' ')
+}
+
+/** "Changes requested", "Release rejected", "Review decision: approved". */
+function decisionText(entry: AdminActionEntry) {
+	const action = entry.action.split('.').pop() ?? ''
+	if (entry.action === 'release.review') {
+		return `Release ${statusText(entry.changes?.reviewStatus)}`
+	}
+	if (action === 'moderate') {
+		return `Review decision: ${statusText(entry.changes?.reviewStatus ?? entry.changes?.moderationStatus ?? entry.changes?.status)}`
+	}
+	return DECISIONS[action] ?? 'Review updated'
+}
+
 export async function reviewWork(
 	ctx: MutationCtx,
 	actorId: string,
@@ -25,17 +49,20 @@ export async function reviewWork(
 	)
 		return
 	let id = entry.targetId
+	let version: string | undefined
 	if (entry.targetType === 'pluginRelease') {
 		const key = ctx.db.normalizeId('pluginReleases', id)
 		const row = key ? await ctx.db.get(key) : null
 		if (!row) return
 		id = row.projectId
+		version = row.version
 	}
 	if (entry.targetType === 'projectVersion') {
 		const key = ctx.db.normalizeId('projectVersions', id)
 		const row = key ? await ctx.db.get(key) : null
 		if (!row) return
 		id = row.projectId
+		version = row.version
 	}
 	const key =
 		ctx.db.normalizeId('servers', id) ??
@@ -59,52 +86,41 @@ export async function reviewWork(
 		)
 	if (claim) await ctx.db.delete(claim._id)
 	const userId = 'registeredBy' in item ? item.registeredBy : item.createdBy
-	const status = (value: unknown) =>
-		typeof value === 'string' ? value.replaceAll('_', ' ') : 'updated'
-	const action = entry.action.split('.').pop() ?? ''
-	// Every title names the listing (or release): a creator with several
-	// listings could not tell one "Changes requested" from another.
-	const title =
-		entry.action === 'release.review'
-			? `${entry.targetLabel ?? item.name}: release ${status(entry.changes?.reviewStatus)}`
-			: `${item.name}: ${
-					action === 'moderate'
-						? `review decision, ${status(entry.changes?.reviewStatus ?? entry.changes?.moderationStatus ?? entry.changes?.status)}`
-						: (DECISION_TITLES[action] ?? 'review updated')
-				}`
+	const detail = decisionText(entry)
 	const now = Date.now()
 	// One moderator decision can record several actions (approving a plugin
-	// also approves its waiting version). Fold them into one notice.
+	// also approves its waiting version). Fold them into one notification.
 	const latest = await ctx.db
-		.query('reviewNotices')
-		.withIndex('by_userId', (q) => q.eq('userId', userId))
+		.query('notifications')
+		.withIndex('by_userId_and_createdAt', (q) => q.eq('userId', userId))
 		.order('desc')
 		.first()
 	if (
-		latest &&
-		!latest.read &&
-		latest.contentId === id &&
+		latest?.kind === 'review' &&
+		latest.readAt === undefined &&
+		latest.subjectId === id &&
 		now - latest.createdAt < SAME_DECISION_MS
 	) {
 		await ctx.db.patch(latest._id, {
-			title,
-			reason: entry.reason ?? latest.reason,
+			detail,
+			version: version ?? latest.version,
 			createdAt: now,
 		})
 		return
 	}
-	await ctx.db.insert('reviewNotices', {
+	await ctx.db.insert('notifications', {
 		userId,
-		contentId: id,
-		contentType:
+		kind: 'review',
+		eventKey: `review:${id}:${now}`,
+		subjectType:
 			'repositoryId' in item
 				? 'plugin'
 				: 'type' in item
 					? 'project'
 					: 'server',
-		title,
-		reason: entry.reason,
-		read: false,
+		subjectId: id,
+		version,
+		detail,
 		createdAt: now,
 	})
 }
