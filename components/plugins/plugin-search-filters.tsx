@@ -27,12 +27,21 @@ export function PluginSearchFilters({
 	software: ListingOption[]
 	categories: ListingOption[]
 }) {
+	// Mods filter by where they run instead of by server software.
+	const targets: ListingOption[] =
+		kind === 'mods'
+			? [
+					{ value: 'client', label: 'Game' },
+					{ value: 'server', label: 'Server' },
+				]
+			: []
 	const noun = kind === 'mods' ? 'mod' : 'plugin'
 	const [pending, startTransition] = useTransition()
 	const [filters, setFilters] = useQueryStates(
 		{
 			q: parseAsString.withDefault(''),
 			software: parseAsArrayOf(parseAsString).withDefault([]),
+			runs: parseAsArrayOf(parseAsString).withDefault([]),
 			category: parseAsArrayOf(parseAsString).withDefault([]),
 			sort: parseAsStringLiteral([
 				'latest',
@@ -48,6 +57,7 @@ export function PluginSearchFilters({
 		)
 	const softwareValues = known(software, filters.software)
 	const categoryValues = known(categories, filters.category)
+	const targetValues = known(targets, filters.runs)
 	const update = (next: Partial<typeof filters>) =>
 		setFilters({ ...next, cursor: null })
 	return (
@@ -63,6 +73,7 @@ export function PluginSearchFilters({
 					!!(
 						filters.q ||
 						softwareValues.length ||
+						targetValues.length ||
 						categoryValues.length ||
 						filters.sort !== 'latest'
 					)
@@ -72,6 +83,7 @@ export function PluginSearchFilters({
 					update({
 						q: '',
 						software: [],
+						runs: [],
 						category: [],
 						sort: 'latest',
 					})
@@ -84,6 +96,14 @@ export function PluginSearchFilters({
 					placeholder="Filter by category..."
 					values={categoryValues}
 				/>
+				{targets.length > 0 ? (
+					<ListingCombobox
+						label="Runs on"
+						onChange={(value) => update({ runs: value })}
+						options={targets}
+						values={targetValues}
+					/>
+				) : null}
 				{software.length > 0 ? (
 					<ListingCombobox
 						label="Server software"

@@ -78,6 +78,8 @@ export const projectCardValidator = v.object({
 	// The section the listing is in: /plugins or /mods.
 	kind: pluginContentKind,
 	platform: platformValidator,
+	// Mods: where the latest version runs. Empty for plugins.
+	modTargets: v.array(modTargetValidator),
 	creator: v.union(publicCreatorValidator, v.null()),
 	organization: v.union(publicOrganizationValidator, v.null()),
 	latestVersion: v.union(latestVersionSummaryValidator, v.null()),
@@ -147,6 +149,7 @@ async function hydrateProjectCard(
 		updatedAt: project.updatedAt,
 		kind: pluginKind(project),
 		platform,
+		modTargets: project.modTargets ?? [],
 		creator,
 		organization: organization
 			? {
@@ -206,6 +209,8 @@ export const explore = query({
 		sort: sortValidator,
 		// The section being listed; plugins when unset.
 		kind: v.optional(pluginContentKind),
+		// Mods that run on any of these: the game (client) or the server.
+		targets: v.optional(v.array(modTargetValidator)),
 	},
 	returns: paginationResultValidator(projectCardValidator),
 	handler: async (ctx, args) => {
@@ -215,6 +220,7 @@ export const explore = query({
 		// Mods run on a mod loader, not a server software.
 		const softwareSlugs =
 			kind === 'plugins' ? cleanSlugs(args.softwareSlugs) : []
+		const targets = kind === 'mods' ? [...new Set(args.targets ?? [])] : []
 		const categories = (
 			await Promise.all(
 				categorySlugs.map((slug) =>
@@ -243,10 +249,10 @@ export const explore = query({
 			return empty
 		}
 
-		// Categories, or more than one software, narrow the newest published
-		// plugins in memory: plugins are few, and array membership cannot be
-		// indexed.
-		if (categories.length > 0 || softwareIds.length > 1) {
+		// Categories, more than one software, or where a mod runs narrow the
+		// newest published listings in memory: they are few, and array
+		// membership cannot be indexed.
+		if (categories.length > 0 || softwareIds.length > 1 || targets.length > 0) {
 			const term = args.search?.trim().toLowerCase()
 			const plugins = await ctx.db
 				.query('plugins')
@@ -263,6 +269,8 @@ export const explore = query({
 					(softwareIds.length === 0 ||
 						(plugin.softwareId !== undefined &&
 							softwareIds.includes(plugin.softwareId))) &&
+					(targets.length === 0 ||
+						targets.some((target) => plugin.modTargets?.includes(target))) &&
 					(!term || plugin.searchText.toLowerCase().includes(term)),
 			)
 			if (args.sort === 'rating') {

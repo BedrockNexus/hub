@@ -169,6 +169,7 @@ describe('public registry catalog', () => {
 				projectType: 'mod',
 				softwareId: undefined,
 				loaderId,
+				modTargets: ['server'],
 			})
 			const after = await ctx.db.get('plugins', projectId)
 			if (!after) throw new Error('Project fixture is missing.')
@@ -177,7 +178,11 @@ describe('public registry catalog', () => {
 
 		const explore = (
 			kind: 'plugins' | 'mods',
-			extra: { search?: string; softwareSlugs?: string[] } = {},
+			extra: {
+				search?: string
+				softwareSlugs?: string[]
+				targets?: ('client' | 'server')[]
+			} = {},
 		) =>
 			t.query(api.functions.plugins.catalog.explore, {
 				paginationOpts: { cursor: null, numItems: 12 },
@@ -203,6 +208,13 @@ describe('public registry catalog', () => {
 			},
 		})
 		expect((await explore('mods', { search: 'trusted' })).page).toHaveLength(1)
+		expect(mods.page[0]?.modTargets).toEqual(['server'])
+		// Server owners can list only the mods that run on a server.
+		expect((await explore('mods', { targets: ['server'] })).page).toHaveLength(1)
+		expect((await explore('mods', { targets: ['client'] })).page).toHaveLength(0)
+		expect(
+			(await explore('mods', { targets: ['client', 'server'] })).page,
+		).toHaveLength(1)
 
 		// Mods never count towards a server software.
 		const software = await t.query(

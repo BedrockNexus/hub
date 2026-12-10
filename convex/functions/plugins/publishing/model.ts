@@ -1917,6 +1917,9 @@ export const finishPublishing = internalMutation({
 		}
 		const published = await patchProject(ctx, project, {
 			...(isNewest ? { latestVersionId: versionId } : {}),
+			...(isNewest && args.files
+				? { modTargets: args.files.map((file) => file.target) }
+				: {}),
 			...details,
 			visibility: 'public',
 			status: 'published',

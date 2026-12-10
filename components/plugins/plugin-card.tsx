@@ -8,6 +8,7 @@ import { LISTING_GRID_CLASS } from '@/components/listings/listing-layout'
 import { RatingLabel, TagChip } from '@/components/servers/server-bits'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Skeleton } from '@/components/ui/skeleton'
+import { type ModTarget, runsOnLabel } from '@/lib/plugins/mod-targets'
 import { type PluginContentKind, pluginHref } from '@/lib/plugins/plugin-href'
 import { cn } from '@/lib/utils'
 export interface PublicPluginCard {
@@ -23,6 +24,8 @@ export interface PublicPluginCard {
 	kind?: PluginContentKind
 	// A plugin's server software or a mod's mod loader.
 	platform: { name: string }
+	// Mods: where the latest version runs.
+	modTargets?: ModTarget[]
 	latestVersion: { version: string } | null
 }
 
@@ -48,6 +51,7 @@ export function PluginAvatar({
 /** A plugin in a listing grid, laid out like project and server cards. */
 export function PluginCard({ plugin }: { plugin: PublicPluginCard }) {
 	const categories = plugin.categories.map((category) => category.name)
+	const runsOn = runsOnLabel(plugin.modTargets ?? [])
 
 	return (
 		<article className="card-lift group relative flex h-full gap-4 rounded-lg border bg-card p-4.5">
@@ -102,6 +106,7 @@ export function PluginCard({ plugin }: { plugin: PublicPluginCard }) {
 						averageRating={plugin.ratingAverage}
 						reviewCount={plugin.ratingCount}
 					/>
+					{runsOn ? <span>{runsOn}</span> : null}
 					{plugin.latestVersion ? (
 						<span className="font-mono">
 							v{plugin.latestVersion.version}

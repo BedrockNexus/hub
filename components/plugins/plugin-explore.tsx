@@ -9,10 +9,13 @@ import { PluginSearchFilters } from '@/components/plugins/plugin-search-filters'
 import { buttonVariants } from '@/components/ui/button'
 import { api } from '@/convex/_generated/api'
 import { cachedQuery } from '@/lib/cached-query'
+import type { ModTarget } from '@/lib/plugins/mod-targets'
 import {
 	type PluginContentKind,
 	pluginSectionPath,
 } from '@/lib/plugins/plugin-href'
+
+const MOD_TARGETS = new Set<string>(['client', 'server'])
 
 export type ExploreSearchParams = Promise<
 	Record<string, string | string[] | undefined>
@@ -77,6 +80,9 @@ export async function PluginExplore({
 		params.software,
 		new Set(software.map((item) => item.slug)),
 	)
+	// Mods: where they run, game (client) or server.
+	const targets =
+		kind === 'mods' ? (list(params.runs, MOD_TARGETS) as ModTarget[]) : []
 	const sort: RegistrySort = search
 		? 'relevance'
 		: requestedSort === 'rating'
@@ -88,6 +94,7 @@ export async function PluginExplore({
 		search,
 		softwareSlugs,
 		categorySlugs,
+		targets,
 		sort,
 	}
 	const result = await cachedQuery(
@@ -112,6 +119,9 @@ export async function PluginExplore({
 	if (categorySlugs.length) {
 		filters.set('category', categorySlugs.join(','))
 	}
+	if (targets.length) {
+		filters.set('runs', targets.join(','))
+	}
 	if (requestedSort === 'rating') {
 		filters.set('sort', 'rating')
 	}
@@ -124,7 +134,8 @@ export async function PluginExplore({
 	const hasFilters = !!(
 		search ||
 		softwareSlugs.length ||
-		categorySlugs.length
+		categorySlugs.length ||
+		targets.length
 	)
 	return (
 		<ListingLayout

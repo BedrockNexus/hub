@@ -264,6 +264,7 @@ export const projectValidator = v.object({
 	projectType: v.optional(pluginProjectType),
 	softwareId: v.optional(v.id('serverSoftware')),
 	loaderId: v.optional(v.id('modLoaders')),
+	modTargets: v.optional(v.array(modTargetValidator)),
 	slug: v.string(),
 	name: v.string(),
 	summary: v.string(),
@@ -476,6 +477,9 @@ export const tables = {
 		softwareId: v.optional(v.id('serverSoftware')),
 		// Mods: the mod loader that loads them (modLoaders).
 		loaderId: v.optional(v.id('modLoaders')),
+		// Mods: where the latest version runs (game, server or both), for
+		// the /mods filter. Set when a version is published.
+		modTargets: v.optional(v.array(modTargetValidator)),
 		slug: v.string(),
 		name: v.string(),
 		summary: v.string(),

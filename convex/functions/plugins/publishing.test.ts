@@ -563,6 +563,11 @@ describe('publishing a LeviLamina mod', () => {
 			published.map((file) => [file.target, file.cdnKey]),
 		)
 		expect(release?.files?.some((file) => file.uploadKey)).toBe(false)
+		// The /mods filter reads where the latest version runs.
+		const project = await t.run((ctx) =>
+			ctx.db.get('plugins', foundation.projectId),
+		)
+		expect(project?.modTargets).toEqual(['client', 'server'])
 	})
 
 	it('serves each target’s build behind the Mods switch', async () => {
