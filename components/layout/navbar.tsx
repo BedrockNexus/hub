@@ -2,7 +2,7 @@
 
 import {
 	ArrowDown01Icon,
-	Layers01Icon,
+	Compass01Icon,
 	Settings02Icon,
 } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react'
@@ -51,7 +51,7 @@ interface MenuLink {
 	description?: string
 }
 
-/** A group of links behind one nav button (Tools; Projects on phones). */
+/** A group of links behind one nav button (Discover and Tools). */
 function NavMenu({
 	pathname,
 	label,
@@ -165,13 +165,14 @@ export function Navbar({
 	const modsEnabled = features
 		? features.modsEnabled === true
 		: initialModsEnabled
-	const desktopNavigation = [
+	// Servers and every content listing, behind one Discover menu.
+	const discoverNavigation = [
 		...publicNavigation,
 		...(pluginsEnabled ? [pluginsNavigation] : []),
 		...(modsEnabled ? [modsNavigation] : []),
 	]
-	// Phones fit five buttons: Home, Projects (servers and every content
-	// listing), the "+" add menu in the middle, Tools and Account.
+	// Phones fit five buttons: Home, Discover, the "+" add menu in the
+	// middle, Tools and Account.
 	const accountLinks = useAccountLinks()
 
 	return (
@@ -184,24 +185,12 @@ export function Navbar({
 					<BrandMark imageClassName="w-36" priority withIcon />
 
 					<div className="flex items-center gap-1">
-						{desktopNavigation.map((item) => {
-							const isActive = isActiveRoute(pathname, item.href)
-
-							return (
-								<Link
-									aria-current={isActive ? 'page' : undefined}
-									className={cn(
-										DESKTOP_LINK_CLASS,
-										isActive &&
-											'bg-accent text-foreground shadow-[inset_0_-2px_0_var(--primary)]',
-									)}
-									href={item.href}
-									key={item.href}
-								>
-									{item.label}
-								</Link>
-							)
-						})}
+						<NavMenu
+							icon={Compass01Icon}
+							items={discoverNavigation}
+							label="Discover"
+							pathname={pathname}
+						/>
 						<NavMenu
 							icon={Settings02Icon}
 							items={toolsNavigation}
@@ -257,9 +246,9 @@ export function Navbar({
 						</span>
 					</Link>
 					<NavMenu
-						icon={Layers01Icon}
-						items={desktopNavigation}
-						label="Projects"
+						icon={Compass01Icon}
+						items={discoverNavigation}
+						label="Discover"
 						mobile
 						pathname={pathname}
 					/>

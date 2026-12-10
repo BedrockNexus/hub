@@ -23,20 +23,24 @@ export const homeNavigation = {
 	icon: Home01Icon,
 } as const
 
+/** The Discover menu in the header: these, plus Plugins and Mods when on. */
 export const publicNavigation = [
 	{
 		href: '/servers',
 		label: 'Servers',
+		description: 'Bedrock servers with live player counts.',
 		icon: ServerStack01Icon,
 	},
 	{
 		href: '/addons',
 		label: 'Addons',
+		description: 'New mobs, blocks and gameplay for your worlds.',
 		icon: Package01Icon,
 	},
 	{
 		href: '/resource-packs',
 		label: 'Resource Packs',
+		description: 'Textures, sounds and UI for the game.',
 		icon: PaintBrush01Icon,
 	},
 ] as const
@@ -61,12 +65,14 @@ export const toolsNavigation = [
 export const pluginsNavigation = {
 	href: '/plugins',
 	label: 'Plugins',
+	description: 'Extend your server software.',
 	icon: PlugSocketIcon,
 } as const
 
 export const modsNavigation = {
 	href: '/mods',
 	label: 'Mods',
+	description: 'Mods for the game and servers, run by a mod loader.',
 	icon: PuzzleIcon,
 } as const
 
