@@ -1,6 +1,18 @@
 import { ConvexError } from 'convex/values'
 import type { MutationCtx } from '../_generated/server'
 import type { AdminActionEntry } from './audit'
+
+/** Actions this close together on one listing are one decision. */
+const SAME_DECISION_MS = 10_000
+
+const DECISION_TITLES: Record<string, string> = {
+	approve: 'approved for publication',
+	reject: 'submission rejected',
+	requestChanges: 'changes requested',
+	changes: 'changes requested',
+	flag: 'listing flagged',
+	unpublish: 'listing unpublished',
+}
 export async function reviewWork(
 	ctx: MutationCtx,
 	actorId: string,
@@ -47,6 +59,40 @@ export async function reviewWork(
 		)
 	if (claim) await ctx.db.delete(claim._id)
 	const userId = 'registeredBy' in item ? item.registeredBy : item.createdBy
+	const status = (value: unknown) =>
+		typeof value === 'string' ? value.replaceAll('_', ' ') : 'updated'
+	const action = entry.action.split('.').pop() ?? ''
+	// Every title names the listing (or release): a creator with several
+	// listings could not tell one "Changes requested" from another.
+	const title =
+		entry.action === 'release.review'
+			? `${entry.targetLabel ?? item.name}: release ${status(entry.changes?.reviewStatus)}`
+			: `${item.name}: ${
+					action === 'moderate'
+						? `review decision, ${status(entry.changes?.reviewStatus ?? entry.changes?.moderationStatus ?? entry.changes?.status)}`
+						: (DECISION_TITLES[action] ?? 'review updated')
+				}`
+	const now = Date.now()
+	// One moderator decision can record several actions (approving a plugin
+	// also approves its waiting version). Fold them into one notice.
+	const latest = await ctx.db
+		.query('reviewNotices')
+		.withIndex('by_userId', (q) => q.eq('userId', userId))
+		.order('desc')
+		.first()
+	if (
+		latest &&
+		!latest.read &&
+		latest.contentId === id &&
+		now - latest.createdAt < SAME_DECISION_MS
+	) {
+		await ctx.db.patch(latest._id, {
+			title,
+			reason: entry.reason ?? latest.reason,
+			createdAt: now,
+		})
+		return
+	}
 	await ctx.db.insert('reviewNotices', {
 		userId,
 		contentId: id,
@@ -56,23 +102,9 @@ export async function reviewWork(
 				: 'type' in item
 					? 'project'
 					: 'server',
-		title:
-			entry.action === 'release.review'
-				? `${entry.targetLabel ?? 'Release'}: ${entry.changes?.reviewStatus ?? 'updated'}`
-				: entry.action.endsWith('.moderate')
-					? `Review decision: ${entry.changes?.reviewStatus ?? entry.changes?.moderationStatus ?? entry.changes?.status ?? 'updated'}`
-					: ((
-							{
-								approve: 'Approved for publication',
-								reject: 'Submission rejected',
-								requestChanges: 'Changes requested',
-								changes: 'Changes requested',
-								flag: 'Listing flagged',
-								unpublish: 'Listing unpublished',
-							} as Record<string, string>
-						)[entry.action.split('.').pop()!] ?? 'Review updated'),
+		title,
 		reason: entry.reason,
 		read: false,
-		createdAt: Date.now(),
+		createdAt: now,
 	})
 }

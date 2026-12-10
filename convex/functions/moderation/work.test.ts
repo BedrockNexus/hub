@@ -1,4 +1,5 @@
 import { afterProjectWrite } from '../../lib/activity'
+import { reviewWork } from '../../lib/reviewWork'
 import { beforeEach, afterEach, describe, it, expect, vi } from 'vitest'
 import { api, internal } from '../../_generated/api'
 import {
@@ -106,6 +107,59 @@ describe('review assignment and notifications', () => {
 		expect(
 			(await first.query(api.functions.moderation.work.queue, {})).rows,
 		).toEqual([])
+	})
+	it('folds the actions of one decision into one named notice', async () => {
+		const t = createTest()
+		const owner = await signIn(t, 'owner')
+		const moderator = await signIn(t, 'moderator', 'admin')
+		const id = await insertProject(t, {
+			slug: 'folded',
+			ownerId: owner.userId,
+			createdBy: owner.userId,
+			status: 'under_review',
+			moderationStatus: 'pending',
+			submissionStatus: 'pending',
+			submissionRevision: 1,
+		})
+		const name = (await t.run((ctx) => ctx.db.get(id)))?.name
+		await t.run(async (ctx) => {
+			// Approving a plugin records the version approval, then the
+			// listing approval, in the same mutation.
+			await reviewWork(ctx, moderator.userId, {
+				action: 'plugin.approve',
+				targetType: 'project',
+				targetId: id,
+				reason: 'Version approved for publication.',
+			})
+			await reviewWork(ctx, moderator.userId, {
+				action: 'plugin.approve',
+				targetType: 'project',
+				targetId: id,
+			})
+		})
+		const notices = await owner.query(
+			api.functions.moderation.work.notices,
+			{},
+		)
+		expect(notices).toHaveLength(1)
+		expect(notices[0]).toMatchObject({
+			title: `${name}: approved for publication`,
+			reason: 'Version approved for publication.',
+		})
+
+		// A later decision on the same listing is a new notice.
+		vi.advanceTimersByTime(11_000)
+		await t.run((ctx) =>
+			reviewWork(ctx, moderator.userId, {
+				action: 'project.requestChanges',
+				targetType: 'project',
+				targetId: id,
+				reason: 'Add screenshots.',
+			}),
+		)
+		expect(
+			await owner.query(api.functions.moderation.work.notices, {}),
+		).toHaveLength(2)
 	})
 	it('expires abandoned claims after thirty minutes', async () => {
 		const t = createTest()
@@ -235,7 +289,7 @@ describe.each(['addon', 'resource_pack'] as const)(
 			expect(notices[0]).toMatchObject({
 				contentId: projectId,
 				reason: 'Fix the installation instructions.',
-				title: 'release-project 2.0.0: rejected',
+				title: 'release-project 2.0.0: release rejected',
 			})
 			expect(
 				await second.query(api.functions.moderation.work.notices, {}),

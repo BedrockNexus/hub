@@ -6,7 +6,10 @@ import { api } from '@/convex/_generated/api'
 export function ReviewNotices() {
 	const notices = useQuery(api.functions.moderation.work.notices, {})
 	const read = useMutation(api.functions.moderation.work.markRead)
-	if (!notices?.length) {
+	// Read notices leave the card; each listing's own page keeps showing the
+	// moderator feedback that still applies.
+	const unread = notices?.filter((notice) => !notice.read)
+	if (!unread?.length) {
 		return null
 	}
 	return (
@@ -16,7 +19,7 @@ export function ReviewNotices() {
 			</CardHeader>
 			<CardContent>
 				<ul className="divide-y">
-					{notices.map((notice) => (
+					{unread.map((notice) => (
 						<li
 							className="flex items-start justify-between gap-3 py-3"
 							key={notice._id}
@@ -27,15 +30,13 @@ export function ReviewNotices() {
 									{notice.reason}
 								</p>
 							</div>
-							{notice.read ? null : (
-								<Button
-									onClick={() => read({ id: notice._id })}
-									size="sm"
-									variant="outline"
-								>
-									Mark read
-								</Button>
-							)}
+							<Button
+								onClick={() => read({ id: notice._id })}
+								size="sm"
+								variant="outline"
+							>
+								Mark read
+							</Button>
 						</li>
 					))}
 				</ul>
