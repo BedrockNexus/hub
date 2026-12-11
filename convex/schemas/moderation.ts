@@ -25,15 +25,6 @@ export const tables = {
 		assignedTo: v.string(),
 		claimedAt: v.number(),
 	}).index('by_contentId', ['contentId']),
-	reviewNotices: defineTable({
-		userId: v.string(),
-		contentId: v.string(),
-		contentType,
-		title: v.string(),
-		reason: v.optional(v.string()),
-		read: v.boolean(),
-		createdAt: v.number(),
-	}).index('by_userId', ['userId']),
 
 	// Append-only: decisions reference the existing immutable admin audit record.
 	moderationEvents: defineTable({

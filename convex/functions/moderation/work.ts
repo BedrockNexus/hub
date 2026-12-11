@@ -279,43 +279,6 @@ export const claim = moderatorMutation({
 		return null
 	},
 })
-const MOVE_BATCH = 200
-
-/**
- * One-off, run once after deploy (2026-12-10): review decisions used to sit
- * in `reviewNotices`, shown in a dashboard card. They are `review`
- * notifications now. Unread ones move to the bell; read ones are dropped.
- * The table is removed from the schema once this has run in production.
- */
-export const moveReviewNotices = internalMutation({
-	args: {},
-	returns: v.null(),
-	handler: async (ctx) => {
-		const rows = await ctx.db.query('reviewNotices').take(MOVE_BATCH)
-		for (const row of rows) {
-			if (!row.read) {
-				await ctx.db.insert('notifications', {
-					userId: row.userId,
-					kind: 'review',
-					eventKey: `review:${row.contentId}:${row.createdAt}`,
-					subjectType: row.contentType,
-					subjectId: row.contentId,
-					detail: row.title,
-					createdAt: row.createdAt,
-				})
-			}
-			await ctx.db.delete(row._id)
-		}
-		if (rows.length === MOVE_BATCH) {
-			await ctx.scheduler.runAfter(
-				0,
-				internal.functions.moderation.work.moveReviewNotices,
-				{},
-			)
-		}
-		return null
-	},
-})
 
 export const expireClaim = internalMutation({
 	args: { id: v.id('reviewClaims') },

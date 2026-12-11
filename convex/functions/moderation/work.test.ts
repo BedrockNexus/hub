@@ -156,34 +156,6 @@ describe('review assignment and notifications', () => {
 		)
 		expect(await reviewNotifications(owner)).toHaveLength(2)
 	})
-	it('moves unread old review notices to the bell and drops read ones', async () => {
-		const t = createTest()
-		const owner = await signIn(t, 'owner')
-		const id = await insertProject(t, {
-			slug: 'moved',
-			ownerId: owner.userId,
-			createdBy: owner.userId,
-		})
-		await t.run(async (ctx) => {
-			for (const read of [false, true]) {
-				await ctx.db.insert('reviewNotices', {
-					userId: owner.userId,
-					contentId: id,
-					contentType: 'project',
-					title: read ? 'Old and read' : 'Changes requested',
-					read,
-					createdAt: Date.now(),
-				})
-			}
-		})
-		await t.mutation(internal.functions.moderation.work.moveReviewNotices, {})
-		const notices = await reviewNotifications(owner)
-		expect(notices).toHaveLength(1)
-		expect(notices[0]).toMatchObject({ detail: 'Changes requested' })
-		expect(
-			await t.run((ctx) => ctx.db.query('reviewNotices').collect()),
-		).toEqual([])
-	})
 	it('expires abandoned claims after thirty minutes', async () => {
 		const t = createTest()
 		const first = await signIn(t, 'first', 'admin')
