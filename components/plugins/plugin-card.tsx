@@ -1,4 +1,4 @@
-import { PlugSocketIcon } from '@hugeicons/core-free-icons'
+import { Download01Icon, PlugSocketIcon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import type { Route } from 'next'
 import Image from 'next/image'
@@ -8,6 +8,7 @@ import { LISTING_GRID_CLASS } from '@/components/listings/listing-layout'
 import { RatingLabel, TagChip } from '@/components/servers/server-bits'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Skeleton } from '@/components/ui/skeleton'
+import { formatCompactNumber } from '@/lib/plugins/format-registry'
 import { type ModTarget, runsOnLabel } from '@/lib/plugins/mod-targets'
 import { type PluginContentKind, pluginHref } from '@/lib/plugins/plugin-href'
 import { cn } from '@/lib/utils'
@@ -20,6 +21,7 @@ export interface PublicPluginCard {
 	categories: { slug: string; name: string }[]
 	ratingAverage: number
 	ratingCount: number
+	downloadCount?: number
 	// The section it's listed in; plugins when absent.
 	kind?: PluginContentKind
 	// A plugin's server software or a mod's mod loader.
@@ -102,6 +104,17 @@ export function PluginCard({ plugin }: { plugin: PublicPluginCard }) {
 					</div>
 				) : null}
 				<div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-[13px] text-muted-foreground">
+					<span className="inline-flex items-center gap-1.5">
+						<HugeiconsIcon
+							aria-hidden
+							className="size-3.5"
+							icon={Download01Icon}
+						/>
+						<span className="font-mono text-foreground">
+							{formatCompactNumber(plugin.downloadCount ?? 0)}
+						</span>
+						<span className="sr-only">downloads</span>
+					</span>
 					<RatingLabel
 						averageRating={plugin.ratingAverage}
 						reviewCount={plugin.ratingCount}

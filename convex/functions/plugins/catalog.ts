@@ -74,6 +74,7 @@ export const projectCardValidator = v.object({
 	categories: v.array(v.object({ slug: v.string(), name: v.string() })),
 	ratingAverage: v.number(),
 	ratingCount: v.number(),
+	downloadCount: v.number(),
 	publishedAt: v.optional(v.number()),
 	updatedAt: v.number(),
 	// The section the listing is in: /plugins or /mods.
@@ -146,6 +147,8 @@ async function hydrateProjectCard(
 		),
 		ratingAverage: project.ratingAverage,
 		ratingCount: project.ratingCount,
+		// The stored total, refreshed from the sharded counter.
+		downloadCount: project.downloadCount,
 		publishedAt: project.publishedAt,
 		updatedAt: project.updatedAt,
 		kind: pluginKind(project),

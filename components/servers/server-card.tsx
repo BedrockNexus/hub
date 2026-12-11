@@ -52,21 +52,25 @@ export function ServerCard({ server }: { server: ServerListItem }) {
 	return (
 		<article className="card-lift group relative flex h-full flex-col overflow-hidden rounded-lg border bg-card">
 			<div className="relative h-32 overflow-hidden">
-				{server.bannerUrl ? (
-					<Image
-						alt=""
-						className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-						fill
-						sizes="(max-width: 768px) 100vw, 400px"
-						src={server.bannerUrl}
-					/>
-				) : (
-					<div aria-hidden className="strata absolute inset-0" />
-				)}
+				{/* The banner fades out with a mask rather than a card-coloured
+				    overlay: on hover the lifted card let the image's last pixel
+				    row show below the overlay as a bright line. */}
 				<div
 					aria-hidden
-					className="absolute inset-0 bg-linear-to-t from-card via-card/10 to-transparent"
-				/>
+					className="absolute inset-0 overflow-hidden [mask-image:linear-gradient(to_top,transparent,rgb(0_0_0/0.9)_50%,black)]"
+				>
+					{server.bannerUrl ? (
+						<Image
+							alt=""
+							className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+							fill
+							sizes="(max-width: 768px) 100vw, 400px"
+							src={server.bannerUrl}
+						/>
+					) : (
+						<div className="strata absolute inset-0" />
+					)}
+				</div>
 				<ServerStatusLabel
 					className="absolute top-3 right-3 rounded-md bg-background/80 px-2.5 py-1 backdrop-blur"
 					online={server.online}
