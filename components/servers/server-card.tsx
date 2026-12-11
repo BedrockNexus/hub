@@ -51,43 +51,40 @@ export function ServerCard({ server }: { server: ServerListItem }) {
 	const tags = serverTags(server)
 	return (
 		<article className="card-lift group relative flex h-full flex-col overflow-hidden rounded-lg border bg-card">
-			<div className="relative aspect-[2/1] overflow-hidden border-b">
-				{/* Banners come in any shape, so the whole image is shown and a
-				    blurred copy of it fills the space around it. */}
-				{server.bannerUrl ? (
-					<>
+			<div className="relative h-32 overflow-hidden">
+				{/* The banner fades out with a mask rather than a card-coloured
+				    overlay: on hover the lifted card let the image's last pixel
+				    row show below the overlay as a bright line. */}
+				<div
+					aria-hidden
+					className="absolute inset-0 overflow-hidden [mask-image:linear-gradient(to_top,transparent,rgb(0_0_0/0.9)_50%,black)]"
+				>
+					{server.bannerUrl ? (
 						<Image
 							alt=""
-							aria-hidden
-							className="scale-110 object-cover opacity-60 blur-xl"
+							className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
 							fill
-							sizes="(max-width: 768px) 100vw, 480px"
+							sizes="(max-width: 768px) 100vw, 400px"
 							src={server.bannerUrl}
 						/>
-						<Image
-							alt=""
-							className="object-contain"
-							fill
-							sizes="(max-width: 768px) 100vw, 480px"
-							src={server.bannerUrl}
-						/>
-					</>
-				) : (
-					<div aria-hidden className="strata absolute inset-0" />
-				)}
+					) : (
+						<div className="strata absolute inset-0" />
+					)}
+				</div>
 				<ServerStatusLabel
 					className="absolute top-3 right-3 rounded-md bg-background/80 px-2.5 py-1 backdrop-blur"
 					online={server.online}
 				/>
 			</div>
-			<div className="flex flex-1 flex-col gap-3.5 px-4.5 pt-4 pb-4.5">
-				<div className="flex items-center gap-3.5">
+			<div className="flex flex-1 flex-col gap-3.5 px-4.5 pb-4.5">
+				<div className="-mt-9 flex items-end gap-3.5">
 					<LogoTile
+						className="ring-4 ring-card"
 						name={server.name}
-						size={56}
+						size={64}
 						src={server.logoUrl}
 					/>
-					<h3 className="min-w-0 font-bold text-lg leading-tight">
+					<h3 className="min-w-0 pb-1 font-bold text-lg leading-tight">
 						<span className="block truncate">
 							<CardLink server={server} />
 						</span>
@@ -192,12 +189,10 @@ export function ServerCardSkeleton({ className }: { className?: string }) {
 				className,
 			)}
 		>
-			<Skeleton className="aspect-[2/1] rounded-none" />
+			<Skeleton className="h-32 rounded-none" />
 			<div className="flex flex-col gap-3 p-4.5">
-				<div className="flex items-center gap-3.5">
-					<Skeleton className="size-14" />
-					<Skeleton className="h-6 w-2/3" />
-				</div>
+				<Skeleton className="-mt-11 size-14" />
+				<Skeleton className="h-6 w-2/3" />
 				<Skeleton className="h-5 w-1/2" />
 				<Skeleton className="h-10 w-full" />
 			</div>
