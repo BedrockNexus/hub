@@ -18,6 +18,7 @@ import { getPublishedReleaseKey, isPublicRelease } from '../../lib/projectReleas
 import {
 	listReleaseDependencies,
 	projectForPackUuid,
+	releaseWithPack,
 } from '../../lib/releaseDependencies'
 
 // One launcher's installed items in one request; the API enforces the same cap.
@@ -236,24 +237,37 @@ const MAX_PACKS = 100
  * Which listing each pack UUID belongs to, for a launcher recognising packs
  * already installed on a device. Results are in request order; a UUID no
  * public release contains is null. A UUID belongs to the listing that
- * published it first (lib/releaseDependencies.ts).
+ * published it first (lib/releaseDependencies.ts). With `versions` (the
+ * installed manifest versions, same order), `releaseVersion` names the
+ * listing's release that contains the pack at that version.
  */
 export const lookupPacks = query({
-	args: { uuids: v.array(v.string()) },
+	args: {
+		uuids: v.array(v.string()),
+		versions: v.optional(v.array(v.union(v.string(), v.null()))),
+	},
 	handler: async (ctx, args) => {
 		if (args.uuids.length > MAX_PACKS) {
 			throw new ConvexError(`At most ${MAX_PACKS} packs can be looked up at once`)
 		}
 		return await Promise.all(
-			args.uuids.map(async (raw) => {
+			args.uuids.map(async (raw, index) => {
 				const uuid = raw.trim().toLowerCase()
 				if (uuid.length !== 36) return null
 				const project = await projectForPackUuid(ctx, uuid)
 				if (!project) return null
 				const reference = await apiReference(ctx, 'project', project._id)
-				return reference
-					? { ...reference, slug: project.slug, name: project.name }
+				if (!reference) return null
+				const version = args.versions?.[index]
+				const release = version
+					? await releaseWithPack(ctx, project._id, uuid, version)
 					: null
+				return {
+					...reference,
+					slug: project.slug,
+					name: project.name,
+					releaseVersion: release?.version ?? null,
+				}
 			}),
 		)
 	},

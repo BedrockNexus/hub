@@ -209,6 +209,33 @@ export async function projectForPackUuid(
 	return null
 }
 
+/**
+ * The newest public release of `projectId` whose pack `uuid` has this manifest
+ * version, so a launcher can tell which release a pack added from a file is.
+ * Newest because creators sometimes re-upload without bumping the manifest.
+ */
+export async function releaseWithPack(
+	ctx: Ctx,
+	projectId: Id<'projects'>,
+	uuid: string,
+	version: string,
+): Promise<Doc<'projectVersions'> | null> {
+	const wanted = version.trim()
+	const rows = await ctx.db
+		.query('releasePacks')
+		.withIndex('by_uuid', (q) => q.eq('uuid', uuid))
+		.take(200)
+	let found: Doc<'projectVersions'> | null = null
+	for (const row of rows) {
+		if (row.projectId !== projectId || row.version?.trim() !== wanted) continue
+		const release = await ctx.db.get(row.versionId)
+		if (release && isPublicRelease(release) && (!found || release.createdAt > found.createdAt)) {
+			found = release
+		}
+	}
+	return found
+}
+
 export interface ResolvedDependency {
 	kind: Doc<'releaseDependencies'>['kind']
 	/** `manifest`: read from the pack; `creator`: declared by the publisher. */

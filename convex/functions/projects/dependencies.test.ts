@@ -212,7 +212,41 @@ describe('pack lookup', () => {
 				uuids: [PACK_A.toUpperCase(), PACK_B, 'nonsense'],
 			}),
 		).toEqual([
-			{ section: 'addons', id: projectId, slug: 'known-pack', name: 'known-pack' },
+			{
+				section: 'addons',
+				id: projectId,
+				slug: 'known-pack',
+				name: 'known-pack',
+				releaseVersion: null,
+			},
+			null,
+			null,
+		])
+	})
+
+	it('names the release that holds a pack at its manifest version', async () => {
+		const t = createTest()
+		const projectId = await insertProject(t, { slug: 'versioned-pack' })
+		await withPacks(t, await insertRelease(t, projectId, '1.0.0', { createdAt: 1 }), {
+			packs: [{ uuid: PACK_A, kind: 'resources', version: '1.0.0' }],
+		})
+		// Re-uploaded without bumping the manifest: the newer release wins.
+		await withPacks(t, await insertRelease(t, projectId, '1.0.1', { createdAt: 2 }), {
+			packs: [{ uuid: PACK_A, kind: 'resources', version: '1.0.0' }],
+		})
+		await withPacks(t, await insertRelease(t, projectId, '2.0.0', { createdAt: 3 }), {
+			packs: [{ uuid: PACK_A, kind: 'resources', version: '2.0.0' }],
+		})
+		const releases = (versions: (string | null)[]) =>
+			t
+				.query(api.functions.site.releases.lookupPacks, {
+					uuids: versions.map(() => PACK_A),
+					versions,
+				})
+				.then((rows) => rows.map((row) => row?.releaseVersion))
+		expect(await releases(['1.0.0', '2.0.0', '3.0.0', null])).toEqual([
+			'1.0.1',
+			'2.0.0',
 			null,
 			null,
 		])
