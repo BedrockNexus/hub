@@ -92,6 +92,7 @@ mutation functions/servers/software:update
 mutation functions/site/engagement:record
 mutation functions/site/gameVersions:create
 mutation functions/site/gameVersions:remove
+mutation functions/site/gameVersions:syncNow
 mutation functions/site/gameVersions:toggleActive
 mutation functions/site/organizations:generateBannerUploadUrl
 mutation functions/site/organizations:generateLogoUploadUrl

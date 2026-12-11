@@ -91,6 +91,9 @@ export function GameVersionsManager() {
 	const removeGameVersion = useMutation(
 		api.functions.site.gameVersions.remove,
 	)
+	const syncGameVersions = useMutation(
+		api.functions.site.gameVersions.syncNow,
+	)
 	const [version, setVersion] = useState('')
 	const [pendingAction, setPendingAction] = useState<string | null>(null)
 
@@ -99,6 +102,18 @@ export function GameVersionsManager() {
 		gameVersions?.filter((item) => item.isActive).length ?? 0
 	const inactiveCount =
 		gameVersions?.filter((item) => !item.isActive).length ?? 0
+
+	const handleSync = async () => {
+		setPendingAction('sync')
+		try {
+			await syncGameVersions({})
+			toast.success('Checking for new releases. New ones appear here.')
+		} catch (error) {
+			toast.error(userFacingError(error, 'Could not start the check'))
+		} finally {
+			setPendingAction(null)
+		}
+	}
 
 	const handleCreate = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault()
@@ -385,8 +400,10 @@ export function GameVersionsManager() {
 					</CardTitle>
 					<CardDescription>
 						Control which Bedrock versions appear in project version
-						forms. Inactive versions remain available for existing
-						release records.
+						forms. New releases are added automatically every day;
+						you can still add, hide or delete versions here.
+						Inactive versions remain available for existing release
+						records.
 					</CardDescription>
 				</CardHeader>
 				<CardContent className="flex flex-col gap-4">
@@ -410,6 +427,19 @@ export function GameVersionsManager() {
 								icon={Add01Icon}
 							/>
 							Add Version
+						</Button>
+						<Button
+							className="sm:w-auto"
+							disabled={pendingAction === 'sync'}
+							onClick={handleSync}
+							type="button"
+							variant="outline"
+						>
+							<HugeiconsIcon
+								className="size-4"
+								icon={RefreshIcon}
+							/>
+							Check now
 						</Button>
 					</form>
 

@@ -3,7 +3,7 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import Link from 'next/link'
 import { HeroSearch } from '@/components/home/hero-search'
 import { TrendingPanel } from '@/components/home/trending-panel'
-import { pluginsNavigation, publicNavigation } from '@/lib/site'
+import { modsNavigation, pluginsNavigation, publicNavigation } from '@/lib/site'
 import { getSiteStats } from '@/lib/site-settings'
 import { cn } from '@/lib/utils'
 
@@ -19,6 +19,7 @@ export async function Hero() {
 	const shortcuts = [
 		...publicNavigation,
 		pluginsNavigation,
+		modsNavigation,
 		{ href: '/creators', label: 'Creators', icon: UserGroupIcon },
 	]
 
@@ -43,8 +44,8 @@ export async function Hero() {
 
 					<p className="max-w-[50ch] text-pretty text-lg text-muted-foreground leading-relaxed">
 						Servers with live player counts, plus addons, resource
-						packs and plugins from independent creators. Free to
-						list, free to publish.
+						packs, plugins and mods from independent creators. Free
+						to list, free to publish.
 					</p>
 
 					<HeroSearch />

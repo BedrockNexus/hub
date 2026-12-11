@@ -131,4 +131,12 @@ crons.cron(
 	{},
 )
 
+// New Bedrock releases from the GdkLinks archive (site/gameVersions.ts).
+crons.daily(
+	'sync-game-versions',
+	{ hourUTC: 6, minuteUTC: 15 },
+	internal.functions.site.gameVersions.syncFromArchive,
+	{},
+)
+
 export default crons

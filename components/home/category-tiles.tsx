@@ -3,6 +3,7 @@ import {
 	Package01Icon,
 	PaintBrush01Icon,
 	PlugSocketIcon,
+	PuzzleIcon,
 	ServerStack01Icon,
 } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
@@ -46,6 +47,14 @@ export async function CategoryTiles() {
 			icon: PlugSocketIcon,
 			tone: 'tile-redstone',
 		},
+		{
+			href: '/mods',
+			title: 'Mods',
+			body: 'Mods for the game and servers, run by a mod loader.',
+			meta: 'Built from public source',
+			icon: PuzzleIcon,
+			tone: 'tile-gold',
+		},
 	]
 
 	return (
@@ -59,7 +68,7 @@ export async function CategoryTiles() {
 			<ul
 				className={cn(
 					'grid gap-3 sm:grid-cols-2',
-					tiles.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3',
+					'lg:grid-cols-3 xl:grid-cols-5',
 				)}
 			>
 				{tiles.map((tile) => (

@@ -69,7 +69,10 @@ export async function PluginExplore({
 		kind === 'plugins'
 			? cachedQuery(api.functions.plugins.catalog.listSoftware, {})
 			: Promise.resolve([]),
-		cachedQuery(api.functions.plugins.categories.list, {}),
+		cachedQuery(
+			api.functions.plugins.categories.list,
+			kind === 'mods' ? { kind } : {},
+		),
 	])
 	const software = allSoftware.filter((item) => item.supportsPlugins)
 	const categorySlugs = list(

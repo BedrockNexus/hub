@@ -2,6 +2,7 @@ import {
 	ArrowRight02Icon,
 	CubeIcon,
 	PlugSocketIcon,
+	PuzzleIcon,
 } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import Link from 'next/link'
@@ -121,6 +122,29 @@ export function CreatorsSection() {
 							href="/dashboard/plugins/new"
 						>
 							Publish a plugin
+							<HugeiconsIcon
+								aria-hidden
+								className="size-4"
+								icon={ArrowRight02Icon}
+							/>
+						</Link>
+					</div>
+				</div>
+
+				<div className="card-lift relative flex gap-4 rounded-lg border bg-card p-6">
+					<HugeiconsIcon
+						aria-hidden
+						className="size-11 shrink-0 rounded-md bg-primary/12 p-2.5 text-primary"
+						icon={PuzzleIcon}
+					/>
+					<div className="flex flex-col gap-1.5">
+						<h3 className="font-bold text-lg">Mods</h3>
+						<p className="text-muted-foreground text-sm">
+							Mods for the game and servers, run by a mod loader
+							and built from public GitHub repositories.
+						</p>
+						<Link className={LINK_CLASS} href="/dashboard/mods/new">
+							Publish a mod
 							<HugeiconsIcon
 								aria-hidden
 								className="size-4"

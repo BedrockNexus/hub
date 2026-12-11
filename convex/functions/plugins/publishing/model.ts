@@ -72,6 +72,7 @@ import {
 import { pluginContentKind, pluginProjectType } from '../../../schemas/plugins'
 import { pluginKind } from '../../../../lib/plugins/plugin-href'
 import { platformLabel } from '../../../lib/plugins/platform'
+import { categoryKind } from '../categories'
 
 /**
  * Publishing a plugin, from the developer's side:
@@ -581,7 +582,11 @@ export const saveCategories = authedMutation({
 		}
 		for (const categoryId of categoryIds) {
 			const category = await ctx.db.get('pluginCategories', categoryId)
-			if (!category?.isActive) {
+			// A mod picks from mod categories, a plugin from plugin ones.
+			if (
+				!category?.isActive ||
+				categoryKind(category) !== pluginKind(draft)
+			) {
 				throw new ConvexError({
 					code: 'CATEGORY_UNAVAILABLE',
 					message: 'One of the categories is no longer available.',

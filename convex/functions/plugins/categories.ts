@@ -1,13 +1,20 @@
 import { ConvexError, v } from 'convex/values'
 
+import type { PluginContentKind } from '../../../lib/plugins/plugin-href'
 import type { Doc } from '../../_generated/dataModel'
-import { query, type QueryCtx } from '../../_generated/server'
+import {
+	type MutationCtx,
+	query,
+	type QueryCtx,
+} from '../../_generated/server'
 import { recordAdminAction } from '../../lib/audit'
 import { adminMutation, adminQuery } from '../../lib/functions'
+import { pluginContentKind } from '../../schemas/plugins'
 
 /**
- * Plugin categories, managed by admins next to server and project categories
- * (/admin/categories). Developers pick them in their plugin's settings
+ * Plugin and mod categories, managed by admins next to server and project
+ * categories (/admin/categories). Each set is separate: a mod picks from mod
+ * categories only. Developers pick them in their listing's settings
  * (publishing/model:saveCategories); listings filter by them.
  */
 
@@ -48,6 +55,26 @@ const publicCategoryValidator = v.object({
 	description: v.optional(v.string()),
 })
 
+/** Categories made before mods existed have no kind and are plugin ones. */
+export function categoryKind(
+	category: Pick<Doc<'pluginCategories'>, 'kind'>,
+): PluginContentKind {
+	return category.kind ?? 'plugins'
+}
+
+/** The category with this slug in one set (plugins or mods). */
+export async function findCategoryBySlug(
+	ctx: QueryCtx | MutationCtx,
+	slug: string,
+	kind: PluginContentKind,
+) {
+	const matches = await ctx.db
+		.query('pluginCategories')
+		.withIndex('by_slug', (q) => q.eq('slug', slug))
+		.take(10)
+	return matches.find((category) => categoryKind(category) === kind) ?? null
+}
+
 function toPublic(category: Doc<'pluginCategories'>) {
 	return {
 		_id: category._id,
@@ -57,18 +84,24 @@ function toPublic(category: Doc<'pluginCategories'>) {
 	}
 }
 
-/** Active categories in display order. */
-export async function listActiveCategories(ctx: QueryCtx) {
-	return await ctx.db
+/** Active categories of one set in display order. */
+export async function listActiveCategories(
+	ctx: QueryCtx,
+	kind: PluginContentKind = 'plugins',
+) {
+	const active = await ctx.db
 		.query('pluginCategories')
 		.withIndex('by_is_active_and_sort_order', (q) => q.eq('isActive', true))
-		.take(100)
+		.take(200)
+	return active.filter((category) => categoryKind(category) === kind)
 }
 
+/** Plugin categories, or mod categories with `kind: 'mods'`. */
 export const list = query({
-	args: {},
+	args: { kind: v.optional(pluginContentKind) },
 	returns: v.array(publicCategoryValidator),
-	handler: async (ctx) => (await listActiveCategories(ctx)).map(toPublic),
+	handler: async (ctx, args) =>
+		(await listActiveCategories(ctx, args.kind)).map(toPublic),
 })
 
 export const listAdmin = adminQuery({
@@ -84,6 +117,7 @@ export const listAdmin = adminQuery({
 			)
 			return {
 				...category,
+				kind: categoryKind(category),
 				pluginCount: using.length,
 				publishedPluginCount: using.filter(
 					(plugin) => plugin.status === 'published',
@@ -95,6 +129,7 @@ export const listAdmin = adminQuery({
 
 export const create = adminMutation({
 	args: {
+		kind: v.optional(pluginContentKind),
 		name: v.string(),
 		description: v.optional(v.string()),
 		icon: v.optional(v.string()),
@@ -103,16 +138,14 @@ export const create = adminMutation({
 	},
 	returns: v.id('pluginCategories'),
 	handler: async (ctx, args) => {
+		const kind = args.kind ?? 'plugins'
 		const fields = validated(args.name, args.description)
-		const existing = await ctx.db
-			.query('pluginCategories')
-			.withIndex('by_slug', (q) => q.eq('slug', fields.slug))
-			.unique()
-		if (existing) {
+		if (await findCategoryBySlug(ctx, fields.slug, kind)) {
 			throw new ConvexError('A category with this name already exists')
 		}
 		const now = Date.now()
 		const id = await ctx.db.insert('pluginCategories', {
+			kind,
 			...fields,
 			icon: args.icon?.trim() || undefined,
 			color: args.color?.trim() || undefined,
@@ -151,14 +184,11 @@ export const update = adminMutation({
 			args.name ?? category.name,
 			args.description ?? category.description,
 		)
-		if (fields.slug !== category.slug) {
-			const existing = await ctx.db
-				.query('pluginCategories')
-				.withIndex('by_slug', (q) => q.eq('slug', fields.slug))
-				.unique()
-			if (existing) {
-				throw new ConvexError('A category with this name already exists')
-			}
+		if (
+			fields.slug !== category.slug &&
+			(await findCategoryBySlug(ctx, fields.slug, categoryKind(category)))
+		) {
+			throw new ConvexError('A category with this name already exists')
 		}
 		await ctx.db.patch('pluginCategories', category._id, {
 			...fields,
@@ -193,7 +223,7 @@ export const remove = adminMutation({
 		).length
 		if (usage > 0) {
 			throw new ConvexError(
-				`Cannot delete category: ${usage} plugins are using it. Deactivate it instead.`,
+				`Cannot delete category: ${usage} listings are using it. Deactivate it instead.`,
 			)
 		}
 		await ctx.db.delete('pluginCategories', category._id)

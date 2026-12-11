@@ -102,6 +102,8 @@ interface ProjectCategory {
 
 interface PluginCategory {
 	_id: Id<'pluginCategories'>
+	/** Plugin and mod categories are separate sets in one table. */
+	kind: 'plugins' | 'mods'
 	name: string
 	slug: string
 	description?: string
@@ -111,13 +113,14 @@ interface PluginCategory {
 	publishedPluginCount: number
 }
 
-type CategoryKind = 'server' | 'project' | 'plugin'
+type CategoryKind = 'server' | 'project' | 'plugin' | 'mod'
 type AnyCategory = ServerCategory | ProjectCategory | PluginCategory
 
 const KIND_LABELS: Record<CategoryKind, string> = {
 	server: 'Server',
 	project: 'Project',
 	plugin: 'Plugin',
+	mod: 'Mod',
 }
 
 /** How many listings use a category, and how many of those are published. */
@@ -159,7 +162,7 @@ type EditingState =
 			draft: CategoryDraft
 	  }
 	| {
-			kind: 'plugin'
+			kind: 'plugin' | 'mod'
 			id: Id<'pluginCategories'>
 			draft: CategoryDraft
 	  }
@@ -648,16 +651,23 @@ function CategoriesStats({
 	serverCategories,
 	projectCategories,
 	pluginCategories,
+	modCategories,
 }: {
 	serverCategories: ServerCategory[]
 	projectCategories: ProjectCategory[]
 	pluginCategories: PluginCategory[]
+	modCategories: PluginCategory[]
 }) {
 	const allCategories = [
 		...serverCategories,
 		...projectCategories,
 		...pluginCategories,
+		...modCategories,
 	]
+	const modUsage = modCategories.reduce(
+		(sum, category) => sum + category.pluginCount,
+		0,
+	)
 	const pluginUsage = pluginCategories.reduce(
 		(sum, category) => sum + category.pluginCount,
 		0,
@@ -672,7 +682,7 @@ function CategoriesStats({
 	)
 
 	return (
-		<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+		<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
 			<Stat>
 				<StatLabel>Total Categories</StatLabel>
 				<StatValue>{formatNumber(allCategories.length)}</StatValue>
@@ -697,6 +707,13 @@ function CategoriesStats({
 				<StatValue>{formatNumber(pluginCategories.length)}</StatValue>
 				<StatDescription>
 					{formatNumber(pluginUsage)} total plugin assignments
+				</StatDescription>
+			</Stat>
+			<Stat>
+				<StatLabel>Mod Categories</StatLabel>
+				<StatValue>{formatNumber(modCategories.length)}</StatValue>
+				<StatDescription>
+					{formatNumber(modUsage)} total mod assignments
 				</StatDescription>
 			</Stat>
 		</div>
@@ -745,13 +762,17 @@ export function AdminCategoriesManager() {
 	)
 	const [pluginDraft, setPluginDraft] = useState<CategoryDraft>(EMPTY_DRAFT)
 	const [isPluginCreateOpen, setIsPluginCreateOpen] = useState(false)
-	const pluginCategories = useMemo(
-		() =>
-			[...(pluginCategoriesResult ?? [])].sort((a, b) =>
-				a.name.localeCompare(b.name),
-			),
-		[pluginCategoriesResult],
-	)
+	const [modDraft, setModDraft] = useState<CategoryDraft>(EMPTY_DRAFT)
+	const [isModCreateOpen, setIsModCreateOpen] = useState(false)
+	const [pluginCategories, modCategories] = useMemo(() => {
+		const sorted = [...(pluginCategoriesResult ?? [])].sort((a, b) =>
+			a.name.localeCompare(b.name),
+		)
+		return [
+			sorted.filter((category) => category.kind === 'plugins'),
+			sorted.filter((category) => category.kind === 'mods'),
+		]
+	}, [pluginCategoriesResult])
 
 	const [serverDraft, setServerDraft] = useState<CategoryDraft>(EMPTY_DRAFT)
 	const [projectDraft, setProjectDraft] = useState<CategoryDraft>(EMPTY_DRAFT)
@@ -856,41 +877,61 @@ export function AdminCategoriesManager() {
 		}
 	}
 
-	const handlePluginCreateOpenChange = (open: boolean) => {
-		if (pendingAction === 'create:plugin') {
-			return
+	// Plugin and mod categories share one table and its mutations.
+	const pluginSets = {
+		plugin: {
+			kind: 'plugins',
+			draft: pluginDraft,
+			setDraft: setPluginDraft,
+			setOpen: setIsPluginCreateOpen,
+		},
+		mod: {
+			kind: 'mods',
+			draft: modDraft,
+			setDraft: setModDraft,
+			setOpen: setIsModCreateOpen,
+		},
+	} as const
+
+	const handlePluginSetOpenChange =
+		(set: 'plugin' | 'mod') => (open: boolean) => {
+			if (pendingAction === `create:${set}`) {
+				return
+			}
+			pluginSets[set].setOpen(open)
+			if (!open) {
+				pluginSets[set].setDraft(EMPTY_DRAFT)
+			}
 		}
 
-		setIsPluginCreateOpen(open)
-		if (!open) {
-			setPluginDraft(EMPTY_DRAFT)
-		}
-	}
+	const handleCreateInPluginSet =
+		(set: 'plugin' | 'mod') =>
+		async (event: FormEvent<HTMLFormElement>) => {
+			event.preventDefault()
+			const { kind, draft, setDraft, setOpen } = pluginSets[set]
+			const name = draft.name.trim()
+			if (!name) {
+				return
+			}
 
-	const handleCreatePlugin = async (event: FormEvent<HTMLFormElement>) => {
-		event.preventDefault()
-		const name = pluginDraft.name.trim()
-		if (!name) {
-			return
+			setPendingAction(`create:${set}`)
+			try {
+				await createPluginCategory({
+					kind,
+					name,
+					description: optionalString(draft.description),
+					icon: optionalString(draft.icon),
+					color: optionalString(draft.color),
+				})
+				setDraft(EMPTY_DRAFT)
+				setOpen(false)
+				toast.success(`Created ${name}`)
+			} catch (error) {
+				toast.error(userFacingError(error, 'Could not create category'))
+			} finally {
+				setPendingAction(null)
+			}
 		}
-
-		setPendingAction('create:plugin')
-		try {
-			await createPluginCategory({
-				name,
-				description: optionalString(pluginDraft.description),
-				icon: optionalString(pluginDraft.icon),
-				color: optionalString(pluginDraft.color),
-			})
-			setPluginDraft(EMPTY_DRAFT)
-			setIsPluginCreateOpen(false)
-			toast.success(`Created ${name}`)
-		} catch (error) {
-			toast.error(userFacingError(error, 'Could not create category'))
-		} finally {
-			setPendingAction(null)
-		}
-	}
 
 	const handleEdit = (kind: CategoryKind, category: AnyCategory) => {
 		const draft = draftFromCategory(category)
@@ -982,11 +1023,12 @@ export function AdminCategoriesManager() {
 	return (
 		<div className="min-w-0 space-y-6">
 			<AdminPageHeader
-				description="Manage server, project and plugin categories in one place."
+				description="Manage server, project, plugin and mod categories in one place."
 				title="Categories"
 			/>
 
 			<CategoriesStats
+				modCategories={modCategories}
 				pluginCategories={pluginCategories}
 				projectCategories={projectCategories}
 				serverCategories={serverCategories}
@@ -1088,8 +1130,8 @@ export function AdminCategoriesManager() {
 						isPending={pendingAction === 'create:plugin'}
 						kind="plugin"
 						onChange={setPluginDraft}
-						onOpenChange={handlePluginCreateOpenChange}
-						onSubmit={handleCreatePlugin}
+						onOpenChange={handlePluginSetOpenChange('plugin')}
+						onSubmit={handleCreateInPluginSet('plugin')}
 						open={isPluginCreateOpen}
 					/>
 				</CardHeader>
@@ -1098,6 +1140,46 @@ export function AdminCategoriesManager() {
 						categories={pluginCategories}
 						editing={editing}
 						kind="plugin"
+						onCancelEdit={() => setEditing(null)}
+						onEdit={handleEdit}
+						onEditChange={(draft) =>
+							setEditing((current) =>
+								current ? { ...current, draft } : current,
+							)
+						}
+						onRemove={handleRemove}
+						onSaveEdit={() => {
+							handleSaveEdit()
+						}}
+						pendingAction={pendingAction}
+					/>
+				</CardContent>
+			</Card>
+
+			<Card>
+				<CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+					<div className="space-y-1.5">
+						<CardTitle>Mod Categories</CardTitle>
+						<CardDescription>
+							Mods pick from these, separate from plugin
+							categories. They can be deleted only when unused.
+						</CardDescription>
+					</div>
+					<CategoryCreateDialog
+						draft={modDraft}
+						isPending={pendingAction === 'create:mod'}
+						kind="mod"
+						onChange={setModDraft}
+						onOpenChange={handlePluginSetOpenChange('mod')}
+						onSubmit={handleCreateInPluginSet('mod')}
+						open={isModCreateOpen}
+					/>
+				</CardHeader>
+				<CardContent>
+					<CategoryTable
+						categories={modCategories}
+						editing={editing}
+						kind="mod"
 						onCancelEdit={() => setEditing(null)}
 						onEdit={handleEdit}
 						onEditChange={(draft) =>

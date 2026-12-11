@@ -61,6 +61,12 @@ export default async function Home() {
 						linkLabel="All plugins"
 						title="New server plugins"
 					/>
+					<PluginListSection
+						href="/mods?sort=latest"
+						kind="mods"
+						linkLabel="All mods"
+						title="New mods"
+					/>
 				</div>
 				<div
 					aria-hidden

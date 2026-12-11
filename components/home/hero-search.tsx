@@ -34,6 +34,11 @@ const TARGETS = [
 		label: 'Plugins',
 		placeholder: 'Economy, claims, minigames...',
 	},
+	{
+		href: '/mods',
+		label: 'Mods',
+		placeholder: 'Performance, tweaks, utilities...',
+	},
 ] as const
 
 /**

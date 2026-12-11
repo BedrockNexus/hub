@@ -69,7 +69,11 @@ function GeneralForm({ plugin }: { plugin: PluginForEdit }) {
 		draft.ownerType === 'organization' ? draft.ownerId : undefined
 	const [organizationId, setOrganizationId] = useState(savedOwner)
 	const ownerDirty = organizationId !== savedOwner
-	const categories = useQuery(api.functions.plugins.categories.list, {})
+	// Mods pick from mod categories, plugins from plugin ones.
+	const categories = useQuery(
+		api.functions.plugins.categories.list,
+		draft.projectType === 'mod' ? { kind: 'mods' } : {},
+	)
 	const savedCategoryIds = draft.categoryIds ?? []
 	const [categoryIds, setCategoryIds] =
 		useState<Id<'pluginCategories'>[]>(savedCategoryIds)

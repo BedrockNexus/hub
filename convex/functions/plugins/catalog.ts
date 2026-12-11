@@ -4,6 +4,7 @@ import {
 	pluginKind,
 } from '../../../lib/plugins/plugin-href'
 import { modTargetValidator, pluginContentKind } from '../../schemas/plugins'
+import { findCategoryBySlug } from './categories'
 import { resolvePluginReference } from '../../lib/contentReferences'
 import {
 	type FilterBuilder,
@@ -223,12 +224,7 @@ export const explore = query({
 		const targets = kind === 'mods' ? [...new Set(args.targets ?? [])] : []
 		const categories = (
 			await Promise.all(
-				categorySlugs.map((slug) =>
-					ctx.db
-						.query('pluginCategories')
-						.withIndex('by_slug', (q) => q.eq('slug', slug))
-						.unique(),
-				),
+				categorySlugs.map((slug) => findCategoryBySlug(ctx, slug, kind)),
 			)
 		).flatMap((category) => (category?.isActive ? [category._id] : []))
 		const softwareIds = (

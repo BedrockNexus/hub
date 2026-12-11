@@ -402,6 +402,8 @@ export const tables = {
 
 	// Admin-managed, like server and project categories (functions/plugins/categories.ts).
 	pluginCategories: defineTable({
+		/** Plugin or mod categories; unset means plugins (older rows). */
+		kind: v.optional(pluginContentKind),
 		name: v.string(),
 		slug: v.string(),
 		description: v.optional(v.string()),

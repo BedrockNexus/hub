@@ -1438,6 +1438,28 @@ describe('plugin icons and links', () => {
 			'at most 3',
 		)
 		await expect(save([retired])).rejects.toThrow('no longer available')
+		// Mod categories are a separate set a plugin can't pick from.
+		const utility = await t.run((ctx) =>
+			ctx.db.insert('pluginCategories', {
+				kind: 'mods',
+				name: 'Utility',
+				slug: 'utility',
+				sortOrder: 9,
+				isActive: true,
+				createdAt: 0,
+				updatedAt: 0,
+			}),
+		)
+		await expect(save([utility])).rejects.toThrow('no longer available')
+		const listed = async (kind?: 'mods') =>
+			(
+				await t.query(
+					api.functions.plugins.categories.list,
+					kind ? { kind } : {},
+				)
+			).map((category) => category.slug)
+		expect(await listed()).toEqual(['economy', 'chat', 'tools', 'admin'])
+		expect(await listed('mods')).toEqual(['utility'])
 		await save([economy, chat])
 
 		const explore = (...categorySlugs: string[]) =>
