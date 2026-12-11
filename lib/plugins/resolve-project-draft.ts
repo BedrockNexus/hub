@@ -4,13 +4,24 @@ import type { Route } from 'next'
 import { notFound, redirect } from 'next/navigation'
 
 import { api } from '@/convex/_generated/api'
-import { fetchAuthQuery } from '@/lib/auth-server'
+import { fetchAuthQuery, isAuthenticated } from '@/lib/auth-server'
 import {
 	type PluginContentKind,
 	pluginDashboardHref,
 } from '@/lib/plugins/plugin-href'
 
+/**
+ * The dashboard layout redirects signed-out visitors, but Next renders nested
+ * layouts and pages in parallel, so these lookups must not run without a session.
+ */
+async function requireSignedIn() {
+	if (!(await isAuthenticated())) {
+		redirect('/login')
+	}
+}
+
 export async function resolveProjectDraftId(reference: string) {
+	await requireSignedIn()
 	const draftId = await fetchAuthQuery(
 		api.functions.plugins.publishing.model.resolveMine,
 		{
@@ -31,6 +42,7 @@ export async function resolveProjectDraftRoute(
 	reference: string,
 	kind: PluginContentKind,
 ) {
+	await requireSignedIn()
 	const route = await fetchAuthQuery(
 		api.functions.plugins.publishing.model.resolveMineRoute,
 		{ reference },
