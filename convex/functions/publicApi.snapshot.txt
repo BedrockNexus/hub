@@ -2,6 +2,7 @@ action   functions/plugins/github/actions:completeInstallation
 action   functions/plugins/github/actions:createInstallUrl
 action   functions/plugins/github/actions:refreshInstallation
 action   functions/plugins/icons:confirmUpload
+action   functions/plugins/loaders:confirmLogoUpload
 action   functions/plugins/publishing/actions:getReviewDownloadUrl
 action   functions/plugins/publishing/actions:installWorkflow
 action   functions/plugins/publishing/actions:startFromRepository
@@ -30,7 +31,9 @@ mutation functions/plugins/gallery:updateCaption
 mutation functions/plugins/icons:generateUploadUrl
 mutation functions/plugins/icons:remove
 mutation functions/plugins/loaders:create
+mutation functions/plugins/loaders:generateLogoUploadUrl
 mutation functions/plugins/loaders:remove
+mutation functions/plugins/loaders:removeLogo
 mutation functions/plugins/loaders:update
 mutation functions/plugins/moderation:moderate
 mutation functions/plugins/publishing/model:approveReview
