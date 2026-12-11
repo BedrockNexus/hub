@@ -78,7 +78,7 @@ function NavMenu({
 					isActive &&
 						(mobile
 							? 'bg-primary text-primary-foreground'
-							: 'bg-accent text-foreground shadow-[inset_0_-2px_0_var(--primary)]'),
+							: 'bg-accent text-foreground'),
 				)}
 			>
 				{mobile ? (
@@ -189,8 +189,7 @@ export function Navbar() {
 								isActiveRoute(
 									pathname,
 									launcherNavigation.href,
-								) &&
-									'bg-accent text-foreground shadow-[inset_0_-2px_0_var(--primary)]',
+								) && 'bg-accent text-foreground',
 							)}
 							href={launcherNavigation.href}
 						>
