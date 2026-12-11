@@ -392,6 +392,12 @@
 		box-shadow: 0 12px 32px -16px
 			color-mix(in oklab, var(--primary) 35%, transparent);
 	}
+	/* Cards with a banner image keep their normal border on hover: a coloured
+	   border around the image reads as a line flashing on and off. */
+	.card-lift.card-lift-quiet:hover,
+	.card-lift.card-lift-quiet:focus-within {
+		border-color: var(--border);
+	}
 
 	.eyebrow {
 		font-family: var(--font-mono);

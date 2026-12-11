@@ -156,8 +156,9 @@ function SoftwareForm({
 					{editing ? `Edit ${editing.name}` : 'Add server software'}
 				</DialogTitle>
 				<DialogDescription>
-					Server owners choose from this list, and plugins can be
-					published for it once it has a publishing workflow.
+					Used by both servers and plugins: server owners pick it for
+					their listing, and plugins can be published for it once it
+					has a publishing workflow.
 				</DialogDescription>
 			</DialogHeader>
 			<div className="flex flex-col gap-2">
@@ -433,7 +434,8 @@ export function ServerSoftwareManager() {
 						<EmptyTitle>No server software yet</EmptyTitle>
 						<EmptyDescription>
 							Add the first entry so server owners can say what
-							their server runs.
+							their server runs and plugins can be published for
+							it.
 						</EmptyDescription>
 					</EmptyHeader>
 				</Empty>
@@ -449,6 +451,9 @@ export function ServerSoftwareManager() {
 							<TableHead>Slug</TableHead>
 							<TableHead className="text-right">
 								Servers
+							</TableHead>
+							<TableHead className="text-right">
+								Plugins
 							</TableHead>
 							<TableHead>Status</TableHead>
 							<TableHead className="text-right">
@@ -483,6 +488,9 @@ export function ServerSoftwareManager() {
 								</TableCell>
 								<TableCell className="text-right tabular-nums">
 									{item.serverCount}
+								</TableCell>
+								<TableCell className="text-right tabular-nums">
+									{item.pluginCount}
 								</TableCell>
 								<TableCell>
 									<Badge
@@ -529,7 +537,9 @@ export function ServerSoftwareManager() {
 															Boolean(
 																pendingAction,
 															) ||
-															item.serverCount > 0
+															item.serverCount >
+																0 ||
+															item.pluginCount > 0
 														}
 														size="icon-sm"
 														variant="destructive"
@@ -549,9 +559,9 @@ export function ServerSoftwareManager() {
 													<AlertDialogDescription>
 														This deletes the entry
 														and its public page.
-														Software that servers
-														still use cannot be
-														removed; disable it
+														Software that servers or
+														plugins still use cannot
+														be removed; disable it
 														instead.
 													</AlertDialogDescription>
 												</AlertDialogHeader>
@@ -589,10 +599,10 @@ export function ServerSoftwareManager() {
 							Server Software
 						</CardTitle>
 						<CardDescription>
-							The software server owners declare for their listing
-							and plugins are published for. Disabled entries stay
-							on servers and plugins that already use them but
-							cannot be newly selected.
+							Shared by servers and plugins: server owners declare
+							it on their listing, and plugins are published for
+							it. Disabled entries stay on servers and plugins
+							that already use them but cannot be newly selected.
 						</CardDescription>
 					</div>
 					<Button onClick={() => openDialog(null)}>

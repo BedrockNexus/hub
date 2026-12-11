@@ -15,6 +15,7 @@ export const platformValidator = v.object({
 	slug: v.string(),
 	name: v.string(),
 	websiteUrl: v.optional(v.string()),
+	logoUrl: v.optional(v.string()),
 })
 
 export type ListingPlatform = typeof platformValidator.type
@@ -33,6 +34,7 @@ export async function listingPlatform(
 					slug: loader.slug,
 					name: loader.name,
 					websiteUrl: loader.websiteUrl,
+					logoUrl: loader.logoUrl,
 				}
 			: null
 	}
@@ -40,7 +42,12 @@ export async function listingPlatform(
 		? await ctx.db.get('serverSoftware', project.softwareId)
 		: null
 	return software
-		? { type: 'software', slug: software.slug, name: software.name }
+		? {
+				type: 'software',
+				slug: software.slug,
+				name: software.name,
+				logoUrl: software.logoUrl,
+			}
 		: null
 }
 

@@ -94,3 +94,21 @@ export function useSoftwareLogoUpload() {
 		[generateUploadUrl, confirmUpload],
 	)
 }
+
+export function useModLoaderLogoUpload() {
+	const generateUploadUrl = useMutation(
+		api.functions.plugins.loaders.generateLogoUploadUrl,
+	)
+	const confirmUpload = useAction(
+		api.functions.plugins.loaders.confirmLogoUpload,
+	)
+
+	return useCallback(
+		async (id: Id<'modLoaders'>, file: File) => {
+			const target = await generateUploadUrl({ id, fileName: file.name })
+			await uploadFileToPresignedUrl({ file, url: target.url })
+			return confirmUpload({ id, key: target.key })
+		},
+		[generateUploadUrl, confirmUpload],
+	)
+}

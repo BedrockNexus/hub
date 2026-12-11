@@ -3,6 +3,7 @@
 import {
 	Add01Icon,
 	Delete02Icon,
+	ImageUpload01Icon,
 	PencilEdit02Icon,
 	PuzzleIcon,
 } from '@hugeicons/core-free-icons'
@@ -11,6 +12,7 @@ import { useMutation, useQuery } from 'convex/react'
 import type { FunctionReturnType } from 'convex/server'
 import { type FormEvent, useState } from 'react'
 import { toast } from 'sonner'
+import { UserAvatarImage } from '@/components/auth/user-avatar-image'
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -23,7 +25,7 @@ import {
 	AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import {
 	Card,
 	CardContent,
@@ -60,6 +62,9 @@ import {
 } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
 import { api } from '@/convex/_generated/api'
+import type { Id } from '@/convex/_generated/dataModel'
+import { useModLoaderLogoUpload } from '@/hooks/use-picture-upload'
+import { resizeSquareImage } from '@/lib/resize-image'
 import { userFacingError } from '@/lib/user-facing-error'
 
 type Loader = FunctionReturnType<
@@ -84,6 +89,9 @@ interface LoaderDraft {
 	websiteUrl: string
 	repositoryUrl: string
 	targets: Target[]
+	/** A new logo picked in the form, uploaded when the entry is saved. */
+	logoFile: File | null
+	removeLogo: boolean
 }
 
 const EMPTY_DRAFT: LoaderDraft = {
@@ -93,6 +101,8 @@ const EMPTY_DRAFT: LoaderDraft = {
 	websiteUrl: '',
 	repositoryUrl: '',
 	targets: ['client', 'server'],
+	logoFile: null,
+	removeLogo: false,
 }
 
 function slugFromName(name: string) {
@@ -111,6 +121,8 @@ function draftFor(editing: Loader | null): LoaderDraft {
 				websiteUrl: editing.websiteUrl,
 				repositoryUrl: editing.repositoryUrl ?? '',
 				targets: editing.targets,
+				logoFile: null,
+				removeLogo: false,
 			}
 		: EMPTY_DRAFT
 }
@@ -124,9 +136,15 @@ interface LoaderFormProps {
 
 function LoaderForm({ editing, isSaving, onClose, onSave }: LoaderFormProps) {
 	const [draft, setDraft] = useState<LoaderDraft>(() => draftFor(editing))
+	const [logoPreview, setLogoPreview] = useState<string | null>(null)
 
-	const set = (field: Exclude<keyof LoaderDraft, 'targets'>, value: string) =>
-		setDraft((current) => ({ ...current, [field]: value }))
+	const set = (
+		field: Exclude<
+			keyof LoaderDraft,
+			'targets' | 'logoFile' | 'removeLogo'
+		>,
+		value: string,
+	) => setDraft((current) => ({ ...current, [field]: value }))
 
 	const toggleTarget = (target: Target, checked: boolean) =>
 		setDraft((current) => ({
@@ -144,6 +162,9 @@ function LoaderForm({ editing, isSaving, onClose, onSave }: LoaderFormProps) {
 		})
 	}
 
+	const shownLogo =
+		logoPreview ?? (draft.removeLogo ? null : (editing?.logoUrl ?? null))
+
 	return (
 		<form className="flex flex-col gap-4" onSubmit={handleSubmit}>
 			<DialogHeader>
@@ -156,6 +177,65 @@ function LoaderForm({ editing, isSaving, onClose, onSave }: LoaderFormProps) {
 					players get it from its website.
 				</DialogDescription>
 			</DialogHeader>
+			<div className="flex flex-col gap-2">
+				<Label>Logo</Label>
+				<div className="flex items-center gap-3">
+					<UserAvatarImage
+						avatarClassName="size-12"
+						image={shownLogo}
+						size={48}
+						username={draft.name || '?'}
+					/>
+					<label
+						className={buttonVariants({
+							variant: 'outline',
+							size: 'sm',
+						})}
+					>
+						<HugeiconsIcon
+							data-icon="inline-start"
+							icon={ImageUpload01Icon}
+						/>
+						{shownLogo ? 'Change logo' : 'Upload logo'}
+						<input
+							accept="image/png,image/jpeg,image/webp,image/gif"
+							className="sr-only"
+							onChange={async (event) => {
+								const file = event.target.files?.[0]
+								event.target.value = ''
+								if (!file) {
+									return
+								}
+								const resized = await resizeSquareImage(file)
+								setLogoPreview(URL.createObjectURL(resized))
+								setDraft((current) => ({
+									...current,
+									logoFile: resized,
+									removeLogo: false,
+								}))
+							}}
+							type="file"
+						/>
+					</label>
+					{shownLogo ? (
+						<Button
+							onClick={() => {
+								setLogoPreview(null)
+								setDraft((current) => ({
+									...current,
+									logoFile: null,
+									removeLogo: true,
+								}))
+							}}
+							size="sm"
+							type="button"
+							variant="ghost"
+						>
+							Remove
+						</Button>
+					) : null}
+				</div>
+			</div>
 			<div className="flex flex-col gap-2">
 				<Label htmlFor="loader-name">Name</Label>
 				<Input
@@ -256,6 +336,8 @@ export function ModLoaderManager() {
 	const createLoader = useMutation(api.functions.plugins.loaders.create)
 	const updateLoader = useMutation(api.functions.plugins.loaders.update)
 	const removeLoader = useMutation(api.functions.plugins.loaders.remove)
+	const removeLogo = useMutation(api.functions.plugins.loaders.removeLogo)
+	const uploadLogo = useModLoaderLogoUpload()
 	const [dialogOpen, setDialogOpen] = useState(false)
 	const [editing, setEditing] = useState<Loader | null>(null)
 	const [pendingAction, setPendingAction] = useState<string | null>(null)
@@ -287,15 +369,16 @@ export function ModLoaderManager() {
 				repositoryUrl: draft.repositoryUrl || undefined,
 				targets: draft.targets,
 			}
+			let id: Id<'modLoaders'>
 			if (editing) {
-				await updateLoader({
+				id = await updateLoader({
 					id: editing._id,
 					...fields,
 					enabled: editing.enabled,
 					sortOrder: editing.sortOrder,
 				})
 			} else {
-				await createLoader({
+				id = await createLoader({
 					...fields,
 					enabled: true,
 					sortOrder:
@@ -304,6 +387,11 @@ export function ModLoaderManager() {
 							...(loaders ?? []).map((l) => l.sortOrder),
 						) + 1,
 				})
+			}
+			if (draft.logoFile) {
+				await uploadLogo(id, draft.logoFile)
+			} else if (draft.removeLogo) {
+				await removeLogo({ id })
 			}
 			toast.success(`Saved ${draft.name}`)
 			setDialogOpen(false)
@@ -398,12 +486,20 @@ export function ModLoaderManager() {
 						{loaders.map((item) => (
 							<TableRow key={item._id}>
 								<TableCell>
-									<div className="min-w-0">
-										<div className="font-medium">
-											{item.name}
-										</div>
-										<div className="max-w-md truncate text-muted-foreground text-xs">
-											{item.websiteUrl}
+									<div className="flex items-center gap-3">
+										<UserAvatarImage
+											avatarClassName="size-9"
+											image={item.logoUrl}
+											size={36}
+											username={item.name}
+										/>
+										<div className="min-w-0">
+											<div className="font-medium">
+												{item.name}
+											</div>
+											<div className="max-w-md truncate text-muted-foreground text-xs">
+												{item.websiteUrl}
+											</div>
 										</div>
 									</div>
 								</TableCell>

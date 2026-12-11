@@ -1,10 +1,30 @@
 import { ConvexError, v } from 'convex/values'
 
-import { query } from '../../_generated/server'
+import { internal } from '../../_generated/api'
+import type { Id } from '../../_generated/dataModel'
+import {
+	action,
+	internalMutation,
+	type MutationCtx,
+	query,
+} from '../../_generated/server'
 import { recordAdminAction } from '../../lib/audit'
 import { assertOptionalHttpUrl } from '../../lib/contentValidation'
 import { adminMutation, adminQuery } from '../../lib/functions'
+import { validateImageObjectMetadata } from '../../lib/media'
+import { getUserByTokenIdentifier, isStaff } from '../../lib/plugins/access'
 import { countPublishedProjectsForSoftwareBatch } from '../../lib/plugins/aggregates'
+import {
+	getCdnObjectKey,
+	getCdnObjectUrl,
+	r2,
+	syncCdnObjectMetadata,
+} from '../../lib/r2'
+import {
+	buildModLoaderLogoR2ObjectKey,
+	isModLoaderLogoR2Key,
+} from '../../lib/r2Keys'
+import { enforceRateLimit } from '../../lib/rateLimits'
 import { modTargetValidator } from '../../schemas/plugins'
 
 /**
@@ -85,6 +105,7 @@ const publicLoaderValidator = v.object({
 	description: v.string(),
 	websiteUrl: v.string(),
 	repositoryUrl: v.optional(v.string()),
+	logoUrl: v.optional(v.string()),
 	targets: v.array(modTargetValidator),
 	modCount: v.number(),
 })
@@ -108,6 +129,7 @@ export const list = query({
 			description: loader.description,
 			websiteUrl: loader.websiteUrl,
 			repositoryUrl: loader.repositoryUrl,
+			logoUrl: loader.logoUrl,
 			targets: loader.targets,
 			modCount: counts[index] ?? 0,
 		}))
@@ -121,6 +143,7 @@ export const listAdmin = adminQuery({
 		v.object({
 			_id: v.id('modLoaders'),
 			...loaderFields,
+			logoUrl: v.optional(v.string()),
 			modCount: v.number(),
 		}),
 	),
@@ -139,6 +162,7 @@ export const listAdmin = adminQuery({
 					description: loader.description,
 					websiteUrl: loader.websiteUrl,
 					repositoryUrl: loader.repositoryUrl,
+					logoUrl: loader.logoUrl,
 					targets: loader.targets,
 					enabled: loader.enabled,
 					sortOrder: loader.sortOrder,
@@ -254,12 +278,133 @@ export const remove = adminMutation({
 			)
 		}
 		await ctx.db.delete('modLoaders', args.id)
+		if (loader.logoUrl) {
+			await deleteLogo(ctx, loader._id, loader.logoUrl)
+		}
 		await recordAdminAction(ctx, ctx.admin._id, {
 			action: 'modLoader.delete',
 			targetType: 'modLoader',
 			targetId: args.id,
 			targetLabel: loader.name,
 		})
+		return null
+	},
+})
+
+// =============================================================================
+// LOGOS (same flow as server software logos)
+// =============================================================================
+
+// The browser resizes logos to 256px before uploading; this is generous.
+const MAX_LOGO_SIZE = 1024 * 1024
+
+async function deleteLogo(
+	ctx: MutationCtx,
+	loaderId: Id<'modLoaders'>,
+	logoUrl: string,
+) {
+	const key = getCdnObjectKey(logoUrl)
+	if (key && isModLoaderLogoR2Key(key, loaderId)) {
+		await r2.deleteObject(ctx, key)
+	}
+}
+
+export const generateLogoUploadUrl = adminMutation({
+	args: { id: v.id('modLoaders'), fileName: v.string() },
+	returns: v.object({ key: v.string(), url: v.string() }),
+	handler: async (ctx, args) => {
+		await enforceRateLimit(
+			ctx,
+			'uploadUrl',
+			ctx.admin._id,
+			'Too many upload requests. Please wait before uploading again.',
+		)
+		if (!(await ctx.db.get('modLoaders', args.id))) {
+			throw new ConvexError('Mod loader not found')
+		}
+		return await r2.generateUploadUrl(
+			buildModLoaderLogoR2ObjectKey({
+				loaderId: args.id,
+				assetId: crypto.randomUUID(),
+				fileName: args.fileName,
+			}),
+		)
+	},
+})
+
+/** Checks an uploaded logo and saves it, replacing the old one. */
+export const confirmLogoUpload = action({
+	args: { id: v.id('modLoaders'), key: v.string() },
+	returns: v.string(),
+	handler: async (ctx, args): Promise<string> => {
+		const identity = await ctx.auth.getUserIdentity()
+		if (!identity) {
+			throw new ConvexError('You must be signed in')
+		}
+		if (!isModLoaderLogoR2Key(args.key, args.id)) {
+			throw new ConvexError('Upload the logo before saving it')
+		}
+		const url = getCdnObjectUrl(args.key)
+		if (!url) {
+			throw new Error('R2_CDN_PUBLIC_URL is not configured')
+		}
+		await syncCdnObjectMetadata(ctx, args.key)
+		await validateImageObjectMetadata(ctx, args.key, MAX_LOGO_SIZE)
+		await ctx.runMutation(internal.functions.plugins.loaders.setLogo, {
+			tokenIdentifier: identity.tokenIdentifier,
+			id: args.id,
+			logoUrl: url,
+		})
+		return url
+	},
+})
+
+export const setLogo = internalMutation({
+	args: {
+		tokenIdentifier: v.string(),
+		id: v.id('modLoaders'),
+		logoUrl: v.string(),
+	},
+	returns: v.null(),
+	handler: async (ctx, args) => {
+		const user = await getUserByTokenIdentifier(ctx, args.tokenIdentifier)
+		if (!isStaff(user)) {
+			throw new ConvexError('Admin role required')
+		}
+		const loader = await ctx.db.get('modLoaders', args.id)
+		if (!loader) {
+			throw new ConvexError('Mod loader not found')
+		}
+		await ctx.db.patch('modLoaders', loader._id, {
+			logoUrl: args.logoUrl,
+			updatedAt: Date.now(),
+		})
+		if (loader.logoUrl && loader.logoUrl !== args.logoUrl) {
+			await deleteLogo(ctx, loader._id, loader.logoUrl)
+		}
+		await recordAdminAction(ctx, user._id, {
+			action: 'modLoader.logo',
+			targetType: 'modLoader',
+			targetId: loader._id,
+			targetLabel: loader.name,
+		})
+		return null
+	},
+})
+
+export const removeLogo = adminMutation({
+	args: { id: v.id('modLoaders') },
+	returns: v.null(),
+	handler: async (ctx, args) => {
+		const loader = await ctx.db.get('modLoaders', args.id)
+		if (!loader?.logoUrl) {
+			return null
+		}
+		await ctx.db.patch('modLoaders', loader._id, {
+			logoUrl: undefined,
+			updatedAt: Date.now(),
+		})
+		await deleteLogo(ctx, loader._id, loader.logoUrl)
 		return null
 	},
 })

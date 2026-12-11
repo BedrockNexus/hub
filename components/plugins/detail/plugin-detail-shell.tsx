@@ -34,6 +34,7 @@ import { OwnerCard } from '@/components/owner/owner-card'
 import { PluginReviews } from '@/components/plugins/detail/plugin-reviews'
 import { RatingLabel, TagChip } from '@/components/servers/server-bits'
 import { ListingSocialActions } from '@/components/social/social-buttons'
+import { SoftwareLogo } from '@/components/software/software-logo'
 import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -426,6 +427,17 @@ function PluginVersions({
 	)
 }
 
+/** The software's or loader's logo, when an admin uploaded one. */
+function PlatformLogo({ logoUrl }: { logoUrl?: string }) {
+	return logoUrl ? (
+		<SoftwareLogo
+			className="size-4 rounded-sm"
+			logoUrl={logoUrl}
+			size={16}
+		/>
+	) : null
+}
+
 function PluginSidebar({
 	detail,
 	downloadable,
@@ -511,23 +523,34 @@ function PluginSidebar({
 						<KeyValue label="Mod loader">
 							{project.platform.websiteUrl ? (
 								<a
-									className="hover:underline"
+									className="inline-flex items-center gap-1.5 hover:underline"
 									href={project.platform.websiteUrl}
 									rel="noreferrer"
 									target="_blank"
 								>
+									<PlatformLogo
+										logoUrl={project.platform.logoUrl}
+									/>
 									{project.platform.name}
 								</a>
 							) : (
-								project.platform.name
+								<span className="inline-flex items-center gap-1.5">
+									<PlatformLogo
+										logoUrl={project.platform.logoUrl}
+									/>
+									{project.platform.name}
+								</span>
 							)}
 						</KeyValue>
 					) : (
 						<KeyValue label="Server software">
 							<Link
-								className="hover:underline"
+								className="inline-flex items-center gap-1.5 hover:underline"
 								href={`/software/${project.platform.slug}`}
 							>
+								<PlatformLogo
+									logoUrl={project.platform.logoUrl}
+								/>
 								{project.platform.name}
 							</Link>
 						</KeyValue>

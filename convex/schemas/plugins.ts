@@ -327,6 +327,8 @@ export const tables = {
 		description: v.string(),
 		websiteUrl: v.string(),
 		repositoryUrl: v.optional(v.string()),
+		// CDN URL of the logo (functions/plugins/loaders:confirmLogoUpload).
+		logoUrl: v.optional(v.string()),
 		// Where its mods can run: the game (client), the server, or both.
 		targets: v.array(modTargetValidator),
 		enabled: v.boolean(),

@@ -50,7 +50,7 @@ function CardLink({ server }: { server: ServerListItem }) {
 export function ServerCard({ server }: { server: ServerListItem }) {
 	const tags = serverTags(server)
 	return (
-		<article className="card-lift group relative flex h-full flex-col overflow-hidden rounded-lg border bg-card">
+		<article className="card-lift card-lift-quiet group relative flex h-full flex-col overflow-hidden rounded-lg border bg-card">
 			<div className="relative h-32 overflow-hidden">
 				{/* The banner fades out with a mask rather than a card-coloured
 				    overlay: on hover the lifted card let the image's last pixel

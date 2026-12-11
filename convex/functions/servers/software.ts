@@ -95,18 +95,31 @@ export const listEnabled = query({
 	},
 })
 
-/** Every software entry with how many servers declare it. */
+/**
+ * Every software entry with how many servers declare it and how many plugins
+ * (drafts included) are built for it. Either one blocks deleting it.
+ */
 export const listAdmin = adminQuery({
 	args: {},
 	handler: async (ctx) => {
 		const software = await ctx.db.query('serverSoftware').collect()
 		const rows = await Promise.all(
 			software.map(async (item) => {
-				const servers = await ctx.db
-					.query('servers')
-					.withIndex('by_softwareId', (q) => q.eq('softwareId', item._id))
-					.collect()
-				return { ...item, serverCount: servers.length }
+				const [servers, plugins] = await Promise.all([
+					ctx.db
+						.query('servers')
+						.withIndex('by_softwareId', (q) => q.eq('softwareId', item._id))
+						.collect(),
+					ctx.db
+						.query('plugins')
+						.withIndex('by_software_id', (q) => q.eq('softwareId', item._id))
+						.take(1_000),
+				])
+				return {
+					...item,
+					serverCount: servers.length,
+					pluginCount: plugins.length,
+				}
 			}),
 		)
 		return rows.sort(

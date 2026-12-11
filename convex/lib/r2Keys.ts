@@ -223,6 +223,26 @@ export function isSoftwareLogoR2Key(key: string, softwareId: string): boolean {
 	return key.startsWith(`${prefix}/`) && key.split('/').length === 3
 }
 
+/** A mod loader logo, stored like server software logos. */
+export function buildModLoaderLogoR2ObjectKey(args: {
+	loaderId: string
+	assetId: string
+	fileName: string
+}): string {
+	return [
+		'loaders',
+		args.loaderId,
+		`${args.assetId}.${getSafeFileExtension(args.fileName)}`,
+	]
+		.map(sanitizeR2PathSegment)
+		.join('/')
+}
+
+export function isModLoaderLogoR2Key(key: string, loaderId: string): boolean {
+	const prefix = ['loaders', loaderId].map(sanitizeR2PathSegment).join('/')
+	return key.startsWith(`${prefix}/`) && key.split('/').length === 3
+}
+
 /** Legacy public release key builder retained for existing production objects. */
 export function buildProjectVersionR2ObjectKey({
 	projectId,
