@@ -1,5 +1,6 @@
 import { VersionActions } from '@/components/detail/version-actions'
-import { contentHref } from '@/lib/content-routes'
+import { appLink } from '@/lib/app-links'
+import { contentAppSection, contentHref } from '@/lib/content-routes'
 import type { ProjectType } from '@/lib/project-artifacts'
 
 interface ProjectVersionActionsProps {
@@ -19,6 +20,12 @@ export function ProjectVersionActions({
 }: ProjectVersionActionsProps) {
 	return (
 		<VersionActions
+			appHref={appLink(
+				contentAppSection(projectType),
+				projectSlug,
+				'install',
+				version,
+			)}
 			detailsHref={`${contentHref(projectType, projectSlug)}/releases/${encodeURIComponent(version)}`}
 			downloadMode="json"
 			downloadUrl={downloadUrl}

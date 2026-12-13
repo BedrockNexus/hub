@@ -11,6 +11,11 @@ export function contentDirectory(type: StoredProjectType) {
 		: '/resource-packs'
 }
 
+/** The same section's name in links to the app. */
+export function contentAppSection(type: StoredProjectType) {
+	return normalizeProjectType(type) === 'addon' ? 'addons' : 'resource-packs'
+}
+
 export function contentHref(
 	type: StoredProjectType,
 	slug: string,

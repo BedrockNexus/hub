@@ -40,6 +40,8 @@ ARG NEXT_PUBLIC_SITE_URL
 ARG NEXT_PUBLIC_API_URL
 # Optional: without it the Sentry SDK sends nothing.
 ARG NEXT_PUBLIC_SENTRY_DSN
+# Set to 1 once a launcher release that opens bedrocknexus:// links is out.
+ARG NEXT_PUBLIC_APP_LINKS
 # The commit being built; Sentry groups errors by this release.
 ARG SENTRY_RELEASE
 
@@ -50,6 +52,7 @@ ENV NEXT_PUBLIC_CONVEX_SITE_URL=${NEXT_PUBLIC_CONVEX_SITE_URL}
 ENV NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL}
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
 ENV NEXT_PUBLIC_SENTRY_DSN=${NEXT_PUBLIC_SENTRY_DSN}
+ENV NEXT_PUBLIC_APP_LINKS=${NEXT_PUBLIC_APP_LINKS}
 ENV SENTRY_RELEASE=${SENTRY_RELEASE}
 
 # Secrets are supplied by the deployment environment, never copied into images.

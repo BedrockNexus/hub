@@ -27,6 +27,7 @@ import {
 	SideCard,
 } from '@/components/detail/detail-parts'
 import { GalleryGrid } from '@/components/detail/gallery-grid'
+import { OpenInApp } from '@/components/detail/open-in-app'
 import { ReleaseHistory } from '@/components/detail/release-history'
 import { VersionActions } from '@/components/detail/version-actions'
 import { Markdown, type RenderedMarkdown } from '@/components/editor/markdown'
@@ -39,6 +40,7 @@ import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/convex/_generated/api'
+import { appLink } from '@/lib/app-links'
 import { formatBytes } from '@/lib/plugins/format-registry'
 import { MOD_TARGET_LABELS, runsOnLabel } from '@/lib/plugins/mod-targets'
 import {
@@ -240,6 +242,18 @@ function PluginHero({
 								targetType="plugin"
 							/>
 						</div>
+						{project.kind === 'mods' &&
+						files.some((file) => file.target === 'client') ? (
+							<OpenInApp
+								href={appLink(
+									'mods',
+									project.publicId,
+									'install',
+								)}
+							>
+								Install with BedrockNexus
+							</OpenInApp>
+						) : null}
 						{downloadable
 							? files.slice(1).map((file) => (
 									<Link

@@ -16,6 +16,7 @@ import Link from 'next/link'
 import { RecordView } from '@/components/analytics/record-view'
 import { DetailTabs } from '@/components/detail/detail-parts'
 import { GalleryGrid } from '@/components/detail/gallery-grid'
+import { OpenInApp } from '@/components/detail/open-in-app'
 import type { RenderedMarkdown } from '@/components/editor/markdown'
 import { ProjectAbout } from '@/components/projects/detail/project-about'
 import { ProjectReleaseDetails } from '@/components/projects/detail/project-release-details'
@@ -28,7 +29,13 @@ import { ListingSocialActions } from '@/components/social/social-buttons'
 import { buttonVariants } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/convex/_generated/api'
-import { contentDirectory, contentHref } from '@/lib/content-routes'
+import { appLink } from '@/lib/app-links'
+import { projectReference } from '@/lib/content-reference'
+import {
+	contentAppSection,
+	contentDirectory,
+	contentHref,
+} from '@/lib/content-routes'
 import type { ProjectType } from '@/lib/project-artifacts'
 import {
 	normalizeProjectType,
@@ -215,6 +222,21 @@ function ProjectHero({
 								targetType="project"
 							/>
 						</div>
+						{latestRelease?.downloadUrl ? (
+							<OpenInApp
+								href={appLink(
+									contentAppSection(content.type),
+									projectReference(
+										content.type,
+										content._id,
+										content.publicId,
+									),
+									'install',
+								)}
+							>
+								Install with BedrockNexus
+							</OpenInApp>
+						) : null}
 						{releaseFacts.length > 0 ? (
 							<p className="flex flex-wrap justify-center gap-x-3 font-mono text-muted-foreground text-xs">
 								{releaseFacts.map((fact) => (

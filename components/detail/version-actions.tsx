@@ -1,6 +1,7 @@
 'use client'
 
 import {
+	ComputerIcon,
 	Copy01Icon,
 	Download04Icon,
 	MoreHorizontalIcon,
@@ -10,6 +11,7 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import type { Route } from 'next'
 import Link from 'next/link'
 import { toast } from 'sonner'
+import { useAppLinkFallback } from '@/components/detail/open-in-app'
 import { ProjectVersionDownloadButton } from '@/components/projects/detail/project-version-download-button'
 import { Button, buttonVariants } from '@/components/ui/button'
 import {
@@ -18,6 +20,7 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { APP_LINKS_ENABLED } from '@/lib/app-links'
 
 interface VersionActionsProps {
 	version: string
@@ -25,6 +28,8 @@ interface VersionActionsProps {
 	fileName?: string
 	downloadUrl?: string
 	downloadMode?: 'redirect' | 'json'
+	/** Opens this release in the app. */
+	appHref?: string | null
 }
 
 const iconClassName =
@@ -36,7 +41,9 @@ export function VersionActions({
 	fileName,
 	downloadUrl,
 	downloadMode = 'redirect',
+	appHref,
 }: VersionActionsProps) {
+	const onAppLink = useAppLinkFallback()
 	async function copyText(value: string, label: string) {
 		try {
 			await navigator.clipboard.writeText(value)
@@ -116,7 +123,21 @@ export function VersionActions({
 						</Button>
 					)}
 				/>
-				<DropdownMenuContent align="end" className="w-44">
+				<DropdownMenuContent align="end" className="w-60">
+					{APP_LINKS_ENABLED && appHref ? (
+						<DropdownMenuItem
+							nativeButton={false}
+							onClick={onAppLink}
+							render={(props) => <a {...props} href={appHref} />}
+						>
+							<HugeiconsIcon
+								aria-hidden
+								className="size-4"
+								icon={ComputerIcon}
+							/>
+							Install with BedrockNexus
+						</DropdownMenuItem>
+					) : null}
 					<DropdownMenuItem
 						nativeButton={false}
 						render={(props) => (

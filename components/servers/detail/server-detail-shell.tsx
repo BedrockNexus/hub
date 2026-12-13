@@ -26,6 +26,7 @@ import {
 	SideCard,
 } from '@/components/detail/detail-parts'
 import { GalleryGrid } from '@/components/detail/gallery-grid'
+import { OpenInApp } from '@/components/detail/open-in-app'
 import type { RenderedMarkdown } from '@/components/editor/markdown'
 import { OwnerCard } from '@/components/owner/owner-card'
 import { ServerAbout } from '@/components/servers/detail/server-about'
@@ -42,6 +43,7 @@ import { ListingSocialActions } from '@/components/social/social-buttons'
 import { buttonVariants } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/convex/_generated/api'
+import { appLink } from '@/lib/app-links'
 
 // The status history chart (charts, d3 and motion) loads after the page, so
 // it stays out of the code every server page needs before it can show.
@@ -170,6 +172,12 @@ function ServerHero({ server, status, online }: ServerPartProps) {
 						<HugeiconsIcon icon={PlayIcon} />
 						Add to Minecraft
 					</a>
+					<OpenInApp
+						href={appLink('servers', server._id, 'join')}
+						size="xl"
+					>
+						Join with BedrockNexus
+					</OpenInApp>
 					<ListingSocialActions
 						targetId={server._id}
 						targetType="server"

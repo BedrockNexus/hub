@@ -5,6 +5,7 @@ import {
 } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import Link from 'next/link'
+import { OpenInApp } from '@/components/detail/open-in-app'
 import { Markdown, type RenderedMarkdown } from '@/components/editor/markdown'
 import {
 	formatReleaseBytes,
@@ -17,7 +18,8 @@ import {
 } from '@/components/projects/detail/release-trust'
 import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button'
-import { contentHref } from '@/lib/content-routes'
+import { appLink } from '@/lib/app-links'
+import { contentAppSection, contentHref } from '@/lib/content-routes'
 import { formatDate } from '@/lib/format'
 import {
 	getProjectReleasePolicy,
@@ -64,10 +66,23 @@ export function ProjectReleaseDetails({
 							Published {formatDate(release.createdAt)}
 						</p>
 					</div>
-					<ProjectVersionDownloadButton
-						ariaLabel={`Download ${projectName} ${release.version}`}
-						downloadUrl={release.downloadUrl}
-					/>
+					<div className="flex flex-wrap items-start gap-2">
+						<OpenInApp
+							href={appLink(
+								contentAppSection(projectType),
+								projectSlug,
+								'install',
+								release.version,
+							)}
+							size="default"
+						>
+							Install with BedrockNexus
+						</OpenInApp>
+						<ProjectVersionDownloadButton
+							ariaLabel={`Download ${projectName} ${release.version}`}
+							downloadUrl={release.downloadUrl}
+						/>
+					</div>
 				</div>
 			</header>
 

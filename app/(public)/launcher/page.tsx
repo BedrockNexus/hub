@@ -12,8 +12,10 @@ import {
 } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react'
 import type { Metadata } from 'next'
+import { OpenInApp } from '@/components/detail/open-in-app'
 import { PageShell } from '@/components/page-shell'
 import { buttonVariants } from '@/components/ui/button'
+import { OPEN_APP_LINK } from '@/lib/app-links'
 import {
 	getLatestLauncherRelease,
 	LAUNCHER_RELEASES_URL,
@@ -95,6 +97,9 @@ export default async function DownloadPage() {
 						<HugeiconsIcon aria-hidden icon={WindowsNewIcon} />
 						Download for Windows
 					</a>
+					<OpenInApp href={OPEN_APP_LINK} size="xl">
+						Open the app
+					</OpenInApp>
 					<p className="text-muted-foreground text-sm">
 						{release ? (
 							<>
