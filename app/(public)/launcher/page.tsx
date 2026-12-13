@@ -1,6 +1,7 @@
 import {
 	Alert02Icon,
 	ArrowUpRight01Icon,
+	CubeIcon,
 	Download04Icon,
 	FolderLibraryIcon,
 	GithubIcon,
@@ -59,11 +60,16 @@ const FEATURES: Array<{
 		title: 'Play with friends',
 		body: 'See which friends are online and on which version, and join their server in one click.',
 	},
-]
-
-const COMING_NEXT: Array<{ icon: IconSvgElement; title: string }> = [
-	{ icon: RefreshIcon, title: 'Automatic updates' },
-	{ icon: PuzzleIcon, title: 'LeviLamina mods' },
+	{
+		icon: CubeIcon,
+		title: 'LeviLamina mods',
+		body: 'Create a separate modded copy of the game with its own worlds. Your normal versions are never changed.',
+	},
+	{
+		icon: RefreshIcon,
+		title: 'Stays up to date',
+		body: 'The app updates itself, and offers new Minecraft releases with your worlds and setups moved over.',
+	},
 ]
 
 function formatSize(bytes: number) {
@@ -157,8 +163,7 @@ export default async function DownloadPage() {
 							<li>
 								<span className="font-medium text-foreground">
 									Windows 10 or 11, 64-bit.
-								</span>{' '}
-								Linux is on the way.
+								</span>
 							</li>
 							<li>
 								<span className="font-medium text-foreground">
@@ -191,22 +196,14 @@ export default async function DownloadPage() {
 					</section>
 
 					<section className="flex flex-col gap-4 rounded-lg border bg-card p-6">
-						<h2 className="font-bold text-lg">Coming next</h2>
-						<ul className="flex flex-col gap-3">
-							{COMING_NEXT.map((item) => (
-								<li
-									className="flex items-center gap-3 text-sm"
-									key={item.title}
-								>
-									<HugeiconsIcon
-										aria-hidden
-										className="size-5 shrink-0 text-primary"
-										icon={item.icon}
-									/>
-									{item.title}
-								</li>
-							))}
-						</ul>
+						<h2 className="font-bold text-lg">
+							Coming from another launcher?
+						</h2>
+						<p className="text-muted-foreground text-sm leading-relaxed">
+							The app copies your worlds, packs and mods from
+							LeviLauncher, Bedrock Launcher or any folder.
+							Nothing changes in the other launcher.
+						</p>
 						<a
 							className="mt-auto inline-flex items-center gap-1.5 self-start font-medium text-sm hover:text-primary hover:underline"
 							href="https://github.com/BedrockNexus/app"
