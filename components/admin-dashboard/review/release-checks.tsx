@@ -10,6 +10,10 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import { useQuery } from 'convex/react'
 import type { FunctionReturnType } from 'convex/server'
 import { type ReactNode, useState } from 'react'
+import {
+	DependencyName,
+	KIND_HEADINGS,
+} from '@/components/projects/detail/release-trust'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
@@ -349,6 +353,98 @@ export function FileChanges({
 					</Button>
 				) : null}
 			</div>
+		</ReviewSection>
+	)
+}
+
+type ReviewDependency = FunctionReturnType<
+	typeof api.functions.projects.releaseReview.getDependencies
+>[number]
+
+function DependencyRow({ item }: { item: ReviewDependency }) {
+	return (
+		<li className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-4.5 py-2.5 text-sm last:border-b-0">
+			<span
+				className={cn(
+					'w-32 shrink-0 text-[13px]',
+					item.kind === 'incompatible'
+						? 'text-destructive'
+						: 'text-muted-foreground',
+				)}
+			>
+				{KIND_HEADINGS[item.kind]}
+			</span>
+			<DependencyName item={item} />
+			{item.listing ? (
+				<span className="text-muted-foreground text-xs">
+					{item.listing.kind}
+				</span>
+			) : null}
+			{item.packUuid ? (
+				<span className="font-mono text-muted-foreground text-xs [overflow-wrap:anywhere]">
+					{item.packUuid}
+				</span>
+			) : null}
+			{item.packVersion ? (
+				<span className="font-mono text-muted-foreground text-xs">
+					{item.packVersion}
+				</span>
+			) : null}
+			<span className="ml-auto text-muted-foreground text-xs">
+				{item.source === 'manifest'
+					? 'From the pack manifest'
+					: 'Listed by the creator'}
+			</span>
+		</li>
+	)
+}
+
+/**
+ * What the release needs or conflicts with: what the creator listed and what
+ * the pack manifest names. Shown while the release is still pending.
+ */
+export function ReleaseDependencies({
+	versionId,
+}: {
+	versionId: Id<'projectVersions'>
+}) {
+	const dependencies = useQuery(
+		api.functions.projects.releaseReview.getDependencies,
+		{ versionId },
+	)
+	if (dependencies === undefined) {
+		return <Skeleton className="h-24 w-full rounded-lg" />
+	}
+	return (
+		<ReviewSection
+			badge={dependencies.length || undefined}
+			title="Dependencies"
+		>
+			{dependencies.length ? (
+				<ul>
+					{(
+						['required', 'optional', 'incompatible'] as const
+					).flatMap((kind) =>
+						dependencies
+							.filter((item) => item.kind === kind)
+							.map((item) => (
+								<DependencyRow
+									item={item}
+									key={`${kind}:${item.source}:${
+										item.listing?.targetId ??
+										item.packUuid ??
+										item.externalName
+									}`}
+								/>
+							)),
+					)}
+				</ul>
+			) : (
+				<p className="px-4.5 py-4 text-muted-foreground text-sm">
+					No dependencies listed by the creator or in the pack
+					manifest.
+				</p>
+			)}
 		</ReviewSection>
 	)
 }

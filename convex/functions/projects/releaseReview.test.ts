@@ -6,6 +6,10 @@ import {
 	storedValidationReport,
 } from '../../lib/projectVersionFiles'
 import {
+	saveDeclaredDependencies,
+	saveReleasePacks,
+} from '../../lib/releaseDependencies'
+import {
 	createTest,
 	insertProject,
 	insertRelease,
@@ -203,5 +207,75 @@ describe('comparing release files', () => {
 				.collect(),
 		)
 		expect(lists.map((row) => row.files)).toEqual([[file('b.json', 2)]])
+	})
+})
+
+describe('release dependencies in review', () => {
+	const MISSING_PACK = '44444444-4444-4444-8444-444444444444'
+
+	it('shows a pending release what the creator and the manifest list', async () => {
+		const t = createTest()
+		const moderator = await signIn(t, 'moderator', 'moderator')
+		const library = await insertProject(t, { slug: 'library' })
+		const projectId = await insertProject(t, {
+			slug: 'textures',
+			type: 'resource_pack',
+		})
+		const versionId = await insertRelease(t, projectId, '1.0.0', {
+			reviewStatus: 'pending',
+		})
+		await t.run(async (ctx) => {
+			const version = await ctx.db.get(versionId)
+			if (!version) throw new Error('missing release')
+			await saveDeclaredDependencies(ctx, version, [
+				{ kind: 'required', projectId: library },
+				{
+					kind: 'incompatible',
+					externalName: 'Other Pack',
+					externalUrl: 'https://example.com/pack',
+				},
+			])
+			await saveReleasePacks(ctx, version, [], [
+				{ uuid: MISSING_PACK, version: '1.0.0' },
+			])
+		})
+
+		// Not public yet, so the public query has nothing.
+		expect(
+			await t.query(api.functions.projects.versions.listPublicDependencies, {
+				versionId,
+			}),
+		).toEqual([])
+
+		const listed = await moderator.query(
+			api.functions.projects.releaseReview.getDependencies,
+			{ versionId },
+		)
+		expect(
+			listed.map((item) => ({
+				kind: item.kind,
+				source: item.source,
+				name: item.listing?.name ?? item.externalName ?? item.packUuid,
+			})),
+		).toEqual(
+			expect.arrayContaining([
+				{ kind: 'required', source: 'creator', name: 'library' },
+				{ kind: 'incompatible', source: 'creator', name: 'Other Pack' },
+				{ kind: 'required', source: 'manifest', name: MISSING_PACK },
+			]),
+		)
+		expect(listed).toHaveLength(3)
+	})
+
+	it('is only for moderators', async () => {
+		const t = createTest()
+		const user = await signIn(t, 'someone')
+		const projectId = await insertProject(t, { slug: 'textures' })
+		const versionId = await insertRelease(t, projectId, '1.0.0')
+		await expect(
+			user.query(api.functions.projects.releaseReview.getDependencies, {
+				versionId,
+			}),
+		).rejects.toThrow('Moderator role required')
 	})
 })

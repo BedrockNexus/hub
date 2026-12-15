@@ -21,7 +21,12 @@ type Dependency = NonNullable<
 	>
 >[number]
 
-function DependencyName({ item }: { item: Dependency }) {
+/** A dependency's name: a listing link, an external link, or plain text. */
+export function DependencyName({
+	item,
+}: {
+	item: Pick<Dependency, 'listing' | 'externalName' | 'externalUrl'>
+}) {
 	if (item.listing) {
 		return (
 			<Link
@@ -55,7 +60,7 @@ function DependencyName({ item }: { item: Dependency }) {
 	)
 }
 
-const KIND_HEADINGS = {
+export const KIND_HEADINGS = {
 	required: 'Requires',
 	optional: 'Works with',
 	incompatible: 'Incompatible with',

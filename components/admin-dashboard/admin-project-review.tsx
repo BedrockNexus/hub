@@ -45,7 +45,11 @@ import {
 import { ListingDecision, ReleaseDecision } from './review/listing-decision'
 import { ListingPreview } from './review/listing-preview'
 import { ownerLabel } from './review/owner'
-import { AutomaticChecks, FileChanges } from './review/release-checks'
+import {
+	AutomaticChecks,
+	FileChanges,
+	ReleaseDependencies,
+} from './review/release-checks'
 import {
 	ReviewChip,
 	ReviewLayout,
@@ -522,6 +526,7 @@ function ProjectReleaseReview({
 						/>
 					</div>
 				</ReviewSection>
+				<ReleaseDependencies versionId={version._id} />
 				<FileChanges versionId={version._id} />
 			</div>
 		</ReviewLayout>

@@ -5,6 +5,8 @@ import { action, type QueryCtx } from '../../_generated/server'
 import { moderatorQuery } from '../../lib/functions'
 import { cdnR2, uploadsR2 } from '../../lib/r2'
 import { isPublicRelease } from '../../lib/projectReleases'
+import { listReleaseDependencies } from '../../lib/releaseDependencies'
+import { targetSummaryValidator } from '../../lib/targetSummaries'
 import { compareFiles } from '../../lib/projectVersionFiles'
 
 const change = v.union(
@@ -85,6 +87,35 @@ export const getFileChanges = moderatorQuery({
 		}
 		if (!files || (previous && !previousFiles)) return { ...base, ...empty }
 		return { ...base, ...compareFiles(previousFiles?.files ?? [], files.files) }
+	},
+})
+
+/**
+ * What a release needs or conflicts with, for the moderator reviewing it:
+ * both what the creator declared and what the pack manifest lists. Unlike
+ * the public query, it works while the release is still pending.
+ */
+export const getDependencies = moderatorQuery({
+	args: { versionId: v.id('projectVersions') },
+	returns: v.array(
+		v.object({
+			kind: v.union(
+				v.literal('required'),
+				v.literal('optional'),
+				v.literal('incompatible'),
+			),
+			source: v.union(v.literal('creator'), v.literal('manifest')),
+			listing: v.union(v.null(), targetSummaryValidator),
+			externalName: v.optional(v.string()),
+			externalUrl: v.optional(v.string()),
+			packUuid: v.optional(v.string()),
+			packVersion: v.optional(v.string()),
+		}),
+	),
+	handler: async (ctx, args) => {
+		const version = await ctx.db.get(args.versionId)
+		if (!version) return []
+		return listReleaseDependencies(ctx, version)
 	},
 })
 
