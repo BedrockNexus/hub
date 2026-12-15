@@ -191,6 +191,7 @@ query    functions/projects/projects:getPublishedBySlug
 query    functions/projects/projects:listAdmin
 query    functions/projects/projects:listByOrganization
 query    functions/projects/projects:listMyContent
+query    functions/projects/releaseReview:getDependencies
 query    functions/projects/releaseReview:getFileChanges
 query    functions/projects/releaseReview:getReleaseFile
 query    functions/projects/reviews:getStats
