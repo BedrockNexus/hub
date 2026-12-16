@@ -39,8 +39,13 @@ the download before redirecting to the permanent CDN URL.
 4. Configure CORS on both buckets for the exact production and local Hub
    origins. Hub uploads public media and private release artifacts directly with
    presigned `PUT` URLs, so both buckets need browser upload CORS.
-5. Add an object lifecycle rule to expire abandoned `uploads/` objects after
-   one day. Convex cleanup remains responsible for deleting tracked objects.
+5. Do not add a lifecycle rule that expires `uploads/` objects. Releases wait
+   there for review and for as long as a listing is unpublished or flagged, so
+   an age-based rule deletes files that are still needed (a one-day rule did,
+   and lost three releases, in December 2026). Abandoned uploads are removed
+   by Convex: the daily `cleanup-stale-r2-uploads` cron deletes expired upload
+   reservations and their objects. Keep only Cloudflare's default rule that
+   aborts incomplete multipart uploads.
 6. Add the private R2 signed-URL hostname to the validator's
    `ARTIFACT_ALLOWED_HOSTS`. Do not add the CDN hostname unless the validator
    also needs to inspect legacy public artifacts.
