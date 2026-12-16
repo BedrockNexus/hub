@@ -357,9 +357,10 @@ export function FileChanges({
 	)
 }
 
-type ReviewDependency = FunctionReturnType<
+type ReviewDependencies = FunctionReturnType<
 	typeof api.functions.projects.releaseReview.getDependencies
->[number]
+>
+type ReviewDependency = ReviewDependencies['items'][number]
 
 function DependencyRow({ item }: { item: ReviewDependency }) {
 	return (
@@ -399,33 +400,44 @@ function DependencyRow({ item }: { item: ReviewDependency }) {
 	)
 }
 
-/**
- * What the release needs or conflicts with: what the creator listed and what
- * the pack manifest names. Shown while the release is still pending.
- */
-export function ReleaseDependencies({
-	versionId,
-}: {
-	versionId: Id<'projectVersions'>
-}) {
-	const dependencies = useQuery(
-		api.functions.projects.releaseReview.getDependencies,
-		{ versionId },
-	)
-	if (dependencies === undefined) {
-		return <Skeleton className="h-24 w-full rounded-lg" />
+/** What is known, or missing, about each source of dependencies. */
+function dependencyNotes({
+	items,
+	manifestRead,
+	hiddenCount,
+}: ReviewDependencies) {
+	const notes: string[] = []
+	const fromCreator = items.filter((item) => item.source === 'creator').length
+	if (fromCreator + hiddenCount === 0) {
+		notes.push("The creator didn't add any dependencies to this version.")
 	}
+	if (hiddenCount > 0) {
+		notes.push(
+			hiddenCount === 1
+				? 'One dependency the creator added is a listing that is no longer public, so it is not shown.'
+				: `${hiddenCount} dependencies the creator added are listings that are no longer public, so they are not shown.`,
+		)
+	}
+	if (!manifestRead) {
+		notes.push(
+			"The pack manifest wasn't read for this version: it was checked before pack details were kept.",
+		)
+	} else if (!items.some((item) => item.source === 'manifest')) {
+		notes.push("The pack manifest doesn't name any other packs.")
+	}
+	return notes
+}
+
+function DependencyList({ data }: { data: ReviewDependencies }) {
+	const notes = dependencyNotes(data)
 	return (
-		<ReviewSection
-			badge={dependencies.length || undefined}
-			title="Dependencies"
-		>
-			{dependencies.length ? (
+		<>
+			{data.items.length ? (
 				<ul>
 					{(
 						['required', 'optional', 'incompatible'] as const
 					).flatMap((kind) =>
-						dependencies
+						data.items
 							.filter((item) => item.kind === kind)
 							.map((item) => (
 								<DependencyRow
@@ -439,12 +451,70 @@ export function ReleaseDependencies({
 							)),
 					)}
 				</ul>
-			) : (
-				<p className="px-4.5 py-4 text-muted-foreground text-sm">
-					No dependencies listed by the creator or in the pack
-					manifest.
-				</p>
-			)}
+			) : null}
+			{notes.length ? (
+				<ul
+					className={cn(
+						'space-y-1 px-4.5 py-3 text-[13px] text-muted-foreground',
+						data.items.length && 'border-t',
+					)}
+				>
+					{notes.map((note) => (
+						<li key={note}>{note}</li>
+					))}
+				</ul>
+			) : null}
+		</>
+	)
+}
+
+function useReviewDependencies(versionId: Id<'projectVersions'>) {
+	return useQuery(api.functions.projects.releaseReview.getDependencies, {
+		versionId,
+	})
+}
+
+/**
+ * What the release needs or conflicts with: what the creator listed and what
+ * the pack manifest names, and which of the two is empty. Shown while the
+ * release is still pending.
+ */
+export function ReleaseDependencies({
+	versionId,
+}: {
+	versionId: Id<'projectVersions'>
+}) {
+	const data = useReviewDependencies(versionId)
+	if (data === undefined) {
+		return <Skeleton className="h-24 w-full rounded-lg" />
+	}
+	return (
+		<ReviewSection
+			badge={data.items.length || undefined}
+			title="Dependencies"
+		>
+			<DependencyList data={data} />
 		</ReviewSection>
+	)
+}
+
+/** The same list, for one row of a listing's versions table. */
+export function VersionDependencies({
+	versionId,
+}: {
+	versionId: Id<'projectVersions'>
+}) {
+	const data = useReviewDependencies(versionId)
+	return (
+		<section className="space-y-3">
+			<h3 className="font-semibold text-sm">Dependencies</h3>
+			{data === undefined ? (
+				<Skeleton className="h-16 w-full rounded-md" />
+			) : (
+				<div className="rounded-md border bg-card">
+					<DependencyList data={data} />
+				</div>
+			)}
+		</section>
 	)
 }

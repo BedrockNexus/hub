@@ -90,32 +90,64 @@ export const getFileChanges = moderatorQuery({
 	},
 })
 
+const reviewDependency = v.object({
+	kind: v.union(
+		v.literal('required'),
+		v.literal('optional'),
+		v.literal('incompatible'),
+	),
+	source: v.union(v.literal('creator'), v.literal('manifest')),
+	listing: v.union(v.null(), targetSummaryValidator),
+	externalName: v.optional(v.string()),
+	externalUrl: v.optional(v.string()),
+	packUuid: v.optional(v.string()),
+	packVersion: v.optional(v.string()),
+})
+
 /**
  * What a release needs or conflicts with, for the moderator reviewing it:
  * both what the creator declared and what the pack manifest lists. Unlike
  * the public query, it works while the release is still pending.
+ *
+ * `manifestRead` is false when the validator did not report the release's
+ * packs (checked before pack details were kept), so an empty manifest list
+ * means "unknown" rather than "none". `hiddenCount` counts creator-listed
+ * BedrockNexus listings that are no longer public and so are left out.
  */
 export const getDependencies = moderatorQuery({
 	args: { versionId: v.id('projectVersions') },
-	returns: v.array(
-		v.object({
-			kind: v.union(
-				v.literal('required'),
-				v.literal('optional'),
-				v.literal('incompatible'),
-			),
-			source: v.union(v.literal('creator'), v.literal('manifest')),
-			listing: v.union(v.null(), targetSummaryValidator),
-			externalName: v.optional(v.string()),
-			externalUrl: v.optional(v.string()),
-			packUuid: v.optional(v.string()),
-			packVersion: v.optional(v.string()),
-		}),
-	),
+	returns: v.object({
+		items: v.array(reviewDependency),
+		manifestRead: v.boolean(),
+		hiddenCount: v.number(),
+	}),
 	handler: async (ctx, args) => {
 		const version = await ctx.db.get(args.versionId)
-		if (!version) return []
-		return listReleaseDependencies(ctx, version)
+		if (!version) return { items: [], manifestRead: false, hiddenCount: 0 }
+		const [items, rows, pack] = await Promise.all([
+			listReleaseDependencies(ctx, version),
+			ctx.db
+				.query('releaseDependencies')
+				.withIndex('by_versionId', (q) => q.eq('versionId', version._id))
+				.take(200),
+			ctx.db
+				.query('releasePacks')
+				.withIndex('by_versionId', (q) => q.eq('versionId', version._id))
+				.first(),
+		])
+		const declaredListings = rows.filter(
+			(row) =>
+				row.source === 'creator' &&
+				(row.dependencyProjectId || row.dependencyPluginId),
+		).length
+		const shownListings = items.filter(
+			(item) => item.source === 'creator' && item.listing,
+		).length
+		return {
+			items,
+			manifestRead: pack !== null,
+			hiddenCount: Math.max(0, declaredListings - shownListings),
+		}
 	},
 })
 

@@ -49,6 +49,7 @@ import {
 	AutomaticChecks,
 	FileChanges,
 	ReleaseDependencies,
+	VersionDependencies,
 } from './review/release-checks'
 import {
 	ReviewChip,
@@ -147,6 +148,7 @@ function versionRow(
 			['Checks', version.validationStatus ?? 'valid'],
 		],
 		notices: versionNotices(version),
+		details: <VersionDependencies versionId={version._id} />,
 		changelog: (
 			<RichTextViewer
 				content={version.changelog || 'No changelog supplied.'}

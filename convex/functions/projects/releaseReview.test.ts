@@ -212,6 +212,7 @@ describe('comparing release files', () => {
 
 describe('release dependencies in review', () => {
 	const MISSING_PACK = '44444444-4444-4444-8444-444444444444'
+	const OWN_PACK = '55555555-5555-4555-8555-555555555555'
 
 	it('shows a pending release what the creator and the manifest list', async () => {
 		const t = createTest()
@@ -235,9 +236,12 @@ describe('release dependencies in review', () => {
 					externalUrl: 'https://example.com/pack',
 				},
 			])
-			await saveReleasePacks(ctx, version, [], [
-				{ uuid: MISSING_PACK, version: '1.0.0' },
-			])
+			await saveReleasePacks(
+				ctx,
+				version,
+				[{ uuid: OWN_PACK, kind: 'resources' }],
+				[{ uuid: MISSING_PACK, version: '1.0.0' }],
+			)
 		})
 
 		// Not public yet, so the public query has nothing.
@@ -252,7 +256,7 @@ describe('release dependencies in review', () => {
 			{ versionId },
 		)
 		expect(
-			listed.map((item) => ({
+			listed.items.map((item) => ({
 				kind: item.kind,
 				source: item.source,
 				name: item.listing?.name ?? item.externalName ?? item.packUuid,
@@ -264,7 +268,55 @@ describe('release dependencies in review', () => {
 				{ kind: 'required', source: 'manifest', name: MISSING_PACK },
 			]),
 		)
-		expect(listed).toHaveLength(3)
+		expect(listed.items).toHaveLength(3)
+		expect(listed.manifestRead).toBe(true)
+		expect(listed.hiddenCount).toBe(0)
+	})
+
+	it('tells an empty list apart from an unread manifest and hidden listings', async () => {
+		const t = createTest()
+		const moderator = await signIn(t, 'moderator', 'moderator')
+		const library = await insertProject(t, { slug: 'library' })
+		const projectId = await insertProject(t, {
+			slug: 'textures',
+			type: 'resource_pack',
+			moderationStatus: 'pending',
+			status: 'draft',
+		})
+		const nothing = await insertRelease(t, projectId, '1.0.0', {
+			reviewStatus: 'pending',
+		})
+		const hidden = await insertRelease(t, projectId, '1.0.1', {
+			reviewStatus: 'pending',
+		})
+		await t.run(async (ctx) => {
+			const version = await ctx.db.get(hidden)
+			if (!version) throw new Error('missing release')
+			await saveDeclaredDependencies(ctx, version, [
+				{ kind: 'required', projectId: library },
+			])
+			await saveReleasePacks(
+				ctx,
+				version,
+				[{ uuid: OWN_PACK, kind: 'resources' }],
+				[],
+			)
+			// The dependency went private after the release was uploaded.
+			await ctx.db.patch(library, { status: 'draft' })
+		})
+
+		expect(
+			await moderator.query(
+				api.functions.projects.releaseReview.getDependencies,
+				{ versionId: nothing },
+			),
+		).toEqual({ items: [], manifestRead: false, hiddenCount: 0 })
+		expect(
+			await moderator.query(
+				api.functions.projects.releaseReview.getDependencies,
+				{ versionId: hidden },
+			),
+		).toEqual({ items: [], manifestRead: true, hiddenCount: 1 })
 	})
 
 	it('is only for moderators', async () => {

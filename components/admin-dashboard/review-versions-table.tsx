@@ -31,6 +31,8 @@ export interface ReviewVersionRow {
 	facts?: [label: string, value: ReactNode][]
 	/** Moderator feedback, validation errors and other notices. */
 	notices?: ReactNode
+	/** Shown above the changelog, such as what the version depends on. */
+	details?: ReactNode
 	changelog: ReactNode
 	/** Decisions or tools for this one version. */
 	actions?: ReactNode
@@ -160,6 +162,7 @@ function ReviewVersionTableRow({
 							</dl>
 						) : null}
 						{row.notices}
+						{row.details}
 						<section className="space-y-3">
 							<h3 className="font-semibold text-sm">
 								Changelog - {row.version}
