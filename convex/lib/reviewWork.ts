@@ -18,6 +18,8 @@ const DECISIONS: Record<string, string> = {
 	changes: 'Changes requested',
 	flag: 'Listing flagged',
 	unpublish: 'Listing unpublished',
+	// A change request withdrawn before the creator started on it.
+	takeBack: 'Back in review',
 }
 
 function statusText(value: unknown) {
@@ -43,7 +45,7 @@ export async function reviewWork(
 	entry: AdminActionEntry,
 ) {
 	if (
-		!/\.(moderate|approve|reject|changes|requestChanges|flag|unpublish|review)$/.test(
+		!/\.(moderate|approve|reject|changes|requestChanges|flag|unpublish|review|takeBack)$/.test(
 			entry.action,
 		)
 	)

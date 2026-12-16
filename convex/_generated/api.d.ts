@@ -42,6 +42,7 @@ import type * as functions_plugins_workflowTemplates from "../functions/plugins/
 import type * as functions_projects_artifactDelivery from "../functions/projects/artifactDelivery.js";
 import type * as functions_projects_artifactValidation from "../functions/projects/artifactValidation.js";
 import type * as functions_projects_categories from "../functions/projects/categories.js";
+import type * as functions_projects_changeRequests from "../functions/projects/changeRequests.js";
 import type * as functions_projects_gallery from "../functions/projects/gallery.js";
 import type * as functions_projects_index from "../functions/projects/index.js";
 import type * as functions_projects_listing from "../functions/projects/listing.js";
@@ -206,6 +207,7 @@ declare const fullApi: ApiFromModules<{
   "functions/projects/artifactDelivery": typeof functions_projects_artifactDelivery;
   "functions/projects/artifactValidation": typeof functions_projects_artifactValidation;
   "functions/projects/categories": typeof functions_projects_categories;
+  "functions/projects/changeRequests": typeof functions_projects_changeRequests;
   "functions/projects/gallery": typeof functions_projects_gallery;
   "functions/projects/index": typeof functions_projects_index;
   "functions/projects/listing": typeof functions_projects_listing;

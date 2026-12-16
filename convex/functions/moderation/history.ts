@@ -137,6 +137,8 @@ const historyEntry = v.object({
 	hasComparison: v.boolean(),
 })
 function decisionTitle(action: string, changes?: Record<string, string>) {
+	if (action.endsWith('.editFeedback')) return 'Feedback edited'
+	if (action.endsWith('.takeBack')) return 'Change request taken back'
 	if (
 		action.endsWith('.requestChanges') ||
 		action.endsWith('.changes') ||

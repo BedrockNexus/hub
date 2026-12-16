@@ -42,6 +42,7 @@ import {
 	SubmissionHistory,
 	useCurrentComparison,
 } from './admin-submission-history'
+import { ChangeRequestCard } from './review/change-request-card'
 import { ListingDecision, ReleaseDecision } from './review/listing-decision'
 import { ListingPreview } from './review/listing-preview'
 import { ownerLabel } from './review/owner'
@@ -197,6 +198,8 @@ function PublicPageLink({ project }: { project: ProjectReview }) {
 
 function ProjectListingReview({ project }: { project: ProjectReview }) {
 	const nav = useAdminReviewNavigation()
+	// Taking back a change request starts a fresh decision.
+	const [decisionKey, setDecisionKey] = useState(0)
 	const pending = project.submissionStatus === 'pending'
 	const isUpdate = Boolean(project.publishedAt)
 	const revision = project.submissionRevision ?? 0
@@ -331,6 +334,7 @@ function ProjectListingReview({ project }: { project: ProjectReview }) {
 						canApprove={hasVersionFiles}
 						contentId={project._id}
 						contentType="project"
+						key={decisionKey}
 						locked={review.locked}
 						moderationStatus={project.moderationStatus}
 						status={project.status}
@@ -338,7 +342,10 @@ function ProjectListingReview({ project }: { project: ProjectReview }) {
 						submissionStatus={project.submissionStatus}
 						wasPublished={isUpdate}
 					/>
-					<FeedbackCard
+					<ChangeRequestCard
+						onTakenBack={() => setDecisionKey((key) => key + 1)}
+						projectId={project._id}
+						revision={project.submissionRevision}
 						text={
 							project.submissionReason ?? project.moderationReason
 						}

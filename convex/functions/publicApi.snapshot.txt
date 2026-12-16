@@ -54,6 +54,8 @@ mutation functions/plugins/reviews:upsert
 mutation functions/projects/categories:create
 mutation functions/projects/categories:remove
 mutation functions/projects/categories:update
+mutation functions/projects/changeRequests:editFeedback
+mutation functions/projects/changeRequests:takeBack
 mutation functions/projects/gallery:add
 mutation functions/projects/gallery:generateUploadUrl
 mutation functions/projects/gallery:remove
@@ -181,6 +183,7 @@ query    functions/plugins/workflowTemplates:list
 query    functions/plugins/workflowTemplates:status
 query    functions/projects/categories:list
 query    functions/projects/categories:listAdmin
+query    functions/projects/changeRequests:getState
 query    functions/projects/gallery:listMine
 query    functions/projects/gallery:listPublic
 query    functions/projects/listing:browse
