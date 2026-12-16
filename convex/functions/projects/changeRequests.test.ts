@@ -150,7 +150,10 @@ describe('fixing a change request', () => {
 			await moderator.query(api.functions.projects.changeRequests.getState, {
 				id,
 			}),
-		).toEqual({ canTakeBack: false })
+		).toMatchObject({
+			canTakeBack: false,
+			takeBackBlocked: expect.stringContaining('started on the changes'),
+		})
 		await expect(
 			reviewMutation(
 				t,

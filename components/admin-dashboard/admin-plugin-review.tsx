@@ -23,6 +23,7 @@ import {
 	SubmissionHistory,
 	useCurrentComparison,
 } from './admin-submission-history'
+import { ChangeRequestCard } from './review/change-request-card'
 import {
 	ListingDecision,
 	PluginReleaseDecision,
@@ -34,12 +35,7 @@ import {
 	type ReviewTabItem,
 	WaitingChip,
 } from './review/review-layout'
-import {
-	ClaimCard,
-	FactsCard,
-	FeedbackCard,
-	useReviewAssignment,
-} from './review/review-rail'
+import { ClaimCard, FactsCard, useReviewAssignment } from './review/review-rail'
 
 type PluginReview = NonNullable<
 	FunctionReturnType<typeof api.functions.plugins.projects.getAdminReview>
@@ -318,7 +314,10 @@ function PluginReviewPage({ detail }: { detail: PluginReview }) {
 							version={inReview.version}
 						/>
 					) : null}
-					<FeedbackCard
+					<ChangeRequestCard
+						contentId={project._id}
+						contentType="plugin"
+						revision={project.submissionRevision}
 						text={
 							project.submissionReason ?? project.moderationReason
 						}

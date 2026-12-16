@@ -2743,3 +2743,58 @@ describe('plugin descriptions', () => {
 	})
 
 })
+
+describe('fixing a plugin change request', () => {
+	it('edits the feedback on the plugin and its sent-back release, but cannot take it back', async () => {
+		const t = createTest()
+		const f = await createFoundation(t, POCKETMINE)
+		const build = await recordBuild(t, f, 77001)
+		const releaseId = await sendToReview(t, f, build, '1.0.0')
+		await reviewMutation(
+			t,
+			f.moderator.client,
+			api.functions.plugins.publishing.model.requestReviewChanges,
+			{ releaseId, reason: 'Wrong setup notes.' },
+		)
+		const state = await f.moderator.client.query(
+			api.functions.plugins.changeRequests.getState,
+			{ id: f.projectId },
+		)
+		expect(state?.canTakeBack).toBe(false)
+		expect(state?.takeBackBlocked).toContain('cannot be taken back')
+		await expect(
+			reviewMutation(
+				t,
+				f.developer.client,
+				api.functions.plugins.changeRequests.editFeedback,
+				{ id: f.projectId, reason: 'Anything' },
+			),
+		).rejects.toThrow('Moderator role required')
+
+		await reviewMutation(
+			t,
+			f.moderator.client,
+			api.functions.plugins.changeRequests.editFeedback,
+			{ id: f.projectId, reason: 'Add the setup steps to the README.' },
+		)
+		const release = await t.run((ctx) =>
+			ctx.db.get('pluginReleases', releaseId),
+		)
+		expect(release).toMatchObject({
+			status: 'changesRequested',
+			reviewNotes: 'Add the setup steps to the README.',
+		})
+		const mine = await f.developer.client.query(
+			api.functions.plugins.publishing.model.getMine,
+			{ draftId: f.draftId },
+		)
+		expect(mine.moderationNote).toBe('Add the setup steps to the README.')
+		// Still editable after an edit.
+		expect(
+			await f.moderator.client.query(
+				api.functions.plugins.changeRequests.getState,
+				{ id: f.projectId },
+			),
+		).not.toBeNull()
+	})
+})

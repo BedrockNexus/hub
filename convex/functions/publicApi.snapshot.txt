@@ -21,6 +21,7 @@ mutation functions/moderation/work:claim
 mutation functions/plugins/categories:create
 mutation functions/plugins/categories:remove
 mutation functions/plugins/categories:update
+mutation functions/plugins/changeRequests:editFeedback
 mutation functions/plugins/deletion:deleteProject
 mutation functions/plugins/downloads:resolveAndRecord
 mutation functions/plugins/gallery:add
@@ -78,6 +79,8 @@ mutation functions/projects/versions:updateReleaseDetails
 mutation functions/servers/categories:create
 mutation functions/servers/categories:remove
 mutation functions/servers/categories:update
+mutation functions/servers/changeRequests:editFeedback
+mutation functions/servers/changeRequests:takeBack
 mutation functions/servers/gallery:add
 mutation functions/servers/gallery:generateUploadUrl
 mutation functions/servers/gallery:remove
@@ -155,6 +158,7 @@ query    functions/plugins/catalog:listSoftware
 query    functions/plugins/catalog:sitemapEntries
 query    functions/plugins/categories:list
 query    functions/plugins/categories:listAdmin
+query    functions/plugins/changeRequests:getState
 query    functions/plugins/gallery:listMine
 query    functions/plugins/gallery:listPublic
 query    functions/plugins/github/installations:listMine
@@ -210,6 +214,7 @@ query    functions/projects/versions:listPublicDependencies
 query    functions/servers/categories:list
 query    functions/servers/categories:listAdmin
 query    functions/servers/categories:listWithCounts
+query    functions/servers/changeRequests:getState
 query    functions/servers/gallery:listMine
 query    functions/servers/gallery:listPublic
 query    functions/servers/intelligence:getOverview

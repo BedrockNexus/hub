@@ -18,6 +18,7 @@ import type * as functions_moderation_work from "../functions/moderation/work.js
 import type * as functions_plugins_accountDeletion from "../functions/plugins/accountDeletion.js";
 import type * as functions_plugins_catalog from "../functions/plugins/catalog.js";
 import type * as functions_plugins_categories from "../functions/plugins/categories.js";
+import type * as functions_plugins_changeRequests from "../functions/plugins/changeRequests.js";
 import type * as functions_plugins_deletion from "../functions/plugins/deletion.js";
 import type * as functions_plugins_downloads from "../functions/plugins/downloads.js";
 import type * as functions_plugins_gallery from "../functions/plugins/gallery.js";
@@ -52,6 +53,7 @@ import type * as functions_projects_releaseReview from "../functions/projects/re
 import type * as functions_projects_reviews from "../functions/projects/reviews.js";
 import type * as functions_projects_versions from "../functions/projects/versions.js";
 import type * as functions_servers_categories from "../functions/servers/categories.js";
+import type * as functions_servers_changeRequests from "../functions/servers/changeRequests.js";
 import type * as functions_servers_gallery from "../functions/servers/gallery.js";
 import type * as functions_servers_index from "../functions/servers/index.js";
 import type * as functions_servers_intelligence from "../functions/servers/intelligence.js";
@@ -100,6 +102,7 @@ import type * as lib_audit from "../lib/audit.js";
 import type * as lib_authProxy from "../lib/authProxy.js";
 import type * as lib_backgroundJobs from "../lib/backgroundJobs.js";
 import type * as lib_categoryCounts from "../lib/categoryCounts.js";
+import type * as lib_changeRequests from "../lib/changeRequests.js";
 import type * as lib_contentOwnership from "../lib/contentOwnership.js";
 import type * as lib_contentReferences from "../lib/contentReferences.js";
 import type * as lib_contentValidation from "../lib/contentValidation.js";
@@ -183,6 +186,7 @@ declare const fullApi: ApiFromModules<{
   "functions/plugins/accountDeletion": typeof functions_plugins_accountDeletion;
   "functions/plugins/catalog": typeof functions_plugins_catalog;
   "functions/plugins/categories": typeof functions_plugins_categories;
+  "functions/plugins/changeRequests": typeof functions_plugins_changeRequests;
   "functions/plugins/deletion": typeof functions_plugins_deletion;
   "functions/plugins/downloads": typeof functions_plugins_downloads;
   "functions/plugins/gallery": typeof functions_plugins_gallery;
@@ -217,6 +221,7 @@ declare const fullApi: ApiFromModules<{
   "functions/projects/reviews": typeof functions_projects_reviews;
   "functions/projects/versions": typeof functions_projects_versions;
   "functions/servers/categories": typeof functions_servers_categories;
+  "functions/servers/changeRequests": typeof functions_servers_changeRequests;
   "functions/servers/gallery": typeof functions_servers_gallery;
   "functions/servers/index": typeof functions_servers_index;
   "functions/servers/intelligence": typeof functions_servers_intelligence;
@@ -265,6 +270,7 @@ declare const fullApi: ApiFromModules<{
   "lib/authProxy": typeof lib_authProxy;
   "lib/backgroundJobs": typeof lib_backgroundJobs;
   "lib/categoryCounts": typeof lib_categoryCounts;
+  "lib/changeRequests": typeof lib_changeRequests;
   "lib/contentOwnership": typeof lib_contentOwnership;
   "lib/contentReferences": typeof lib_contentReferences;
   "lib/contentValidation": typeof lib_contentValidation;

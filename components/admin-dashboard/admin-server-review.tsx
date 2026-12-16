@@ -2,7 +2,7 @@
 
 import { useQuery } from 'convex/react'
 import type { FunctionReturnType } from 'convex/server'
-import type { ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 import {
 	LifecycleStatusBadge,
 	ModerationStatusBadge,
@@ -18,6 +18,7 @@ import {
 	SubmissionHistory,
 	useCurrentComparison,
 } from './admin-submission-history'
+import { ChangeRequestCard } from './review/change-request-card'
 import { ListingDecision } from './review/listing-decision'
 import { ListingPreview } from './review/listing-preview'
 import { ownerLabel } from './review/owner'
@@ -27,12 +28,7 @@ import {
 	type ReviewTabItem,
 	WaitingChip,
 } from './review/review-layout'
-import {
-	ClaimCard,
-	FactsCard,
-	FeedbackCard,
-	useReviewAssignment,
-} from './review/review-rail'
+import { ClaimCard, FactsCard, useReviewAssignment } from './review/review-rail'
 
 type ServerReview = NonNullable<
 	FunctionReturnType<typeof api.functions.servers.servers.getAdminReview>
@@ -74,6 +70,8 @@ export function AdminServerReview({ serverId }: { serverId: string }) {
 
 function ServerReviewPage({ server }: { server: ServerReview }) {
 	const nav = useAdminReviewNavigation()
+	// Taking back a change request starts a fresh decision.
+	const [decisionKey, setDecisionKey] = useState(0)
 	const pending = server.submissionStatus === 'pending'
 	const isUpdate = Boolean(server.publishedAt)
 	const revision = server.submissionRevision ?? 0
@@ -196,6 +194,7 @@ function ServerReviewPage({ server }: { server: ServerReview }) {
 						canApprove
 						contentId={server._id}
 						contentType="server"
+						key={decisionKey}
 						locked={review.locked}
 						moderationStatus={server.moderationStatus}
 						status={server.status}
@@ -203,7 +202,11 @@ function ServerReviewPage({ server }: { server: ServerReview }) {
 						submissionStatus={server.submissionStatus}
 						wasPublished={isUpdate}
 					/>
-					<FeedbackCard
+					<ChangeRequestCard
+						contentId={server._id}
+						contentType="server"
+						onTakenBack={() => setDecisionKey((key) => key + 1)}
+						revision={server.submissionRevision}
 						text={
 							server.submissionReason ?? server.moderationReason
 						}

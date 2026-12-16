@@ -343,8 +343,9 @@ function ProjectListingReview({ project }: { project: ProjectReview }) {
 						wasPublished={isUpdate}
 					/>
 					<ChangeRequestCard
+						contentId={project._id}
+						contentType="project"
 						onTakenBack={() => setDecisionKey((key) => key + 1)}
-						projectId={project._id}
 						revision={project.submissionRevision}
 						text={
 							project.submissionReason ?? project.moderationReason

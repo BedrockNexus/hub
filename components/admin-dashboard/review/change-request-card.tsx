@@ -74,29 +74,90 @@ function FeedbackEditor({
 	)
 }
 
+type ChangeRequestTarget =
+	| { contentType: 'project'; contentId: Id<'projects'> }
+	| { contentType: 'server'; contentId: Id<'servers'> }
+	| { contentType: 'plugin'; contentId: Id<'plugins'> }
+
+/** The state and actions for one listing's change request. */
+function useChangeRequest(target: ChangeRequestTarget) {
+	const projects = api.functions.projects.changeRequests
+	const servers = api.functions.servers.changeRequests
+	const plugins = api.functions.plugins.changeRequests
+	const projectState = useQuery(
+		projects.getState,
+		target.contentType === 'project' ? { id: target.contentId } : 'skip',
+	)
+	const serverState = useQuery(
+		servers.getState,
+		target.contentType === 'server' ? { id: target.contentId } : 'skip',
+	)
+	const pluginState = useQuery(
+		plugins.getState,
+		target.contentType === 'plugin' ? { id: target.contentId } : 'skip',
+	)
+	const editProject = useMutation(projects.editFeedback)
+	const editServer = useMutation(servers.editFeedback)
+	const editPlugin = useMutation(plugins.editFeedback)
+	const takeBackProject = useMutation(projects.takeBack)
+	const takeBackServer = useMutation(servers.takeBack)
+
+	const edit = (reason: string, expectedRevision?: number) => {
+		if (target.contentType === 'project') {
+			return editProject({
+				id: target.contentId,
+				reason,
+				expectedRevision,
+			})
+		}
+		if (target.contentType === 'server') {
+			return editServer({
+				id: target.contentId,
+				reason,
+				expectedRevision,
+			})
+		}
+		return editPlugin({ id: target.contentId, reason, expectedRevision })
+	}
+	const takeBack =
+		target.contentType === 'plugin'
+			? undefined
+			: (expectedRevision?: number) =>
+					target.contentType === 'project'
+						? takeBackProject({
+								id: target.contentId,
+								expectedRevision,
+							})
+						: takeBackServer({
+								id: target.contentId,
+								expectedRevision,
+							})
+	return {
+		state: projectState ?? serverState ?? pluginState,
+		edit,
+		takeBack,
+	}
+}
+
 /**
  * The feedback the creator was last given. While a change request is still
- * with the creator, it can be corrected or taken back from here.
+ * with the creator, it can be corrected, and for add-ons, resource packs and
+ * servers taken back, from here.
  */
 export function ChangeRequestCard({
-	projectId,
 	revision,
 	text,
 	onTakenBack,
-}: {
-	projectId: Id<'projects'>
+	...target
+}: ChangeRequestTarget & {
 	revision?: number
 	text?: string
 	/** Called after the submission returned to the review queue. */
-	onTakenBack: () => void
+	onTakenBack?: () => void
 }) {
-	const state = useQuery(api.functions.projects.changeRequests.getState, {
-		id: projectId,
-	})
-	const editFeedback = useMutation(
-		api.functions.projects.changeRequests.editFeedback,
+	const { state, edit, takeBack } = useChangeRequest(
+		target as ChangeRequestTarget,
 	)
-	const takeBack = useMutation(api.functions.projects.changeRequests.takeBack)
 	const [editing, setEditing] = useState(false)
 	const [busy, setBusy] = useState(false)
 
@@ -106,11 +167,7 @@ export function ChangeRequestCard({
 
 	const save = async (message: string) => {
 		try {
-			await editFeedback({
-				id: projectId,
-				expectedRevision: revision,
-				reason: message,
-			})
+			await edit(message, revision)
 			setEditing(false)
 			toast.success('Feedback updated. The creator sees the new message.')
 		} catch (error) {
@@ -118,11 +175,14 @@ export function ChangeRequestCard({
 		}
 	}
 	const withdraw = async () => {
+		if (!takeBack) {
+			return
+		}
 		setBusy(true)
 		try {
-			await takeBack({ id: projectId, expectedRevision: revision })
+			await takeBack(revision)
 			toast.success('Taken back. It is in the review queue again.')
-			onTakenBack()
+			onTakenBack?.()
 		} catch (error) {
 			toast.error(userFacingError(error, 'Could not take it back'))
 		} finally {
@@ -152,44 +212,47 @@ export function ChangeRequestCard({
 						>
 							Edit feedback
 						</Button>
-						<AlertDialog>
-							<AlertDialogTrigger
-								disabled={busy || !state.canTakeBack}
-								render={<Button variant="outline" />}
-							>
-								{busy ? <Spinner className="size-4" /> : null}
-								Take back
-							</AlertDialogTrigger>
-							<AlertDialogContent>
-								<AlertDialogHeader>
-									<AlertDialogTitle>
-										Take back this change request?
-									</AlertDialogTitle>
-									<AlertDialogDescription>
-										The submission goes back to the review
-										queue as it was, so you or another
-										moderator can decide again. The creator
-										is told it is back in review.
-									</AlertDialogDescription>
-								</AlertDialogHeader>
-								<AlertDialogFooter>
-									<AlertDialogCancel>
-										Cancel
-									</AlertDialogCancel>
-									<AlertDialogAction onClick={withdraw}>
-										Take back
-									</AlertDialogAction>
-								</AlertDialogFooter>
-							</AlertDialogContent>
-						</AlertDialog>
+						{takeBack ? (
+							<AlertDialog>
+								<AlertDialogTrigger
+									disabled={busy || !state.canTakeBack}
+									render={<Button variant="outline" />}
+								>
+									{busy ? (
+										<Spinner className="size-4" />
+									) : null}
+									Take back
+								</AlertDialogTrigger>
+								<AlertDialogContent>
+									<AlertDialogHeader>
+										<AlertDialogTitle>
+											Take back this change request?
+										</AlertDialogTitle>
+										<AlertDialogDescription>
+											The submission goes back to the
+											review queue as it was, so you or
+											another moderator can decide again.
+											The creator is told it is back in
+											review.
+										</AlertDialogDescription>
+									</AlertDialogHeader>
+									<AlertDialogFooter>
+										<AlertDialogCancel>
+											Cancel
+										</AlertDialogCancel>
+										<AlertDialogAction onClick={withdraw}>
+											Take back
+										</AlertDialogAction>
+									</AlertDialogFooter>
+								</AlertDialogContent>
+							</AlertDialog>
+						) : null}
 					</div>
-					{state.canTakeBack ? null : (
+					{state.takeBackBlocked ? (
 						<p className="text-[13px] text-muted-foreground">
-							The creator has started on the changes, so this can
-							no longer be taken back. You can still edit the
-							feedback.
+							{state.takeBackBlocked}
 						</p>
-					)}
+					) : null}
 				</>
 			)}
 		</RailCard>

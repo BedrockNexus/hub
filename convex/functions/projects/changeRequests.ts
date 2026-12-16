@@ -1,96 +1,28 @@
 import { ConvexError, v } from 'convex/values'
-import type { Doc } from '../../_generated/dataModel'
-import type { QueryCtx } from '../../_generated/server'
 import { afterProjectWrite } from '../../lib/activity'
 import { recordAdminAction } from '../../lib/audit'
-import { moderatorMutation, moderatorQuery } from '../../lib/functions'
-import { isAffiliatedWithContent } from '../../lib/permissions'
 import {
-	assertReviewRevision,
-	hasApprovedListing,
-	moderationReason,
-} from '../../lib/submissions'
+	assertCanTakeBack,
+	assertChangeRequest,
+	changeRequestState,
+	changeRequestStateValidator,
+	feedbackPatch,
+} from '../../lib/changeRequests'
+import { moderatorMutation, moderatorQuery } from '../../lib/functions'
+import { hasApprovedListing } from '../../lib/submissions'
 
-/**
- * Fixing a "Request changes" decision on an add-on or resource pack while it
- * is still with the creator: editing the message, or taking the decision
- * back so the submission returns to the review queue as it was.
- */
-
-/** Decisions whose feedback can still be edited or taken back. */
-const CHANGE_REQUEST_ACTIONS = new Set([
-	'project.requestChanges',
-	'project.editFeedback',
-])
-
-/**
- * Whether the listing's latest decision is a change request the creator has
- * not resubmitted. `canTakeBack` is false once the creator edited anything:
- * every creator write moves `updatedAt` past the decision's `moderatedAt`.
- */
-export async function changeRequestState(
-	ctx: QueryCtx,
-	item: Doc<'projects'>,
-): Promise<{ canTakeBack: boolean } | null> {
-	if (
-		item.submissionStatus !== 'changes_requested' ||
-		item.moderationStatus === 'rejected'
-	)
-		return null
-	const events = await ctx.db
-		.query('moderationEvents')
-		.withIndex('by_contentId_and_createdAt', (q) =>
-			q.eq('contentId', item._id),
-		)
-		.order('desc')
-		.take(50)
-	// Unpublishing and flagging also leave `changes_requested`; only a change
-	// request qualifies.
-	const last = events.find(
-		(event) =>
-			event.scope === 'listing' &&
-			(event.kind === 'decision' || event.kind === 'submission'),
-	)
-	if (last?.kind !== 'decision' || !CHANGE_REQUEST_ACTIONS.has(last.action))
-		return null
-	return {
-		canTakeBack:
-			item.moderatedAt !== undefined && item.updatedAt === item.moderatedAt,
-	}
-}
-
-async function loadChangeRequest(
-	ctx: QueryCtx & { moderator: { _id: string } },
-	id: Doc<'projects'>['_id'],
-	expectedRevision: number | undefined,
-) {
-	const item = await ctx.db.get(id)
-	if (!item) throw new ConvexError('Project not found')
-	assertReviewRevision(item, expectedRevision)
-	const state = await changeRequestState(ctx, item)
-	if (!state)
-		throw new ConvexError(
-			'Only a change request the creator has not resubmitted can be changed',
-		)
-	if (await isAffiliatedWithContent(ctx, item, ctx.moderator._id))
-		throw new ConvexError('Ask another admin to review your own project')
-	return { item, state }
-}
+/** Fixing a change request on an add-on or resource pack (lib/changeRequests). */
 
 export const getState = moderatorQuery({
 	args: { id: v.id('projects') },
-	returns: v.union(v.null(), v.object({ canTakeBack: v.boolean() })),
+	returns: v.union(v.null(), changeRequestStateValidator),
 	handler: async (ctx, args) => {
 		const item = await ctx.db.get(args.id)
-		return item ? changeRequestState(ctx, item) : null
+		return item ? changeRequestState(ctx, 'project', item) : null
 	},
 })
 
-/**
- * Replaces the message the creator was sent. No new notification: the
- * creator reads the message on their dashboard, where it is now corrected.
- * The decision's time is kept so this cannot re-enable taking it back.
- */
+/** Replaces the message the creator was sent, without a new notification. */
 export const editFeedback = moderatorMutation({
 	args: {
 		id: v.id('projects'),
@@ -99,27 +31,25 @@ export const editFeedback = moderatorMutation({
 	},
 	returns: v.null(),
 	handler: async (ctx, args) => {
-		const { item } = await loadChangeRequest(
+		const item = await ctx.db.get(args.id)
+		if (!item) throw new ConvexError('Project not found')
+		await assertChangeRequest(
 			ctx,
-			args.id,
+			'project',
+			item,
 			args.expectedRevision,
+			ctx.moderator._id,
 		)
-		const reason = moderationReason(args.reason)
-		const previous = item.submissionReason ?? item.moderationReason
-		if (reason === previous) return null
-		await ctx.db.patch(item._id, {
-			submissionReason: reason,
-			...(item.moderationReason === previous
-				? { moderationReason: reason }
-				: {}),
-		})
+		const edit = feedbackPatch(item, args.reason)
+		if (!edit) return null
+		await ctx.db.patch(item._id, edit.patch)
 		await recordAdminAction(ctx, ctx.moderator._id, {
 			action: 'project.editFeedback',
 			targetType: 'project',
 			targetId: item._id,
 			targetLabel: item.name,
-			changes: { previousReason: previous },
-			reason,
+			changes: { previousReason: edit.previous },
+			reason: edit.reason,
 		})
 		return null
 	},
@@ -137,15 +67,17 @@ export const takeBack = moderatorMutation({
 	},
 	returns: v.null(),
 	handler: async (ctx, args) => {
-		const { item, state } = await loadChangeRequest(
-			ctx,
-			args.id,
-			args.expectedRevision,
+		const item = await ctx.db.get(args.id)
+		if (!item) throw new ConvexError('Project not found')
+		assertCanTakeBack(
+			await assertChangeRequest(
+				ctx,
+				'project',
+				item,
+				args.expectedRevision,
+				ctx.moderator._id,
+			),
 		)
-		if (!state.canTakeBack)
-			throw new ConvexError(
-				'The creator has already started on the changes, so this can no longer be taken back. Edit the feedback instead.',
-			)
 		const now = Date.now()
 		// A live listing kept its status; a submission that was never public
 		// goes back to waiting for review, as submitting left it.
