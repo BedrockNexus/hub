@@ -267,6 +267,66 @@ describe('repository workflow catalog', () => {
 		).rejects.toThrow('cannot change its server software or mod loader')
 	})
 
+	it('skips a scheduled refresh of an unchanged commit, but not an admin refresh', async () => {
+		const { t, admin } = await fixture()
+		const packet = (line: string) =>
+			(Buffer.byteLength(line) + 4).toString(16).padStart(4, '0') + line
+		let main = A
+		let urls: string[] = []
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (url: string) => {
+				urls.push(url)
+				if (url.includes('/info/refs?'))
+					return new Response(
+						`${packet('# service=git-upload-pack\n')}0000${packet(`${main} refs/heads/main\n`)}0000`,
+					)
+				if (url.endsWith('/templates/index.json'))
+					return Response.json({ schemaVersion: 1, templates: [entry] })
+				return new Response(TEST_WORKFLOW_TEMPLATE)
+			}),
+		)
+		const state = () =>
+			t.run((ctx) => ctx.db.query('pluginWorkflowCatalogState').first())
+		const ready = async (lastError?: string) => {
+			urls = []
+			const row = await state()
+			await t.run((ctx) =>
+				ctx.db.patch(row!._id, {
+					lastAttemptAt: 0,
+					lastSyncedAt: 1,
+					lastError,
+				}),
+			)
+		}
+		const scheduled = () =>
+			t.action(
+				internal.functions.plugins.workflowCatalog.refreshScheduled,
+				{},
+			)
+		// Nothing applied yet, so the first scheduled run does everything.
+		expect(await scheduled()).toEqual({ updated: 1, retired: 0, commit: A })
+		expect(urls).toHaveLength(3)
+
+		// Same commit: one request, and an earlier error is cleared.
+		await ready('HTTP 503')
+		expect(await scheduled()).toEqual({ updated: 0, retired: 0, commit: A })
+		expect(urls).toHaveLength(1)
+		const checked = await state()
+		expect(checked?.lastSyncedAt).toBeGreaterThan(1)
+		expect(checked?.lastError).toBeUndefined()
+
+		await ready()
+		await admin.action(api.functions.plugins.workflowCatalog.refresh, {})
+		expect(urls).toHaveLength(3)
+
+		await ready()
+		main = B
+		expect(await scheduled()).toMatchObject({ commit: B })
+		expect(urls).toHaveLength(3)
+		expect((await state())?.sourceCommit).toBe(B)
+	})
+
 	it('throttles refreshes and rejects late results from older requests', async () => {
 		const { t, admin } = await fixture()
 		const first = await start(t)

@@ -7,8 +7,10 @@ and create the matching server software before adding an entry.
 
 Convex's scheduled `functions/plugins/workflowCatalog:refreshScheduled` action
 runs every 15 minutes. It resolves `main` to a full commit through Git's public
-HTTP reference discovery, then fetches the index
-and all YAML from that commit. Responses, paths and entry counts are bounded;
+HTTP reference discovery. When that commit is already applied it stops there and
+only records the check; otherwise it fetches the index
+and all YAML from that commit. **Refresh catalog** always does the full refresh,
+for example after a change to the template validator. Responses, paths and entry counts are bounded;
 every workflow must pass the existing managed-template validator before the
 cache is updated in one transaction. Reference discovery uses the standard
 [Git HTTP protocol](https://git-scm.com/docs/http-protocol), avoiding the shared

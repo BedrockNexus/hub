@@ -91,13 +91,17 @@ export function parseGitMainCommit(advertisement: Uint8Array): string {
 	return commit
 }
 
-export async function fetchRepositoryCatalog() {
-	const commit = parseGitMainCommit(
+export async function fetchMainCommit() {
+	return parseGitMainCommit(
 		await fetchBytes(
 			`https://github.com/${WORKFLOW_REPOSITORY}.git/info/refs?service=git-upload-pack`,
 			65_536,
 		),
 	)
+}
+
+/** The index and every template, all read at one commit. */
+export async function fetchRepositoryCatalog(commit: string) {
 	const base = `https://raw.githubusercontent.com/${WORKFLOW_REPOSITORY}/${commit}/`
 	const entries = parseWorkflowCatalog(
 		JSON.parse(await fetchText(`${base}templates/index.json`, 32_768)),
@@ -114,6 +118,7 @@ export async function fetchRepositoryCatalog() {
 
 async function synchronize(
 	ctx: ActionCtx,
+	{ skipUnchanged }: { skipUnchanged: boolean },
 ): Promise<{ updated: number; retired: number; commit: string } | null> {
 	const generation: number | null = await ctx.runMutation(
 		internal.functions.plugins.workflowTemplates.beginRefresh,
@@ -121,7 +126,15 @@ async function synchronize(
 	)
 	if (generation === null) return null
 	try {
-		const catalog = await fetchRepositoryCatalog()
+		const commit = await fetchMainCommit()
+		if (skipUnchanged) {
+			const unchanged: boolean = await ctx.runMutation(
+				internal.functions.plugins.workflowTemplates.confirmUnchanged,
+				{ generation, commit },
+			)
+			if (unchanged) return { updated: 0, retired: 0, commit }
+		}
+		const catalog = await fetchRepositoryCatalog(commit)
 		return await ctx.runMutation(
 			internal.functions.plugins.workflowTemplates.applyCatalog,
 			{ generation, ...catalog },
@@ -147,6 +160,7 @@ const refreshResult = v.union(
 	v.object({ updated: v.number(), retired: v.number(), commit: v.string() }),
 )
 
+/** An admin's refresh always fetches and applies the whole catalog. */
 export const refresh = action({
 	args: {},
 	returns: refreshResult,
@@ -155,13 +169,16 @@ export const refresh = action({
 			internal.functions.plugins.workflowTemplates.authorizeRefresh,
 			{},
 		)
-		return await synchronize(ctx)
+		return await synchronize(ctx, { skipUnchanged: false })
 	},
 })
 
+/** The 15-minute refresh stops early when the repository has not changed. */
 export const refreshScheduled = internalAction({
 	args: {},
 	returns: refreshResult,
 	handler: async (ctx) =>
-		backgroundJobsPaused() ? null : await synchronize(ctx),
+		backgroundJobsPaused()
+			? null
+			: await synchronize(ctx, { skipUnchanged: true }),
 })

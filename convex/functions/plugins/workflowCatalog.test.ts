@@ -2,7 +2,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TEST_WORKFLOW_TEMPLATE } from '../../../lib/plugins/workflow-templates.fixtures'
 import { parseWorkflowCatalog } from '../../../lib/plugins/workflow-catalog'
-import { fetchRepositoryCatalog, parseGitMainCommit } from './workflowCatalog'
+import {
+	fetchMainCommit,
+	fetchRepositoryCatalog,
+	parseGitMainCommit,
+} from './workflowCatalog'
 
 const commit = 'a'.repeat(40)
 function packet(line: string) {
@@ -54,7 +58,7 @@ describe('official repository fetching', () => {
 				return new Response(TEST_WORKFLOW_TEMPLATE)
 			}),
 		)
-		expect(await fetchRepositoryCatalog()).toEqual({
+		expect(await fetchRepositoryCatalog(await fetchMainCommit())).toEqual({
 			commit,
 			templates: [{ ...entry, content: TEST_WORKFLOW_TEMPLATE }],
 		})
@@ -88,7 +92,8 @@ describe('official repository fetching', () => {
 			'fetch',
 			vi.fn(async () => new Response('down', { status: 503 })),
 		)
-		await expect(fetchRepositoryCatalog()).rejects.toThrow('HTTP 503')
+		await expect(fetchMainCommit()).rejects.toThrow('HTTP 503')
+		await expect(fetchRepositoryCatalog(commit)).rejects.toThrow('HTTP 503')
 		vi.stubGlobal(
 			'fetch',
 			vi.fn(async (url: string) => {
@@ -102,7 +107,7 @@ describe('official repository fetching', () => {
 				return new Response('x'.repeat(64_001))
 			}),
 		)
-		await expect(fetchRepositoryCatalog()).rejects.toThrow('size limit')
+		await expect(fetchRepositoryCatalog(commit)).rejects.toThrow('size limit')
 		vi.stubGlobal(
 			'fetch',
 			vi.fn(async (url: string) => {
@@ -116,7 +121,7 @@ describe('official repository fetching', () => {
 				return new Response('name: Invalid build')
 			}),
 		)
-		await expect(fetchRepositoryCatalog()).rejects.toThrow(
+		await expect(fetchRepositoryCatalog(commit)).rejects.toThrow(
 			'{{package_name}}',
 		)
 	})

@@ -121,6 +121,33 @@ export const recordRefreshError = internalMutation({
 	},
 })
 
+/**
+ * Finishes a refresh early when this commit is already applied, so an
+ * unchanged repository costs one small write instead of every template.
+ * Returns false when the catalog still has to be fetched and applied.
+ */
+export const confirmUnchanged = internalMutation({
+	args: { generation: v.number(), commit: v.string() },
+	returns: v.boolean(),
+	handler: async (ctx, args) => {
+		const state = await ctx.db
+			.query('pluginWorkflowCatalogState')
+			.withIndex('by_key', (q) => q.eq('key', WORKFLOW_REPOSITORY))
+			.unique()
+		if (
+			!state ||
+			state.generation !== args.generation ||
+			state.sourceCommit !== args.commit
+		)
+			return false
+		await ctx.db.patch(state._id, {
+			lastSyncedAt: Date.now(),
+			lastError: undefined,
+		})
+		return true
+	},
+})
+
 export const applyCatalog = internalMutation({
 	args: {
 		generation: v.number(),
