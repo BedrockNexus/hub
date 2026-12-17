@@ -7,7 +7,11 @@ import {
 	internalQuery,
 	type MutationCtx,
 } from '../../_generated/server'
-import { isApprovedRelease, isPublicRelease } from '../../lib/projectReleases'
+import {
+	isApprovedRelease,
+	isPublicRelease,
+	releaseFileLocation,
+} from '../../lib/projectReleases'
 import { syncProject } from '../../lib/discovery'
 import { cdnR2, uploadsR2 } from '../../lib/r2'
 import { normalizeProjectType } from '../../../lib/project-artifacts'
@@ -202,7 +206,8 @@ export const getVersionForPromotion = internalQuery({
 			!version ||
 			version.validationStatus !== 'valid' ||
 			!isApprovedRelease(version) ||
-			version.deletionRequestedAt
+			version.deletionRequestedAt ||
+			version.fileMissingAt !== undefined
 		) return null
 		const project = await ctx.db.get(version.projectId)
 		if (
@@ -212,6 +217,52 @@ export const getVersionForPromotion = internalQuery({
 		) return null
 		if (version.cdnR2Key) return null
 		return { project, version }
+	},
+})
+
+/** What a creator is told when their release's file is gone. */
+export const FILE_MISSING_DETAIL =
+	'File missing from storage. Upload this version again'
+
+/**
+ * Records whether a release's file was found in storage (artifactDelivery).
+ * The first time it is missing, the release is marked and its creator is
+ * told to upload it again; a file found again clears the mark.
+ */
+export const recordFileCheck = internalMutation({
+	args: {
+		versionId: v.id('projectVersions'),
+		key: v.string(),
+		present: v.boolean(),
+	},
+	returns: v.null(),
+	handler: async (ctx, args) => {
+		const version = await ctx.db.get(args.versionId)
+		if (!version || version.deletionRequestedAt) return null
+		// The release moved (promoted or demoted) while it was being checked.
+		if (releaseFileLocation(version).key !== args.key) return null
+		if (args.present) {
+			if (version.fileMissingAt !== undefined) {
+				await ctx.db.patch(version._id, { fileMissingAt: undefined })
+			}
+			return null
+		}
+		if (version.fileMissingAt !== undefined) return null
+		const now = Date.now()
+		await ctx.db.patch(version._id, { fileMissingAt: now })
+		const project = await ctx.db.get(version.projectId)
+		if (!project) return null
+		await ctx.db.insert('notifications', {
+			userId: project.createdBy,
+			kind: 'review',
+			eventKey: `file-missing:${version._id}:${now}`,
+			subjectType: 'project',
+			subjectId: project._id,
+			version: version.version,
+			detail: FILE_MISSING_DETAIL,
+			createdAt: now,
+		})
+		return null
 	},
 })
 

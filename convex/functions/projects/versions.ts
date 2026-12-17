@@ -120,7 +120,9 @@ function toCreatorRelease(
 		validationError: version.validationError,
 		reviewStatus: version.reviewStatus,
 		reviewReason: version.reviewReason,
-		downloadUrl: isValidatedRelease(version)
+		fileMissing: version.fileMissingAt !== undefined,
+		downloadUrl:
+			isValidatedRelease(version) && version.fileMissingAt === undefined
 			? contentDownloadHref(
 					project.type,
 					projectReference(project.type, project._id, project.publicId),
@@ -342,6 +344,11 @@ export const reviewRelease = moderatorMutation({
 			version.validationStatus !== 'valid'
 		) {
 			throw new ConvexError('Only validated releases can be approved')
+		}
+		if (args.decision === 'approved' && version.fileMissingAt !== undefined) {
+			throw new ConvexError(
+				"This release's file is missing from storage, so it cannot be approved. Its creator has been asked to upload it again.",
+			)
 		}
 
 		await ctx.db.patch(version._id, {

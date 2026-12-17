@@ -270,11 +270,13 @@ export function ReleaseDecision({
 	versionId,
 	version,
 	canApprove,
+	approveDisabledReason = 'The file has not passed the automatic checks.',
 	locked,
 }: {
 	versionId: Id<'projectVersions'>
 	version: string
 	canApprove: boolean
+	approveDisabledReason?: string
 	locked?: string
 }) {
 	const reviewRelease = useMutation(
@@ -300,9 +302,7 @@ export function ReleaseDecision({
 					tone: 'approve',
 					submit: `Approve ${version}`,
 					message: 'none',
-					unavailable: canApprove
-						? undefined
-						: 'The file has not passed the automatic checks.',
+					unavailable: canApprove ? undefined : approveDisabledReason,
 					done: `${version} is approved and can be downloaded now.`,
 				},
 				{

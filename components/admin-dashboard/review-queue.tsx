@@ -24,6 +24,7 @@ import { OVERDUE_AFTER, waitingTime } from '@/lib/moderation-time'
 import { formatBytes } from '@/lib/plugins/format-registry'
 import { userFacingError } from '@/lib/user-facing-error'
 import { cn } from '@/lib/utils'
+import { MissingFiles } from './review/missing-files'
 import { ReviewIcon } from './review/review-layout'
 import type { ReviewContentId } from './review/review-rail'
 
@@ -455,6 +456,8 @@ export function ReviewQueue() {
 					value={rows.filter((row) => row.mine).length}
 				/>
 			</div>
+
+			<MissingFiles />
 
 			<DataTable
 				aria-label="Submissions waiting for review"

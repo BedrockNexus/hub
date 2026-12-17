@@ -4,7 +4,10 @@ import type { Doc } from '../../_generated/dataModel'
 import { action, type QueryCtx } from '../../_generated/server'
 import { moderatorQuery } from '../../lib/functions'
 import { cdnR2, uploadsR2 } from '../../lib/r2'
-import { isPublicRelease } from '../../lib/projectReleases'
+import {
+	isPublicRelease,
+	releaseFileLocation,
+} from '../../lib/projectReleases'
 import { listReleaseDependencies } from '../../lib/releaseDependencies'
 import { targetSummaryValidator } from '../../lib/targetSummaries'
 import { compareFiles } from '../../lib/projectVersionFiles'
@@ -163,8 +166,7 @@ export const getReleaseFile = moderatorQuery({
 	handler: async (ctx, args) => {
 		const version = await ctx.db.get(args.versionId)
 		if (!version) return null
-		if (version.uploadR2Key) return { bucket: 'uploads' as const, key: version.uploadR2Key }
-		return { bucket: 'cdn' as const, key: version.cdnR2Key ?? version.r2Key }
+		return releaseFileLocation(version)
 	},
 })
 

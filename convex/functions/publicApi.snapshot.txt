@@ -8,6 +8,7 @@ action   functions/plugins/publishing/actions:installWorkflow
 action   functions/plugins/publishing/actions:startFromRepository
 action   functions/plugins/publishing/actions:syncBuilds
 action   functions/plugins/workflowCatalog:refresh
+action   functions/projects/artifactDelivery:checkFile
 action   functions/projects/artifactDelivery:remove
 action   functions/projects/releaseReview:getReleaseDownloadUrl
 action   functions/servers/software:confirmLogoUpload
@@ -148,6 +149,7 @@ query    functions/moderation/history:getComparison
 query    functions/moderation/history:getCurrentComparison
 query    functions/moderation/history:list
 query    functions/moderation/work:assignment
+query    functions/moderation/work:missingFiles
 query    functions/moderation/work:queue
 query    functions/plugins/catalog:explore
 query    functions/plugins/catalog:getProject

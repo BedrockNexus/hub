@@ -298,6 +298,10 @@ export const tables = {
 		downloads: v.number(),
 
 		publishedAt: v.optional(v.number()),
+		// When the file was found missing from storage (artifactDelivery
+		// checks it before going live and when a moderator opens it). Such a
+		// release cannot be approved or downloaded; its creator is told once.
+		fileMissingAt: v.optional(v.number()),
 		deletionRequestedAt: v.optional(v.number()),
 		createdAt: v.number(),
 	})
@@ -312,7 +316,8 @@ export const tables = {
 		.index('by_standalone_review_pending', [
 			'standaloneReviewPending',
 			'createdAt',
-		]),
+		])
+		.index('by_file_missing_at', ['fileMissingAt']),
 
 	/**
 	 * The packs inside a release, from their manifests (validator). Lets

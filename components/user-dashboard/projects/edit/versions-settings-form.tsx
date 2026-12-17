@@ -8,6 +8,7 @@ import {
 } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { useAction, useMutation, useQuery } from 'convex/react'
+import type { FunctionReturnType } from 'convex/server'
 import Link from 'next/link'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -134,6 +135,54 @@ function RetryValidationButton({
 	)
 }
 
+type CreatorRelease = NonNullable<
+	FunctionReturnType<typeof api.functions.projects.versions.list>
+>[number]
+
+/** A version's number, its badges, and a note when its file was lost. */
+function VersionStatus({ version }: { version: CreatorRelease }) {
+	return (
+		<>
+			<div className="flex items-center gap-2">
+				<span className="font-mono font-semibold text-sm">
+					v{version.version}
+				</span>
+				<VersionValidationBadge status={version.validationStatus} />
+				{version.reviewStatus === 'pending' ? (
+					<ListingReviewBadge status="pending" />
+				) : null}
+				{version.reviewStatus === 'rejected' ? (
+					<Badge title={version.reviewReason} variant="destructive">
+						Rejected
+					</Badge>
+				) : null}
+				{version.fileMissing ? (
+					<Badge variant="destructive">File missing</Badge>
+				) : null}
+				{version.breakingChanges ? (
+					<Badge variant="destructive">Breaking</Badge>
+				) : null}
+				{version.gameVersions && version.gameVersions.length > 0 && (
+					<div className="flex flex-wrap gap-1">
+						{version.gameVersions.map((gv) => (
+							<Badge key={gv} variant="secondary">
+								{gv}
+							</Badge>
+						))}
+					</div>
+				)}
+			</div>
+			{version.fileMissing ? (
+				<p className="text-destructive text-xs">
+					This version&apos;s file was lost from storage, so it
+					can&apos;t be downloaded. Delete this version and upload the
+					file again.
+				</p>
+			) : null}
+		</>
+	)
+}
+
 export function ProjectVersionsForm({
 	projectType,
 	projectId,
@@ -212,43 +261,7 @@ export function ProjectVersionsForm({
 						key={version._id}
 					>
 						<div className="min-w-0 flex-1 space-y-1">
-							<div className="flex items-center gap-2">
-								<span className="font-mono font-semibold text-sm">
-									v{version.version}
-								</span>
-								<VersionValidationBadge
-									status={version.validationStatus}
-								/>
-								{version.reviewStatus === 'pending' ? (
-									<ListingReviewBadge status="pending" />
-								) : null}
-								{version.reviewStatus === 'rejected' ? (
-									<Badge
-										title={version.reviewReason}
-										variant="destructive"
-									>
-										Rejected
-									</Badge>
-								) : null}
-								{version.breakingChanges ? (
-									<Badge variant="destructive">
-										Breaking
-									</Badge>
-								) : null}
-								{version.gameVersions &&
-									version.gameVersions.length > 0 && (
-										<div className="flex flex-wrap gap-1">
-											{version.gameVersions.map((gv) => (
-												<Badge
-													key={gv}
-													variant="secondary"
-												>
-													{gv}
-												</Badge>
-											))}
-										</div>
-									)}
-							</div>
+							<VersionStatus version={version} />
 							{version.reviewStatus === 'rejected' &&
 							version.reviewReason ? (
 								<p className="text-destructive text-xs">

@@ -67,6 +67,19 @@ async function sentBack(t: TestClient) {
 	return { owner, moderator, id, submitted }
 }
 
+async function reviewNotices(t: TestClient, userId: string) {
+	const rows = await t.run((ctx) =>
+		ctx.db
+			.query('notifications')
+			.withIndex('by_userId_and_createdAt', (q) => q.eq('userId', userId))
+			.order('desc')
+			.collect(),
+	)
+	return rows
+		.filter((row) => row.kind === 'review')
+		.map((row) => ({ detail: row.detail, read: row.readAt !== undefined }))
+}
+
 async function get(t: TestClient, id: Id<'projects'>) {
 	const item = await t.run((ctx) => ctx.db.get(id))
 	if (!item) throw new Error('missing project')
@@ -116,16 +129,8 @@ describe('fixing a change request', () => {
 		expect(restored.submissionReason).toBeUndefined()
 		const queue = await moderator.query(api.functions.moderation.work.queue, {})
 		expect(queue.rows.map((row) => row.id)).toContain(id)
-		const notifications = await t.run((ctx) =>
-			ctx.db
-				.query('notifications')
-				.withIndex('by_userId_and_createdAt', (q) =>
-					q.eq('userId', owner.userId),
-				)
-				.order('desc')
-				.collect(),
-		)
-		expect(notifications[0]?.detail).toBe('Back in review')
+		// The creator never opened the request, so it is simply withdrawn.
+		expect(await reviewNotices(t, owner.userId)).toEqual([])
 		// It can be decided again, at the restored revision.
 		await reviewMutation(
 			t,
@@ -137,6 +142,34 @@ describe('fixing a change request', () => {
 			status: 'published',
 			submissionStatus: 'approved',
 		})
+	})
+
+	it('tells a creator who already read the request that it was withdrawn', async () => {
+		const t = createTest()
+		const { owner, moderator, id } = await sentBack(t)
+		expect(await reviewNotices(t, owner.userId)).toEqual([
+			{ detail: 'Changes requested', read: false },
+		])
+		await t.run(async (ctx) => {
+			const rows = await ctx.db
+				.query('notifications')
+				.withIndex('by_userId_and_createdAt', (q) =>
+					q.eq('userId', owner.userId),
+				)
+				.collect()
+			for (const row of rows) await ctx.db.patch(row._id, { readAt: Date.now() })
+		})
+		tick()
+		await reviewMutation(
+			t,
+			moderator,
+			api.functions.projects.changeRequests.takeBack,
+			{ id },
+		)
+		expect(await reviewNotices(t, owner.userId)).toEqual([
+			{ detail: 'Change request withdrawn. Back in review', read: false },
+			{ detail: 'Changes requested', read: true },
+		])
 	})
 
 	it('cannot be taken back once the creator has started on the changes', async () => {

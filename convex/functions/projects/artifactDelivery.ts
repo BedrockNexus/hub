@@ -7,7 +7,7 @@ import {
 	S3Client,
 } from '@aws-sdk/client-s3'
 import { v } from 'convex/values'
-import { internal } from '../../_generated/api'
+import { api, internal } from '../../_generated/api'
 import type { Doc } from '../../_generated/dataModel'
 import { action, internalAction } from '../../_generated/server'
 import { isApprovedRelease } from '../../lib/projectReleases'
@@ -48,6 +48,18 @@ function attachmentDisposition(fileName: string) {
 	return `attachment; filename="${fallback}"; filename*=UTF-8''${encodeURIComponent(fileName)}`
 }
 
+/** The object's metadata, or null when it is not in the bucket. */
+async function headObject(bucket: string, key: string) {
+	try {
+		return await r2S3.send(new HeadObjectCommand({ Bucket: bucket, Key: key }))
+	} catch (error) {
+		const status = (error as { $metadata?: { httpStatusCode?: number } })
+			.$metadata?.httpStatusCode
+		if (status === 404 || (error as Error).name === 'NotFound') return null
+		throw error
+	}
+}
+
 export const promoteVersion = internalAction({
 	args: { versionId: v.id('projectVersions') },
 	handler: async (ctx, args) => {
@@ -58,16 +70,15 @@ export const promoteVersion = internalAction({
 		if (!data) return
 
 		const uploadKey = data.version.uploadR2Key ?? data.version.r2Key
-		let metadata
-		try {
-			metadata = await r2S3.send(
-				new HeadObjectCommand({
-					Bucket: uploadsR2.config.bucket,
-					Key: uploadKey,
-				}),
+		const metadata = await headObject(uploadsR2.config.bucket, uploadKey)
+		if (!metadata) {
+			// Lost from storage: marked on the release, and its creator is
+			// told to upload it again, instead of failing without a word.
+			await ctx.runMutation(
+				internal.functions.projects.artifactValidation.recordFileCheck,
+				{ versionId: data.version._id, key: uploadKey, present: false },
 			)
-		} catch {
-			throw new Error('Validated release is missing from private storage')
+			return
 		}
 		const cdnKey = buildProjectDownloadR2ObjectKey({
 			projectId: data.project._id,
@@ -93,6 +104,32 @@ export const promoteVersion = internalAction({
 			internal.functions.projects.artifactValidation.finalizePromotion,
 			{ versionId: data.version._id, uploadKey, cdnKey },
 		)
+	},
+})
+
+/**
+ * Looks for a release's file in storage when a moderator opens it, so a lost
+ * file is flagged before anyone approves it (recordFileCheck).
+ */
+export const checkFile = action({
+	args: { versionId: v.id('projectVersions') },
+	returns: v.object({ missing: v.boolean() }),
+	handler: async (ctx, args): Promise<{ missing: boolean }> => {
+		// Moderators only: getReleaseFile checks the caller.
+		const file: { bucket: 'uploads' | 'cdn'; key: string } | null =
+			await ctx.runQuery(
+				api.functions.projects.releaseReview.getReleaseFile,
+				args,
+			)
+		if (!file) return { missing: false }
+		const bucket = file.bucket === 'uploads' ? uploadsR2 : cdnR2
+		const present =
+			(await headObject(bucket.config.bucket, file.key)) !== null
+		await ctx.runMutation(
+			internal.functions.projects.artifactValidation.recordFileCheck,
+			{ versionId: args.versionId, key: file.key, present },
+		)
+		return { missing: !present }
 	},
 })
 

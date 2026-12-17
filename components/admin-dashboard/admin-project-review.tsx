@@ -19,6 +19,7 @@ import {
 } from '@/components/admin-dashboard/review-versions-table'
 import { RichTextViewer } from '@/components/editor/rich-text-viewer'
 import { ProjectTypeDetailsCard } from '@/components/projects/detail/project-type-details-card'
+import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/convex/_generated/api'
@@ -48,8 +49,10 @@ import { ListingPreview } from './review/listing-preview'
 import { ownerLabel } from './review/owner'
 import {
 	AutomaticChecks,
+	FILE_MISSING_TEXT,
 	FileChanges,
 	ReleaseDependencies,
+	ReleaseFileCheck,
 	VersionDependencies,
 } from './review/release-checks'
 import {
@@ -107,13 +110,17 @@ function versionNotices(version: ProjectVersion) {
 		!(
 			version.validationError ||
 			version.reviewReason ||
-			version.deletionRequestedAt
+			version.deletionRequestedAt ||
+			version.fileMissingAt
 		)
 	) {
 		return null
 	}
 	return (
 		<div className="space-y-2 text-sm">
+			{version.fileMissingAt ? (
+				<p className="text-destructive">{FILE_MISSING_TEXT}</p>
+			) : null}
 			{version.deletionRequestedAt ? (
 				<p className="text-muted-foreground">File removal requested.</p>
 			) : null}
@@ -140,7 +147,15 @@ function versionRow(
 		fileName: version.fileName,
 		size: version.fileSize,
 		submittedAt: version.createdAt,
-		status: <ReleaseReviewBadge status={version.reviewStatus} />,
+		status: (
+			<span className="flex flex-wrap items-center gap-1.5">
+				<ReleaseReviewBadge status={version.reviewStatus} />
+				{version.fileMissingAt ? (
+					<Badge variant="destructive">File missing</Badge>
+				) : null}
+				<ReleaseFileCheck versionId={version._id} />
+			</span>
+		),
 		facts: [
 			[
 				'Game versions',
@@ -233,7 +248,8 @@ function ProjectListingReview({ project }: { project: ProjectReview }) {
 		(version) =>
 			(version.validationStatus === 'valid' ||
 				version.validationStatus === undefined) &&
-			version.reviewStatus !== 'rejected',
+			version.reviewStatus !== 'rejected' &&
+			version.fileMissingAt === undefined,
 	)
 
 	let panel: ReactNode
@@ -422,7 +438,15 @@ function ProjectReleaseReview({
 	if (pending) {
 		decision = (
 			<ReleaseDecision
-				canApprove={version.validationStatus === 'valid'}
+				approveDisabledReason={
+					version.fileMissingAt === undefined
+						? undefined
+						: 'The file is missing from storage. The creator has been asked to upload it again.'
+				}
+				canApprove={
+					version.validationStatus === 'valid' &&
+					version.fileMissingAt === undefined
+				}
 				locked={review.locked}
 				version={version.version}
 				versionId={version._id}

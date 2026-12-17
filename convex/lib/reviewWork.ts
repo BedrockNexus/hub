@@ -19,7 +19,7 @@ const DECISIONS: Record<string, string> = {
 	flag: 'Listing flagged',
 	unpublish: 'Listing unpublished',
 	// A change request withdrawn before the creator started on it.
-	takeBack: 'Back in review',
+	takeBack: 'Change request withdrawn. Back in review',
 }
 
 function statusText(value: unknown) {
@@ -37,6 +37,22 @@ function decisionText(entry: AdminActionEntry) {
 		return `Review decision: ${statusText(entry.changes?.reviewStatus ?? entry.changes?.moderationStatus ?? entry.changes?.status)}`
 	}
 	return DECISIONS[action] ?? 'Review updated'
+}
+
+/** The newest review notification about one listing, among recent ones. */
+async function latestReviewNotice(
+	ctx: MutationCtx,
+	userId: string,
+	subjectId: string,
+) {
+	const recent = await ctx.db
+		.query('notifications')
+		.withIndex('by_userId_and_createdAt', (q) => q.eq('userId', userId))
+		.order('desc')
+		.take(50)
+	return recent.find(
+		(row) => row.kind === 'review' && row.subjectId === subjectId,
+	)
 }
 
 export async function reviewWork(
@@ -90,6 +106,14 @@ export async function reviewWork(
 	const userId = 'registeredBy' in item ? item.registeredBy : item.createdBy
 	const detail = decisionText(entry)
 	const now = Date.now()
+	if (entry.action.endsWith('.takeBack')) {
+		const request = await latestReviewNotice(ctx, userId, id)
+		// Never seen: the request is simply gone, nothing to tell them.
+		if (request && request.readAt === undefined) {
+			await ctx.db.delete(request._id)
+			return
+		}
+	}
 	// One moderator decision can record several actions (approving a plugin
 	// also approves its waiting version). Fold them into one notification.
 	const latest = await ctx.db

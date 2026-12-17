@@ -229,6 +229,56 @@ export const queue = moderatorQuery({
 		}
 	},
 })
+const MISSING_FILES_SHOWN = 50
+
+/**
+ * Releases whose file was found missing from storage, newest first
+ * (artifactValidation recordFileCheck). Their creators were told to upload
+ * them again; a release leaves the list when it is deleted or found again.
+ */
+export const missingFiles = moderatorQuery({
+	args: {},
+	returns: v.object({
+		rows: v.array(
+			v.object({
+				versionId: v.id('projectVersions'),
+				version: v.string(),
+				projectId: v.id('projects'),
+				name: v.string(),
+				projectType: v.string(),
+				live: v.boolean(),
+				missingSince: v.number(),
+			}),
+		),
+		more: v.boolean(),
+	}),
+	handler: async (ctx) => {
+		const releases = await ctx.db
+			.query('projectVersions')
+			.withIndex('by_file_missing_at', (q) => q.gt('fileMissingAt', 0))
+			.order('desc')
+			.take(MISSING_FILES_SHOWN + 1)
+		const rows = []
+		for (const release of releases.slice(0, MISSING_FILES_SHOWN)) {
+			if (release.deletionRequestedAt || !release.fileMissingAt) continue
+			const project = await ctx.db.get(release.projectId)
+			if (!project) continue
+			rows.push({
+				versionId: release._id,
+				version: release.version,
+				projectId: project._id,
+				name: project.name,
+				projectType: project.type,
+				live:
+					project.status === 'published' &&
+					project.moderationStatus === 'approved',
+				missingSince: release.fileMissingAt,
+			})
+		}
+		return { rows, more: releases.length > MISSING_FILES_SHOWN }
+	},
+})
+
 export const claim = moderatorMutation({
 	args: { ...args, release: v.optional(v.boolean()) },
 	returns: v.null(),

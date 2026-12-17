@@ -7,9 +7,9 @@ import {
 	Tick02Icon,
 } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { useQuery } from 'convex/react'
+import { useAction, useQuery } from 'convex/react'
 import type { FunctionReturnType } from 'convex/server'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import {
 	DependencyName,
 	KIND_HEADINGS,
@@ -117,8 +117,53 @@ function gameVersionRange(versions?: string[]) {
 	return sorted.length === 1 ? sorted[0] : `${sorted[0]} – ${sorted.at(-1)}`
 }
 
+export const FILE_MISSING_TEXT =
+	"The file is missing from storage, so this version can't be approved or downloaded. Its creator has been asked to upload it again."
+
+/**
+ * Looks for a release's file in storage once, when a moderator opens it. A
+ * missing file comes back on the release as `fileMissingAt`.
+ */
+export function ReleaseFileCheck({
+	versionId,
+}: {
+	versionId: Id<'projectVersions'>
+}) {
+	const checkFile = useAction(
+		api.functions.projects.artifactDelivery.checkFile,
+	)
+	useEffect(() => {
+		checkFile({ versionId }).catch(() => undefined)
+	}, [checkFile, versionId])
+	return null
+}
+
 /** What the validator found in a release's file. */
 export function AutomaticChecks({ version }: { version: ProjectVersion }) {
+	return (
+		<>
+			<ReleaseFileCheck versionId={version._id} />
+			{version.fileMissingAt ? (
+				<ReviewSection
+					aside={
+						<span className="font-semibold text-[13.5px] text-destructive">
+							Failed
+						</span>
+					}
+					title="Automatic checks"
+				>
+					<ul>
+						<CheckRow label={FILE_MISSING_TEXT} tone="fail" />
+					</ul>
+				</ReviewSection>
+			) : (
+				<ValidatorChecks version={version} />
+			)}
+		</>
+	)
+}
+
+function ValidatorChecks({ version }: { version: ProjectVersion }) {
 	const report = version.validationReport
 	if (
 		version.validationStatus === 'pending' ||
