@@ -3,6 +3,12 @@ import {
 	captureRouterTransitionStart,
 	init,
 } from '@sentry/nextjs'
+import { guardAgainstTranslatedPages } from '@/lib/translated-page-guard'
+
+// This file runs before React hydrates, so the guard is in place first.
+if (typeof window !== 'undefined') {
+	guardAgainstTranslatedPages(Node.prototype)
+}
 
 // Browser SDK. Without NEXT_PUBLIC_SENTRY_DSN (set at build time) nothing is
 // sent. Events go through the same-origin tunnel that the server SDK answers
