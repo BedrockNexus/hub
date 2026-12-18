@@ -1,16 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { fetchQuery, fetchAuthQuery, getSiteSeo } = vi.hoisted(() => ({
-	fetchQuery: vi.fn(),
-	fetchAuthQuery: vi.fn(),
-	getSiteSeo: vi.fn(),
-}))
+const { fetchQuery, fetchAuthQuery, isAuthenticated, getSiteSeo } = vi.hoisted(
+	() => ({
+		fetchQuery: vi.fn(),
+		fetchAuthQuery: vi.fn(),
+		isAuthenticated: vi.fn(),
+		getSiteSeo: vi.fn(),
+	}),
+)
 
 vi.mock('server-only', () => ({}))
 vi.mock('convex/nextjs', () => ({ fetchQuery }))
 // The data cache needs a Next.js request; run the query directly in tests.
 vi.mock('next/cache', () => ({ unstable_cache: (load: unknown) => load }))
-vi.mock('@/lib/auth-server', () => ({ fetchAuthQuery }))
+vi.mock('@/lib/auth-server', () => ({ fetchAuthQuery, isAuthenticated }))
 vi.mock('@/lib/site-settings', () => ({ getSiteSeo }))
 vi.mock('@/components/projects/detail/project-detail-shell', () => ({
 	ProjectDetailShell: () => null,
@@ -53,6 +56,7 @@ vi.mock(
 
 import LegacyPublicPage from '../app/(public)/projects/[slug]/[[...section]]/page'
 import LegacySettingsPage from '../app/dashboard/projects/[id]/[[...section]]/page'
+import LegacyServerEditRedirect from '../app/dashboard/servers/[id]/edit/[[...rest]]/page'
 import {
 	ContentPage,
 	contentMetadata,
@@ -72,6 +76,7 @@ beforeEach(() => {
 	vi.resetAllMocks()
 	fetchQuery.mockResolvedValue(project)
 	fetchAuthQuery.mockResolvedValue(project)
+	isAuthenticated.mockResolvedValue(true)
 	getSiteSeo.mockResolvedValue({})
 })
 
@@ -194,6 +199,31 @@ describe('typed creator routes', () => {
 				searchParams: Promise.resolve({}),
 			}),
 		).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404')
+	})
+
+	it('sends signed-out visitors to login before looking a listing up', async () => {
+		isAuthenticated.mockResolvedValue(false)
+		const login = {
+			digest: expect.stringContaining('NEXT_REDIRECT;replace;/login;'),
+		}
+		await expect(
+			ContentSettingsPage({
+				params: Promise.resolve({ id: 'private' }),
+				type: 'addon',
+			}),
+		).rejects.toMatchObject(login)
+		await expect(
+			LegacySettingsPage({
+				params: Promise.resolve({ id: 'private' }),
+				searchParams: Promise.resolve({}),
+			}),
+		).rejects.toMatchObject(login)
+		await expect(
+			LegacyServerEditRedirect({
+				params: Promise.resolve({ id: 'old-name' }),
+			}),
+		).rejects.toMatchObject(login)
+		expect(fetchAuthQuery).not.toHaveBeenCalled()
 	})
 
 	it('does not render an addon editor under resource packs', async () => {

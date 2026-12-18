@@ -1,11 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const mocks = vi.hoisted(() => ({ query: vi.fn(), authQuery: vi.fn() }))
+const mocks = vi.hoisted(() => ({
+	query: vi.fn(),
+	authQuery: vi.fn(),
+	isAuthenticated: vi.fn(),
+}))
 vi.mock('server-only', () => ({}))
 vi.mock('convex/nextjs', () => ({ fetchQuery: mocks.query }))
 // The data cache needs a Next.js request; run the query directly in tests.
 vi.mock('next/cache', () => ({ unstable_cache: (load: unknown) => load }))
-vi.mock('@/lib/auth-server', () => ({ fetchAuthQuery: mocks.authQuery }))
+vi.mock('@/lib/auth-server', () => ({
+	fetchAuthQuery: mocks.authQuery,
+	isAuthenticated: mocks.isAuthenticated,
+}))
 vi.mock('next/navigation', () => ({
 	notFound: () => {
 		throw new Error('NOT_FOUND')
@@ -31,6 +38,7 @@ import {
 
 beforeEach(() => {
 	vi.resetAllMocks()
+	mocks.isAuthenticated.mockResolvedValue(true)
 })
 describe('canonical listing redirects', () => {
 	it('redirects public plugin slugs and keeps section links', async () => {
@@ -101,6 +109,13 @@ describe('canonical listing redirects', () => {
 		await expect(canonicalServerSettings('database-id')).rejects.toThrow(
 			'NOT_FOUND',
 		)
+	})
+	it('sends signed-out visitors to login before looking a server up', async () => {
+		mocks.isAuthenticated.mockResolvedValue(false)
+		await expect(canonicalServerSettings('play.test.com')).rejects.toThrow(
+			'REDIRECT:/login',
+		)
+		expect(mocks.authQuery).not.toHaveBeenCalled()
 	})
 	it.each([
 		['addon', 'a_', 'addons'],

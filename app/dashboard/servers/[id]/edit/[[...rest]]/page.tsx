@@ -1,6 +1,7 @@
 import { notFound, redirect } from 'next/navigation'
 import { api } from '@/convex/_generated/api'
 import { fetchAuthQuery } from '@/lib/auth-server'
+import { requireSignedIn } from '@/lib/require-signed-in'
 import { decodeRouteParam } from '@/lib/route-params'
 import { serverEditHref } from '@/lib/server-routes'
 
@@ -12,6 +13,7 @@ export default async function LegacyServerEditRedirect({
 }) {
 	const { id: encodedId, rest } = await params
 	const id = decodeRouteParam(encodedId)
+	await requireSignedIn()
 	const item = await fetchAuthQuery(
 		api.functions.servers.servers.getForEdit,
 		{ id },

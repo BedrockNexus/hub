@@ -7,6 +7,8 @@ import {
 	legacyContentSection,
 	withContentSearch,
 } from '@/lib/content-routes'
+import { requireSignedIn } from '@/lib/require-signed-in'
+
 export default async function Page({
 	params,
 	searchParams,
@@ -15,6 +17,7 @@ export default async function Page({
 	searchParams: Promise<ContentSearchParams>
 }) {
 	const [{ id, section }, search] = await Promise.all([params, searchParams])
+	await requireSignedIn()
 	const item = await fetchAuthQuery(
 		api.functions.projects.projects.getForEdit,
 		{ id },

@@ -11,6 +11,7 @@ import {
 	PROJECT_TYPE_LABELS,
 	type ProjectType,
 } from '@/lib/project-artifacts'
+import { requireSignedIn } from '@/lib/require-signed-in'
 import { ProjectDescriptionSettingsForm } from './edit/description-settings-form'
 import { ProjectGallerySettingsForm } from './edit/gallery-settings-form'
 import { ProjectGeneralSettingsForm } from './edit/general-settings-form'
@@ -29,6 +30,7 @@ export async function ContentSettingsPage({
 	type,
 }: ContentSettingsProps & { type: ProjectType }) {
 	const { id, section } = await params
+	await requireSignedIn()
 	const item = await fetchAuthQuery(
 		api.functions.projects.projects.getForEdit,
 		{ id },

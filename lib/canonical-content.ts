@@ -8,6 +8,7 @@ import { api } from '@/convex/_generated/api'
 import { fetchAuthQuery } from '@/lib/auth-server'
 import { cachedQuery } from '@/lib/cached-query'
 import { type PluginContentKind, pluginHref } from '@/lib/plugins/plugin-href'
+import { requireSignedIn } from '@/lib/require-signed-in'
 import { decodeRouteParam } from '@/lib/route-params'
 import { serverHref, serverReference } from '@/lib/server-routes'
 
@@ -85,6 +86,7 @@ export async function canonicalServerSettings(
 	section = '',
 ) {
 	const reference = decodeRouteParam(encodedReference)
+	await requireSignedIn()
 	const server = await fetchAuthQuery(
 		api.functions.servers.servers.getForEdit,
 		{ id: reference },
