@@ -27,7 +27,6 @@ describe('publishing metadata', () => {
 		expect(
 			projectMetadataSchema.safeParse({
 				name: 'X',
-				slug: 'Not Valid',
 				summary: 'short',
 			}).success,
 		).toBe(false)

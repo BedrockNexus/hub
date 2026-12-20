@@ -26,6 +26,7 @@ import {
 } from '@/components/user-dashboard/analytics/analytics-parts'
 import { api } from '@/convex/_generated/api'
 import { contentHref } from '@/lib/content-routes'
+import { pluginHref } from '@/lib/plugins/plugin-href'
 import { serverHref } from '@/lib/server-routes'
 import { cn } from '@/lib/utils'
 
@@ -186,7 +187,7 @@ function itemHref(item: TopItem) {
 		)
 	}
 	if (item.section === 'plugin') {
-		return `/plugins/${encodeURIComponent(item.plugin.slug)}`
+		return pluginHref(item.plugin.kind, item.plugin.publicId)
 	}
 	return serverHref(item.server)
 }

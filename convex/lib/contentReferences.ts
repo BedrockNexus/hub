@@ -15,7 +15,8 @@ export async function resolveProjectReference(ctx: Pick<QueryCtx, 'db'>, referen
 	}
 	const id = ctx.db.normalizeId('projects', reference)
 	if (id) return await ctx.db.get('projects', id)
-	return await ctx.db.query('projects').withIndex('by_slug', q => q.eq('slug', reference)).unique()
+	// Slugs aren't unique: an old link belongs to the listing that had it first.
+	return await ctx.db.query('projects').withIndex('by_slug', q => q.eq('slug', reference)).first()
 }
 
 export async function resolvePluginReference(ctx: Pick<QueryCtx, 'db'>, reference: string) {
@@ -24,7 +25,7 @@ export async function resolvePluginReference(ctx: Pick<QueryCtx, 'db'>, referenc
 		const repository = await ctx.db.query('githubRepositories').withIndex('by_github_repository_id', q => q.eq('githubRepositoryId', repositoryId)).unique()
 		return repository ? await ctx.db.query('plugins').withIndex('by_repository_id', q => q.eq('repositoryId', repository._id)).unique() : null
 	}
-	return await ctx.db.query('plugins').withIndex('by_slug', q => q.eq('slug', reference)).unique()
+	return await ctx.db.query('plugins').withIndex('by_slug', q => q.eq('slug', reference)).first()
 }
 
 export async function resolveServerReference(ctx: Pick<QueryCtx, 'db'>, reference: string) {

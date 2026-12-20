@@ -9,6 +9,7 @@ import {
 	pluginLifecycleStatus,
 	pluginModerationStatus,
 } from '@/lib/plugins/moderation-state'
+import { pluginHref } from '@/lib/plugins/plugin-href'
 import { AdminContentTable, type ContentTableRow } from './admin-content-table'
 
 type AdminPlugin = FunctionReturnType<
@@ -42,8 +43,10 @@ function toRow(plugin: AdminPlugin): ContentTableRow {
 		updatedAt: plugin.updatedAt,
 		reviewHref: `/moderation/plugins/${plugin.projectId}`,
 		publicHref:
-			plugin.status === 'published' && plugin.visibility === 'public'
-				? `/plugins/${plugin.slug}`
+			plugin.publicId &&
+			plugin.status === 'published' &&
+			plugin.visibility === 'public'
+				? pluginHref(plugin.kind, plugin.publicId)
 				: undefined,
 	}
 }

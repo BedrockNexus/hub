@@ -99,14 +99,18 @@ describe('picks', () => {
 		const t = createTest()
 		const admin = await signIn(t, 'boss', 'admin')
 		const owner = await signIn(t, 'owner')
-		const projectId = await insertProject(t, { slug: 'cozy-pack' })
+		const projectId = await insertProject(t, {
+			slug: 'cozy-pack',
+			publicId: 'a_7myfx1w1',
+		})
 		const serverId = await insertServer(t, {
 			slug: 'cubeland',
 			ownerId: owner.userId,
 		})
 		const projectPick = await admin.mutation(api.functions.site.picks.add, {
 			targetType: 'project',
-			slug: 'cozy-pack',
+			// What its URL ends in today; the old slug works too (above).
+			slug: 'a_7myfx1w1',
 			note: 'Beautiful furniture.',
 		})
 		await admin.mutation(api.functions.site.picks.add, {
@@ -122,7 +126,7 @@ describe('picks', () => {
 		expect(visible.map((pick) => pick.targetType)).toEqual(['server'])
 		const all = await admin.query(api.functions.site.picks.listAdmin, {})
 		expect(all).toHaveLength(2)
-		expect(all.find((pick) => pick.slug === 'cozy-pack')).toMatchObject({
+		expect(all.find((pick) => pick.slug === 'a_7myfx1w1')).toMatchObject({
 			isPublic: false,
 		})
 

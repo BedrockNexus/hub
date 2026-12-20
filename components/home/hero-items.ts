@@ -124,7 +124,7 @@ export function useHeroItems() {
 			}),
 		)
 	const pluginItems: HeroItem[] = (plugins?.page ?? []).map((plugin) => ({
-		key: `plugin-${plugin.slug}`,
+		key: `plugin-${plugin.publicId}`,
 		kind: 'plugin',
 		name: plugin.name,
 		href: pluginHref(plugin.kind, plugin.publicId),

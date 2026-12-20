@@ -4,12 +4,7 @@ import { useMutation, useQuery } from 'convex/react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { PluginIconField } from '@/components/plugins/publishing/plugin-icon-field'
-import {
-	Field,
-	FieldDescription,
-	FieldError,
-	FieldLabel,
-} from '@/components/ui/field'
+import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { CategoryMultiSelect } from '@/components/user-dashboard/fields/category-multi-select'
 import { OwnerField } from '@/components/user-dashboard/fields/owner-field'
@@ -80,15 +75,12 @@ function GeneralForm({ plugin }: { plugin: PluginForEdit }) {
 	const categoriesDirty = !sameIds(categoryIds, savedCategoryIds)
 	const [values, setValues] = useState({
 		name: draft.name,
-		slug: draft.slug,
 		summary: draft.summary,
 	})
 	const [error, setError] = useState<string | null>(null)
 	const [isSubmitting, setIsSubmitting] = useState(false)
 	const detailsDirty =
-		values.name !== draft.name ||
-		values.slug !== draft.slug ||
-		values.summary !== draft.summary
+		values.name !== draft.name || values.summary !== draft.summary
 	const isDirty = detailsDirty || categoriesDirty || ownerDirty
 	useUnsavedChangesWarning(isDirty && !isSubmitting)
 
@@ -107,7 +99,6 @@ function GeneralForm({ plugin }: { plugin: PluginForEdit }) {
 					onDiscard={() => {
 						setValues({
 							name: draft.name,
-							slug: draft.slug,
 							summary: draft.summary,
 						})
 						setCategoryIds(savedCategoryIds)
@@ -170,34 +161,15 @@ function GeneralForm({ plugin }: { plugin: PluginForEdit }) {
 						published={plugin.project?.status === 'published'}
 					/>
 				</Field>
-				<div className="grid gap-5 sm:grid-cols-2">
-					<Field>
-						<FieldLabel htmlFor="plugin-name">Name</FieldLabel>
-						<Input
-							disabled={plugin.locked || isSubmitting}
-							id="plugin-name"
-							onChange={(event) =>
-								update('name', event.target.value)
-							}
-							value={values.name}
-						/>
-					</Field>
-					<Field>
-						<FieldLabel htmlFor="plugin-slug">Address</FieldLabel>
-						<Input
-							aria-describedby="plugin-slug-hint"
-							disabled={plugin.locked || isSubmitting}
-							id="plugin-slug"
-							onChange={(event) =>
-								update('slug', event.target.value)
-							}
-							value={values.slug}
-						/>
-						<FieldDescription id="plugin-slug-hint">
-							/{noun}s/{values.slug || `your-${noun}`}
-						</FieldDescription>
-					</Field>
-				</div>
+				<Field>
+					<FieldLabel htmlFor="plugin-name">Name</FieldLabel>
+					<Input
+						disabled={plugin.locked || isSubmitting}
+						id="plugin-name"
+						onChange={(event) => update('name', event.target.value)}
+						value={values.name}
+					/>
+				</Field>
 				<Field>
 					<FieldLabel htmlFor="plugin-summary">
 						One-line summary

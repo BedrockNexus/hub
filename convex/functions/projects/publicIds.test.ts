@@ -36,6 +36,32 @@ describe('short public project IDs', () => {
 		expect(await owner.query(api.functions.projects.projects.getForEdit, { id: result.publicId })).toMatchObject({ _id: result.id, publicId: result.publicId })
 		expect(await t.query(api.functions.projects.projects.getPublishedBySlug, { slug: result.publicId })).toBeNull()
 	})
+	it('lets listings share a name, and leaves old links with the first', async () => {
+		const t = createTest()
+		const owner = await signIn(t, 'creator')
+		const firstId = await insertProject(t, { slug: 'cozy-pack', name: 'Cozy Pack', publicId: 'a_aaaaaaaa' })
+		const categoryId = await t.run(ctx => ctx.db.insert('projectCategories', {
+			projectType: 'addon', name: 'Gameplay', slug: 'gameplay', sortOrder: 0, isActive: true, createdAt: Date.now(), updatedAt: Date.now(),
+		}))
+		const create = (name: string) => owner.mutation(api.functions.projects.projects.create, {
+			type: 'addon', name, summary: 'A newly created project',
+			description: 'This project has a complete description explaining its content, installation and features.',
+			categoryIds: [categoryId], ownerType: 'user', ownerId: owner.userId,
+		})
+		const same = await create('Cozy Pack')
+		const renamed = await create('Something Else')
+		await owner.mutation(api.functions.projects.projects.update, { id: renamed.id, name: 'Cozy Pack' })
+		// Neither name leaves a Latin letter or digit for a slug.
+		await create('家具包')
+		await create('龙之怒')
+		await t.run(async (ctx) => {
+			for (const id of [same.id, renamed.id]) await ctx.db.patch('projects', id, { status: 'published', moderationStatus: 'approved' })
+		})
+		const find = async (slug: string) => await t.query(api.functions.projects.projects.getPublishedBySlug, { slug })
+		expect(await find('cozy-pack')).toMatchObject({ _id: firstId })
+		expect(await find(same.publicId)).toMatchObject({ _id: same.id, name: 'Cozy Pack' })
+		expect(await find('something-else')).toMatchObject({ _id: renamed.id, name: 'Cozy Pack' })
+	})
 	it('keeps unpublished and unapproved short IDs private', async () => {
 		const t = createTest()
 		await insertProject(t, { slug: 'draft', status: 'draft', publicId: 'a_12345678' })

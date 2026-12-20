@@ -191,7 +191,6 @@ export function PluginManager({
 			key: row.key,
 			listingId: row.key,
 			draftId: row.draft?._id,
-			slug: row.draft?.slug ?? row.project?.slug ?? row.key,
 			status: row.project?.status ?? 'draft',
 			visibility: row.project?.visibility,
 			moderationStatus: row.project?.moderationStatus,

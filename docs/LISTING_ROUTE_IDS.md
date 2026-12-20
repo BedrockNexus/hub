@@ -11,7 +11,8 @@ Public and dashboard links use the same identity for each listing:
 
 Addon/resource pack identities wrap existing project IDs; no records, files, or
 ownership relationships are recreated. Plugin IDs retain the existing repository
-encoding. Names and slugs remain editable metadata. Legacy `texture_pack` records
+encoding. Names remain editable metadata and don't have to be unique: listings of
+any kind can share one, such as a fork and its original. Legacy `texture_pack` records
 use the `rp_` prefix.
 
 Server hosts are normalized to lowercase without a trailing dot. The default
@@ -20,7 +21,12 @@ listings on the same domain. IPv4 hosts follow the same rule. Changing a server'
 connection address changes its canonical URL; the connection form navigates to
 the updated dashboard address after saving.
 
-Old public slugs and dashboard record IDs continue to resolve. Canonical pages
+Old public slugs and dashboard record IDs continue to resolve. A plugin, mod,
+addon or resource pack gets its slug from its name when it is created; nothing
+shows it, edits it or changes it on a rename, and it isn't unique. When several
+listings share a slug, its old link goes to the one created first. Look slugs up
+with `resolveProjectReference` and `resolvePluginReference`, never `.unique()`,
+and link to listings by their ID. Server slugs are still unique. Canonical pages
 redirect to the new identity and preserve the active section. Public visibility
 and dashboard authorization checks still apply before returning a listing or
 redirecting. Release downloads continue to identify their original stored files.

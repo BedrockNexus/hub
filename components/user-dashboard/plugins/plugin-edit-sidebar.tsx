@@ -134,12 +134,12 @@ export function PluginEditSidebar({
 				plugin && !state.locked
 					? {
 							name: plugin.draft.name,
-							confirmText: plugin.draft.slug,
+							confirmText: plugin.draft.name,
 							description: `This permanently removes the ${noun}, its versions, files, reviews, gallery and download history from BedrockNexus. Recorded submission history and its images are retained. Your GitHub repository and its releases are not changed.`,
 							onDelete: async (confirmation) => {
 								await deletePlugin({
 									draftId: plugin.draft._id,
-									confirmSlug: confirmation,
+									confirmName: confirmation,
 								})
 								router.push(basePath as Route)
 							},

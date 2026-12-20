@@ -21,6 +21,7 @@ import {
 	projectsByOwner,
 	projectsBySoftware,
 } from '../../lib/plugins/aggregates'
+import { isSameName } from '../../../lib/same-name'
 import { enforceRateLimit } from '../../lib/plugins/rateLimits'
 import { deleteIcon } from './icons'
 import { deletePluginDescription } from '../../lib/pluginDescriptions'
@@ -47,7 +48,7 @@ const purgeStageValidator = v.union(
  * Permanently deletes a publishing draft and, when it has one, its project.
  *
  * Allowed for the owning user, an owner or admin of the owning organization,
- * and site admins. The caller must type the project slug to confirm. The
+ * and site admins. The caller must type the plugin's name to confirm. The
  * project disappears from the catalog and download redirects immediately;
  * versions, releases, reviews, gallery images, download records, and other rows are removed in the
  * background by `purgeProjectData`, which also deletes the plugin's files from
@@ -57,7 +58,9 @@ const purgeStageValidator = v.union(
 export const deleteProject = authedMutation({
 	args: {
 		draftId: v.id('pluginPublishingDrafts'),
-		confirmSlug: v.string(),
+		confirmName: v.optional(v.string()),
+		// Dashboards opened before names replaced slugs here still send it.
+		confirmSlug: v.optional(v.string()),
 	},
 	returns: v.null(),
 	handler: async (ctx, args) => {
@@ -87,12 +90,19 @@ export const deleteProject = authedMutation({
 			}
 		}
 
-		// The draft slug can change before re-approval, so accept either one.
-		const confirmSlug = args.confirmSlug.trim()
-		if (confirmSlug !== draft.slug && confirmSlug !== project?.slug) {
+		// The draft can be renamed before re-approval, so accept either name.
+		const isConfirmed =
+			args.confirmName === undefined
+				? args.confirmSlug?.trim() === draft.slug
+				: [draft.name, project?.name].some(
+						(name) =>
+							name !== undefined &&
+							isSameName(name, args.confirmName ?? ''),
+					)
+		if (!isConfirmed) {
 			throw new ConvexError({
 				code: 'CONFIRMATION_MISMATCH',
-				message: `Type ${draft.slug} to confirm deletion.`,
+				message: `Type ${draft.name} to confirm deletion.`,
 			})
 		}
 

@@ -246,7 +246,6 @@ export async function assertNotUnderReview(
 
 function validatedMetadata(input: {
 	name: string
-	slug: string
 	summary: string
 	description?: string
 }) {
@@ -260,23 +259,6 @@ function validatedMetadata(input: {
 		})
 	}
 	return result.data
-}
-
-async function assertSlugAvailable(
-	ctx: QueryCtx | MutationCtx,
-	slug: string,
-	projectId: Id<'plugins'> | undefined,
-) {
-	const slugOwner = await ctx.db
-		.query('plugins')
-		.withIndex('by_slug', (query) => query.eq('slug', slug))
-		.unique()
-	if (slugOwner && slugOwner._id !== projectId) {
-		throw new ConvexError({
-			code: 'PROJECT_SLUG_TAKEN',
-			message: 'That slug is already used by another plugin.',
-		})
-	}
 }
 
 async function patchProject(
@@ -401,7 +383,9 @@ export const saveMetadata = authedMutation({
 	args: {
 		draftId: v.id('pluginPublishingDrafts'),
 		name: v.string(),
-		slug: v.string(),
+		// Ignored. Dashboards opened before the Address field was removed
+		// still send it.
+		slug: v.optional(v.string()),
 		summary: v.string(),
 		description: v.optional(v.string()),
 	},
@@ -415,7 +399,6 @@ export const saveMetadata = authedMutation({
 			'The details are locked while a version is in review.',
 		)
 		const metadata = validatedMetadata(args)
-		await assertSlugAvailable(ctx, metadata.slug, draft.projectId)
 
 		const now = Date.now()
 		await ctx.db.patch('pluginPublishingDrafts', draft._id, {
@@ -725,7 +708,6 @@ export const selectWorkflow = authedMutation({
 		} else {
 			// The plugin exists from here on: builds and versions belong to it.
 			const { description, ...metadata } = validatedMetadata(draft)
-			await assertSlugAvailable(ctx, metadata.slug, undefined)
 			projectId = await ctx.db.insert('plugins', {
 				ownerType: draft.ownerType,
 				ownerId: draft.ownerId,
@@ -734,6 +716,7 @@ export const selectWorkflow = authedMutation({
 				projectType: draft.projectType,
 				softwareId: template.softwareId,
 				loaderId: template.loaderId,
+				slug: draft.slug,
 				...metadata,
 				searchText: pluginSearchText({ ...metadata, description }),
 				license: draft.license,
@@ -1335,8 +1318,7 @@ export const submitListingChanges = authedMutation({
 				message: 'There are no saved changes to submit.',
 			})
 		}
-		const metadata = validatedMetadata(draft)
-		await assertSlugAvailable(ctx, metadata.slug, project._id)
+		validatedMetadata(draft)
 		const now = Date.now()
 		const revision = (project.submissionRevision ?? 0) + 1
 		await recordSubmission(ctx, {
@@ -1374,9 +1356,6 @@ export async function approveListingChanges(
 		? snapshotPatch(project, project.draftChangesJson)
 		: {}
 	const next = { ...project, ...reviewed }
-	if (next.slug !== project.slug) {
-		await assertSlugAvailable(ctx, next.slug, project._id)
-	}
 	if (draft && project.iconUrl && project.iconUrl !== next.iconUrl) {
 		await deleteIcon(ctx, draft._id, project.iconUrl)
 	}

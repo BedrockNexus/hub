@@ -155,7 +155,10 @@ export function PluginGrid({
 	return (
 		<div className={PLUGIN_GRID_CLASS}>
 			{plugins.map((plugin) => (
-				<PluginCard key={plugin.slug} plugin={plugin} />
+				<PluginCard
+					key={plugin.publicId ?? plugin.slug}
+					plugin={plugin}
+				/>
 			))}
 		</div>
 	)

@@ -1,7 +1,12 @@
 import { ConvexError, v } from 'convex/values'
 import type { Doc, Id } from '../../_generated/dataModel'
 import { type MutationCtx, type QueryCtx, query } from '../../_generated/server'
+import { projectReference } from '../../../lib/content-reference'
 import { recordAdminAction } from '../../lib/audit'
+import {
+	resolveProjectReference,
+	resolveServerReference,
+} from '../../lib/contentReferences'
 import { isListedServer, isPublicProject } from '../../lib/contentVisibility'
 import { adminMutation, adminQuery } from '../../lib/functions'
 import { toCards as toProjectCards } from '../projects/listing'
@@ -129,7 +134,15 @@ export const listAdmin = adminQuery({
 					note: pick.note,
 					pickedAt: pick.pickedAt,
 					name: doc?.name ?? 'Deleted',
-					slug: doc?.slug,
+					// The last part of its URL.
+					slug:
+						target && 'project' in target && target.project
+							? projectReference(
+									target.project.type,
+									target.project._id,
+									target.project.publicId,
+								)
+							: doc?.slug,
 					isPublic: target?.isPublic ?? false,
 				}
 			}),
@@ -140,20 +153,14 @@ export const listAdmin = adminQuery({
 async function findTarget(
 	ctx: MutationCtx,
 	targetType: Doc<'picks'>['targetType'],
-	slug: string,
+	reference: string,
 ) {
 	const target =
 		targetType === 'server'
-			? await ctx.db
-					.query('servers')
-					.withIndex('by_slug', (q) => q.eq('slug', slug))
-					.first()
-			: await ctx.db
-					.query('projects')
-					.withIndex('by_slug', (q) => q.eq('slug', slug))
-					.first()
+			? await resolveServerReference(ctx, reference)
+			: await resolveProjectReference(ctx, reference)
 	if (!target) {
-		throw new ConvexError(`No ${targetType} has the address "${slug}"`)
+		throw new ConvexError(`No ${targetType} has the address "${reference}"`)
 	}
 	return target
 }

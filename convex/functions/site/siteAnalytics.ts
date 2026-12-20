@@ -1,4 +1,6 @@
 import { ConvexError, v } from 'convex/values'
+import { createPluginDashboardId } from '../../../lib/plugins/plugin-dashboard-id'
+import { pluginKind } from '../../../lib/plugins/plugin-href'
 import { components } from '../../_generated/api'
 import type { Doc } from '../../_generated/dataModel'
 import {
@@ -336,11 +338,19 @@ async function resolveTop(
 			if (entry.section === 'plugin') {
 				const id = ctx.db.normalizeId('plugins', entry.id)
 				const plugin = id ? await ctx.db.get('plugins', id) : null
-				return plugin
+				const repository = plugin
+					? await ctx.db.get('githubRepositories', plugin.repositoryId)
+					: null
+				return plugin && repository
 					? {
 							section: 'plugin' as const,
 							name: plugin.name,
-							plugin: { slug: plugin.slug },
+							plugin: {
+								kind: pluginKind(plugin),
+								publicId: createPluginDashboardId(
+									repository.githubRepositoryId,
+								),
+							},
 							...counts,
 						}
 					: null

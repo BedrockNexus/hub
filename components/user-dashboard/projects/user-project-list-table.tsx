@@ -481,7 +481,7 @@ export function ProjectListTable({
 									? undefined
 									: {
 											name: item.name,
-											confirmText: item.slug,
+											confirmText: item.name,
 											description:
 												'This permanently deletes the listing, its releases, reviews and gallery. Recorded submission history and its images are retained.',
 											onDelete: () =>

@@ -15,11 +15,12 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Spinner } from '@/components/ui/spinner'
+import { isSameName } from '@/lib/same-name'
 import { userFacingError } from '@/lib/user-facing-error'
 
 export interface ListingDeletion {
 	name: string
-	/** What the owner types to confirm, usually the slug. */
+	/** What the owner types to confirm, usually the name. */
 	confirmText: string
 	/** What is removed, and what is not. */
 	description: string
@@ -96,7 +97,7 @@ export function DeleteListingDialog({
 					<Button
 						disabled={
 							isDeleting ||
-							confirmation.trim() !== deletion.confirmText
+							!isSameName(deletion.confirmText, confirmation)
 						}
 						onClick={submit}
 						variant="destructive"

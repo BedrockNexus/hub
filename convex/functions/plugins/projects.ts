@@ -1,4 +1,5 @@
 import { submissionStatus } from '../../schemas/submissions'
+import { createPluginDashboardId } from '../../../lib/plugins/plugin-dashboard-id'
 import { pluginKind } from '../../../lib/plugins/plugin-href'
 import { listingPlatform, platformValidator } from '../../lib/plugins/platform'
 import { pluginContentKind } from '../../schemas/plugins'
@@ -245,7 +246,8 @@ export const listMine = authedQuery({
 const adminPluginValidator = v.object({
 	projectId: v.id('plugins'),
 	name: v.string(),
-	slug: v.string(),
+	// The last part of its page's URL; null once its repository is gone.
+	publicId: v.union(v.string(), v.null()),
 	status: projectStatusValidator,
 	visibility: projectVisibilityValidator,
 	moderationStatus: v.optional(moderationStatus),
@@ -294,7 +296,9 @@ export const listAdmin = moderatorQuery({
 				return {
 					projectId: project._id,
 					name: project.name,
-					slug: project.slug,
+					publicId: repository
+						? createPluginDashboardId(repository.githubRepositoryId)
+						: null,
 					status: project.status,
 					visibility: project.visibility,
 					kind: pluginKind(project),

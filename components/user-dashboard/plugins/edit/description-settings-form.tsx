@@ -66,7 +66,6 @@ function DescriptionForm({ plugin }: { plugin: PluginForEdit }) {
 				event.preventDefault()
 				const result = projectMetadataSchema.safeParse({
 					name: draft.name,
-					slug: draft.slug,
 					summary: draft.summary,
 					description: description || undefined,
 				})

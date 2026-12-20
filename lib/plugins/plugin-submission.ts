@@ -3,7 +3,6 @@ import { projectMetadataSchema } from '@/lib/plugins/publishing/metadata'
 
 interface PluginDraftDetails {
 	name: string
-	slug: string
 	summary: string
 	description?: string
 	categoryIds?: readonly string[]

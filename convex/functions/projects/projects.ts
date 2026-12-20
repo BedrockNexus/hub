@@ -73,6 +73,11 @@ const R2_IMAGE_URL_EXPIRES_IN = 60 * 60 * 24 * 7
 // HELPERS
 // =============================================================================
 
+/**
+ * Set once, when a project is created. Pages live at their ID; a slug only
+ * keeps old links working, so it needn't be unique and a rename leaves it
+ * alone (docs/LISTING_ROUTE_IDS.md).
+ */
 function generateSlug(name: string): string {
 	return name
 		.toLowerCase()
@@ -854,17 +859,6 @@ export const create = mutation({
 		assertMetadataMatchesProjectType(args.type, args.metadata)
 
 		const slug = generateSlug(args.name)
-
-		// Check for duplicate slug
-		const existing = await ctx.db
-			.query('projects')
-			.withIndex('by_slug', (q) => q.eq('slug', slug))
-			.first()
-
-		if (existing) {
-			throw new ConvexError('A project with this name already exists')
-		}
-
 		const now = Date.now()
 
 		const publicId = await allocateProjectPublicId(ctx, args.type)
@@ -1063,19 +1057,6 @@ export const update = mutation({
 			)
 		}
 
-		// If name changed, update slug
-		let slug: string | undefined
-		if (updates.name) {
-			slug = generateSlug(updates.name)
-			const existing = await ctx.db
-				.query('projects')
-				.withIndex('by_slug', (q) => q.eq('slug', slug as string))
-				.first()
-			if (existing && existing._id !== id) {
-				throw new ConvexError('A project with this name already exists')
-			}
-		}
-
 		const changes = {
 			...updates,
 			...(updates.type
@@ -1085,7 +1066,6 @@ export const update = mutation({
 			...mediaUpdates,
 			...lifecycleUpdates,
 			...ownerUpdates,
-			...(slug ? { slug } : {}),
 			updatedAt: now,
 		}
 		const submittedVersions =
@@ -1362,15 +1342,6 @@ export const adminUpdate = moderatorMutation({
 					publishedGalleryJson: undefined,
 				},
 			)
-			const reviewed = submissionView(item)
-			const collision = await ctx.db
-				.query('projects')
-				.withIndex('by_slug', (q) => q.eq('slug', reviewed.slug))
-				.first()
-			if (collision && collision._id !== item._id)
-				throw new ConvexError(
-					'This project name is now in use. Request changes before approving.',
-				)
 		}
 		if (
 			args.moderationStatus === 'rejected' &&

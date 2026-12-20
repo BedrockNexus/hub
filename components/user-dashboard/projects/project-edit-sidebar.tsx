@@ -98,7 +98,7 @@ export function ProjectEditSidebar({
 				project && !state?.locked
 					? {
 							name: project.name,
-							confirmText: project.slug,
+							confirmText: project.name,
 							description:
 								'This permanently deletes the listing, its releases, reviews and gallery. Recorded submission history and its images are retained.',
 							onDelete: async () => {

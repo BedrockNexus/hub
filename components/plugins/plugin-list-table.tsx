@@ -32,7 +32,6 @@ import { formatRegistryDate } from '@/lib/plugins/format-registry'
 export interface PluginListRow extends CreatorListingInput {
 	listingId: string
 	draftId?: Id<'pluginPublishingDrafts'>
-	slug: string
 	key: string
 	name: string
 	dashboardKey: string | null
@@ -189,13 +188,13 @@ export function PluginListTable({ rows }: { rows: PluginListRow[] }) {
 								!creatorListingState(plugin).locked && draftId
 									? {
 											name: plugin.name,
-											confirmText: plugin.slug,
+											confirmText: plugin.name,
 											description:
 												'This permanently deletes the plugin, its versions, files, reviews and gallery. Recorded submission history and its images are retained. Your GitHub repository is unchanged.',
 											onDelete: async (confirmation) => {
 												await deletePlugin({
 													draftId,
-													confirmSlug: confirmation,
+													confirmName: confirmation,
 												})
 												router.refresh()
 											},

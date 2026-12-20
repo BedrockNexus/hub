@@ -134,8 +134,8 @@ function AddPickForm() {
 					onChange={(event) => setSlug(event.target.value)}
 					placeholder={
 						targetType === 'server'
-							? 'The last part of its URL, e.g. cubeland'
-							: 'The last part of its URL, e.g. cozy-furniture'
+							? 'The last part of its URL, e.g. play.cubeland.net'
+							: 'The last part of its URL, e.g. a_7myfx1w1'
 					}
 					required
 					value={slug}

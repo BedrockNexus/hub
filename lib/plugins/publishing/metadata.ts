@@ -5,15 +5,6 @@ export const CHANGELOG_MAX_LENGTH = 5000
 
 export const projectMetadataSchema = z.object({
 	name: z.string().trim().min(2, 'Use at least 2 characters.').max(80),
-	slug: z
-		.string()
-		.trim()
-		.min(2)
-		.max(80)
-		.regex(
-			/^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-			'Use lowercase letters, numbers, and hyphens.',
-		),
 	summary: z.string().trim().min(10, 'Use at least 10 characters.').max(180),
 	description: z.string().trim().max(DESCRIPTION_MAX_LENGTH).optional(),
 })
@@ -54,6 +45,11 @@ export function releaseTagFor(version: string) {
 	return `v${version}`
 }
 
+/**
+ * A listing's slug, set once when it starts. Pages live at their ID; a slug
+ * only keeps links from before then working, so it needn't be unique and is
+ * never shown or edited (docs/LISTING_ROUTE_IDS.md).
+ */
 export function slugifyProjectName(value: string) {
 	return value
 		.normalize('NFKD')

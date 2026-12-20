@@ -26,11 +26,12 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/convex/_generated/api'
 import { useFullOrganization } from '@/hooks/use-organization'
-import { contentEditHref } from '@/lib/content-routes'
+import { contentEditHref, contentHref } from '@/lib/content-routes'
 import { createPluginDashboardId } from '@/lib/plugins/plugin-dashboard-id'
 import {
 	type PluginContentKind,
 	pluginDashboardHref,
+	pluginHref,
 } from '@/lib/plugins/plugin-href'
 import { serverEditHref } from '@/lib/server-routes'
 
@@ -346,7 +347,12 @@ export default function OrganizationOverviewPage() {
 											{project.name}
 										</p>
 										<p className="truncate text-muted-foreground text-xs">
-											/{project.slug}
+											{contentHref(
+												project.type,
+												project.slug,
+												project._id,
+												project.publicId,
+											)}
 										</p>
 									</div>
 								</div>
@@ -430,9 +436,16 @@ function OrgPluginsCard({
 										<p className="truncate font-medium text-sm">
 											{plugin.name}
 										</p>
-										<p className="truncate text-muted-foreground text-xs">
-											/{plugin.slug}
-										</p>
+										{plugin.githubRepositoryId ? (
+											<p className="truncate text-muted-foreground text-xs">
+												{pluginHref(
+													kind,
+													createPluginDashboardId(
+														plugin.githubRepositoryId,
+													),
+												)}
+											</p>
+										) : null}
 									</div>
 								</div>
 								<Badge
