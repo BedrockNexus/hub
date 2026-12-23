@@ -13,6 +13,12 @@ import { validateReview } from '../../lib/contentValidation'
 import { replaceProjectAggregates } from '../../lib/plugins/aggregates'
 import { getActiveOrganizationMembership } from '../../lib/plugins/authorization'
 import { enforceRateLimit } from '../../lib/rateLimits'
+import { moderatorMutation } from '../../lib/functions'
+import {
+	assertCanRemoveReview,
+	recordReviewRemoval,
+	reviewRemovalArgs,
+} from '../../lib/reviewRemoval'
 
 /**
  * Plugin reviews, the same as project and server reviews: one per user and
@@ -202,7 +208,7 @@ export const upsert = mutation({
 				isEdited: existing.isActive ? true : undefined,
 				isActive: true,
 				createdAt: existing.isActive ? existing.createdAt : now,
-				updatedAt: now,
+				updatedAt: existing.isActive ? now : undefined,
 			})
 			reviewId = existing._id
 		} else {
@@ -243,6 +249,37 @@ export const remove = mutation({
 		if (plugin) {
 			await refreshRating(ctx, plugin)
 		}
+		return null
+	},
+})
+
+/**
+ * Remove someone else's review (admins and moderators). Recorded in the audit
+ * log and the plugin's moderation history.
+ */
+export const moderatorRemove = moderatorMutation({
+	args: { id: v.id('pluginReviews'), ...reviewRemovalArgs },
+	returns: v.null(),
+	handler: async (ctx, args) => {
+		const review = await ctx.db.get('pluginReviews', args.id)
+		if (!review?.isActive) {
+			throw new ConvexError('Review not found')
+		}
+		const plugin = await ctx.db.get('plugins', review.pluginId)
+		if (!plugin) {
+			throw new ConvexError('Plugin not found')
+		}
+		const listing = {
+			targetType: 'plugin' as const,
+			targetId: plugin._id,
+			targetLabel: plugin.name,
+			isAffiliated: await isPluginCreator(ctx, plugin, ctx.moderator),
+		}
+		assertCanRemoveReview(ctx.moderator, listing, args.reason)
+
+		await ctx.db.patch('pluginReviews', review._id, { isActive: false })
+		await refreshRating(ctx, plugin)
+		await recordReviewRemoval(ctx, ctx.moderator, listing, review, args.reason)
 		return null
 	},
 })

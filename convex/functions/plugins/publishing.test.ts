@@ -1704,6 +1704,33 @@ describe('plugin reviews', () => {
 				{ pluginId },
 			),
 		).toBeNull()
+
+		// Admins and moderators can remove other people's reviews.
+		const readerReview = await reader.client.query(
+			api.functions.plugins.reviews.getUserReview,
+			{ pluginId },
+		)
+		if (!readerReview) throw new Error('Review was not found')
+		await expect(
+			second.client.mutation(api.functions.plugins.reviews.moderatorRemove, {
+				id: readerReview._id,
+			}),
+		).rejects.toThrow('Moderator role required')
+		const admin = await insertUser(t, 'review-admin', 'admin')
+		await admin.client.mutation(
+			api.functions.plugins.reviews.moderatorRemove,
+			{ id: readerReview._id, reason: 'Off-topic' },
+		)
+		expect(await rating()).toEqual([0, 0])
+		const audit = await t.run(async (ctx) =>
+			ctx.db
+				.query('adminActions')
+				.withIndex('by_targetType_and_targetId', (q) =>
+					q.eq('targetType', 'plugin').eq('targetId', pluginId),
+				)
+				.collect(),
+		)
+		expect(audit.filter((row) => row.action === 'review.remove')).toHaveLength(1)
 	})
 })
 

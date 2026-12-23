@@ -10,6 +10,12 @@ import { isAffiliatedWithContent } from '../../lib/permissions'
 import { enforceRateLimit } from '../../lib/rateLimits'
 import { recordActivity } from '../../lib/activity'
 import { ensureServerStats } from '../../lib/discovery'
+import { moderatorMutation } from '../../lib/functions'
+import {
+	assertCanRemoveReview,
+	recordReviewRemoval,
+	reviewRemovalArgs,
+} from '../../lib/reviewRemoval'
 
 // =============================================================================
 // QUERIES
@@ -84,12 +90,14 @@ export const getUserReview = query({
 		const user = await authComponent.getAuthUser(ctx)
 		if (!user) return null
 
-		return await ctx.db
+		const review = await ctx.db
 			.query('serverReviews')
 			.withIndex('by_server_user', (q) =>
 				q.eq('serverId', args.serverId).eq('userId', user._id),
 			)
 			.first()
+		// A review removed by a moderator is gone for its author too.
+		return review?.isActive ? review : null
 	},
 })
 
@@ -182,11 +190,14 @@ export const upsert = mutation({
 		let reviewId: Id<'serverReviews'>
 
 		if (existing) {
-			// Update existing review
+			// Update the review, or write it again after a moderator removed
+			// it (a new review, not an edit).
 			await ctx.db.patch(existing._id, {
 				rating: args.rating,
 				content: args.content?.trim() || undefined,
-				updatedAt: now,
+				isActive: true,
+				createdAt: existing.isActive ? existing.createdAt : now,
+				updatedAt: existing.isActive ? now : undefined,
 			})
 			reviewId = existing._id
 		} else {
@@ -248,6 +259,42 @@ export const remove = mutation({
 
 		// Update server's denormalized stats
 		await updateServerReviewStats(ctx, serverId)
+	},
+})
+
+/**
+ * Remove someone else's review (admins and moderators). Recorded in the audit
+ * log and the server's moderation history. Unlike an author's own delete, the
+ * row is kept (hidden) so the removal can be looked into later.
+ */
+export const moderatorRemove = moderatorMutation({
+	args: { id: v.id('serverReviews'), ...reviewRemovalArgs },
+	returns: v.null(),
+	handler: async (ctx, args) => {
+		const review = await ctx.db.get('serverReviews', args.id)
+		if (!review?.isActive) {
+			throw new ConvexError('Review not found')
+		}
+		const server = await ctx.db.get('servers', review.serverId)
+		if (!server) {
+			throw new ConvexError('Server not found')
+		}
+		const listing = {
+			targetType: 'server' as const,
+			targetId: server._id,
+			targetLabel: server.name,
+			isAffiliated: await isAffiliatedWithContent(
+				ctx,
+				server,
+				ctx.moderator._id,
+			),
+		}
+		assertCanRemoveReview(ctx.moderator, listing, args.reason)
+
+		await ctx.db.patch('serverReviews', review._id, { isActive: false })
+		await updateServerReviewStats(ctx, review.serverId)
+		await recordReviewRemoval(ctx, ctx.moderator, listing, review, args.reason)
+		return null
 	},
 })
 

@@ -7,6 +7,7 @@ import { ReviewStatsBase } from '@/components/reviews/review-stats-base'
 import { ReviewsSection } from '@/components/reviews/reviews-section'
 import { api } from '@/convex/_generated/api'
 import type { Id } from '@/convex/_generated/dataModel'
+import { canModerate } from '@/convex/lib/roles'
 import { authClient } from '@/lib/auth-client'
 
 export function PluginReviews({
@@ -20,6 +21,7 @@ export function PluginReviews({
 }) {
 	const { data: session } = authClient.useSession()
 	const isAuthenticated = !!session?.user
+	const isModerator = canModerate(session?.user?.role)
 
 	const userReview = useQuery(
 		api.functions.plugins.reviews.getUserReview,
@@ -35,6 +37,9 @@ export function PluginReviews({
 	})
 	const upsertReview = useMutation(api.functions.plugins.reviews.upsert)
 	const removeReview = useMutation(api.functions.plugins.reviews.remove)
+	const moderatorRemove = useMutation(
+		api.functions.plugins.reviews.moderatorRemove,
+	)
 
 	return (
 		<ReviewsSection
@@ -57,6 +62,16 @@ export function PluginReviews({
 					onDelete={async (id: Id<'pluginReviews'>) => {
 						await removeReview({ id })
 					}}
+					onModeratorRemove={
+						isModerator
+							? async (
+									id: Id<'pluginReviews'>,
+									reason?: string,
+								) => {
+									await moderatorRemove({ id, reason })
+								}
+							: undefined
+					}
 					profileHref={(username) => `/user/${username}`}
 					reviews={reviews}
 					userReviewId={userReview?._id ?? null}

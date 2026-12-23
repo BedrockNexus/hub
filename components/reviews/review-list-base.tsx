@@ -29,7 +29,9 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Textarea } from '@/components/ui/textarea'
 import { userFacingError } from '@/lib/user-facing-error'
 
 interface ReviewUser {
@@ -52,23 +54,69 @@ interface ReviewListBaseProps<TReviewId extends string> {
 	reviews: ReviewListItem<TReviewId>[] | undefined
 	userReviewId?: TReviewId | null
 	onDelete: (id: TReviewId) => Promise<void>
+	/**
+	 * Lets admins and moderators remove other people's reviews. Pass it only
+	 * when the signed-in user can moderate.
+	 */
+	onModeratorRemove?: (id: TReviewId, reason?: string) => Promise<void>
 	profileHref: (username: string) => string
 	ratingItemClassName?: string
 	filledStarClassName?: string
 	dropdownAlign?: 'start' | 'center' | 'end'
 }
 
+interface PendingRemoval<TReviewId extends string> {
+	id: TReviewId
+	/** Removing someone else's review as a moderator. */
+	asModerator: boolean
+}
+
+function ReviewActions({
+	label,
+	onSelect,
+	align,
+}: {
+	label: string
+	onSelect: () => void
+	align?: 'start' | 'center' | 'end'
+}) {
+	return (
+		<DropdownMenu>
+			<DropdownMenuTrigger
+				render={
+					<Button className="size-8" size="icon" variant="ghost" />
+				}
+			>
+				<HugeiconsIcon className="size-4" icon={MoreHorizontalIcon} />
+			</DropdownMenuTrigger>
+			<DropdownMenuContent align={align}>
+				<DropdownMenuItem
+					className="text-destructive focus:text-destructive"
+					onClick={onSelect}
+				>
+					<HugeiconsIcon className="size-4" icon={Delete02Icon} />
+					{label}
+				</DropdownMenuItem>
+			</DropdownMenuContent>
+		</DropdownMenu>
+	)
+}
+
 export function ReviewListBase<TReviewId extends string>({
 	reviews,
 	userReviewId,
 	onDelete,
+	onModeratorRemove,
 	profileHref,
 	ratingItemClassName,
 	filledStarClassName = 'fill-primary',
 	dropdownAlign,
 }: ReviewListBaseProps<TReviewId>) {
 	const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
-	const [reviewToDelete, setReviewToDelete] = useState<TReviewId | null>(null)
+	const [pending, setPending] = useState<PendingRemoval<TReviewId> | null>(
+		null,
+	)
+	const [reason, setReason] = useState('')
 	const starKeys = [1, 2, 3, 4, 5] as const
 
 	if (reviews === undefined) {
@@ -93,24 +141,31 @@ export function ReviewListBase<TReviewId extends string>({
 	}
 
 	const handleDeleteReview = async () => {
-		if (!reviewToDelete) {
+		if (!pending) {
 			return
 		}
 
 		try {
-			await onDelete(reviewToDelete)
-			toast.success('Review deleted')
+			if (pending.asModerator && onModeratorRemove) {
+				await onModeratorRemove(pending.id, reason.trim() || undefined)
+				toast.success('Review removed')
+			} else {
+				await onDelete(pending.id)
+				toast.success('Review deleted')
+			}
 			setDeleteDialogOpen(false)
-			setReviewToDelete(null)
+			setPending(null)
 		} catch (error) {
 			toast.error(userFacingError(error, 'Failed to delete review'))
 		}
 	}
 
-	const confirmDelete = (reviewId: TReviewId) => {
-		setReviewToDelete(reviewId)
+	const confirmDelete = (reviewId: TReviewId, asModerator: boolean) => {
+		setPending({ id: reviewId, asModerator })
+		setReason('')
 		setDeleteDialogOpen(true)
 	}
+	const removingAsModerator = pending?.asModerator ?? false
 
 	return (
 		<>
@@ -197,41 +252,27 @@ export function ReviewListBase<TReviewId extends string>({
 										))}
 									</Rating>
 
-									{isOwnReview && (
-										<DropdownMenu>
-											<DropdownMenuTrigger
-												render={
-													<Button
-														className="size-8"
-														size="icon"
-														variant="ghost"
-													/>
-												}
-											>
-												<HugeiconsIcon
-													className="size-4"
-													icon={MoreHorizontalIcon}
-												/>
-											</DropdownMenuTrigger>
-											<DropdownMenuContent
+									{isOwnReview ? (
+										<ReviewActions
+											align={dropdownAlign}
+											label="Delete review"
+											onSelect={() =>
+												confirmDelete(review._id, false)
+											}
+										/>
+									) : (
+										onModeratorRemove && (
+											<ReviewActions
 												align={dropdownAlign}
-											>
-												<DropdownMenuItem
-													className="text-destructive focus:text-destructive"
-													onClick={() =>
-														confirmDelete(
-															review._id,
-														)
-													}
-												>
-													<HugeiconsIcon
-														className="size-4"
-														icon={Delete02Icon}
-													/>
-													Delete Review
-												</DropdownMenuItem>
-											</DropdownMenuContent>
-										</DropdownMenu>
+												label="Remove review"
+												onSelect={() =>
+													confirmDelete(
+														review._id,
+														true,
+													)
+												}
+											/>
+										)
 									)}
 								</div>
 							</div>
@@ -252,19 +293,40 @@ export function ReviewListBase<TReviewId extends string>({
 			>
 				<AlertDialogContent>
 					<AlertDialogHeader>
-						<AlertDialogTitle>Delete Review</AlertDialogTitle>
+						<AlertDialogTitle>
+							{removingAsModerator
+								? 'Remove review'
+								: 'Delete review'}
+						</AlertDialogTitle>
 						<AlertDialogDescription>
-							Are you sure you want to delete your review? This
-							action cannot be undone.
+							{removingAsModerator
+								? 'The review is hidden from the listing and no longer counts toward its rating. The removal is recorded in the moderation history. Its author can write a new review.'
+								: 'Are you sure you want to delete your review? This action cannot be undone.'}
 						</AlertDialogDescription>
 					</AlertDialogHeader>
+					{removingAsModerator && (
+						<div className="space-y-2">
+							<Label htmlFor="review-removal-reason">
+								Reason (optional, for the moderation history)
+							</Label>
+							<Textarea
+								id="review-removal-reason"
+								maxLength={500}
+								onChange={(event) =>
+									setReason(event.target.value)
+								}
+								placeholder="Spam, abuse, off-topic…"
+								value={reason}
+							/>
+						</div>
+					)}
 					<AlertDialogFooter>
 						<AlertDialogCancel>Cancel</AlertDialogCancel>
 						<AlertDialogAction
 							className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
 							onClick={handleDeleteReview}
 						>
-							Delete
+							{removingAsModerator ? 'Remove' : 'Delete'}
 						</AlertDialogAction>
 					</AlertDialogFooter>
 				</AlertDialogContent>

@@ -9,6 +9,12 @@ import { validateReview } from '../../lib/contentValidation'
 import { isAffiliatedWithContent } from '../../lib/permissions'
 import { enforceRateLimit } from '../../lib/rateLimits'
 import { recordActivity } from '../../lib/activity'
+import { moderatorMutation } from '../../lib/functions'
+import {
+	assertCanRemoveReview,
+	recordReviewRemoval,
+	reviewRemovalArgs,
+} from '../../lib/reviewRemoval'
 
 async function isReviewableProject(
 	ctx: MutationCtx,
@@ -95,12 +101,14 @@ export const getUserReview = query({
 		const user = await authComponent.getAuthUser(ctx)
 		if (!user) return null
 
-		return await ctx.db
+		const review = await ctx.db
 			.query('projectReviews')
 			.withIndex('by_project_user', (q) =>
 				q.eq('projectId', args.projectId).eq('userId', user._id),
 			)
 			.first()
+		// A deleted or removed review is gone for its author too.
+		return review?.isActive ? review : null
 	},
 })
 
@@ -204,8 +212,11 @@ export const upsert = mutation({
 			await ctx.db.patch(existing._id, {
 				rating: args.rating,
 				content: args.content?.trim() || undefined,
-				isEdited: true,
-				updatedAt: now,
+				// A deleted review written again is a new review, not an edit.
+				isEdited: existing.isActive ? true : undefined,
+				isActive: true,
+				createdAt: existing.isActive ? existing.createdAt : now,
+				updatedAt: existing.isActive ? now : undefined,
 			})
 			reviewId = existing._id
 		} else {
@@ -217,16 +228,16 @@ export const upsert = mutation({
 				isActive: true,
 				createdAt: now,
 			})
-			if (project) {
-				await recordActivity(ctx, {
-					userId: user._id,
-					type: 'review_added',
-					targetId: project._id,
-					targetName: project.name,
-					targetSlug: project.slug,
-					metadata: { rating: args.rating, targetType: 'project' },
-				})
-			}
+		}
+		if (project && !existing?.isActive) {
+			await recordActivity(ctx, {
+				userId: user._id,
+				type: 'review_added',
+				targetId: project._id,
+				targetName: project.name,
+				targetSlug: project.slug,
+				metadata: { rating: args.rating, targetType: 'project' },
+			})
 		}
 
 		await updateProjectReviewStats(ctx, args.projectId)
@@ -264,6 +275,41 @@ export const remove = mutation({
 		await ctx.db.patch(args.id, { isActive: false })
 
 		await updateProjectReviewStats(ctx, review.projectId)
+	},
+})
+
+/**
+ * Remove someone else's review (admins and moderators). Recorded in the audit
+ * log and the project's moderation history.
+ */
+export const moderatorRemove = moderatorMutation({
+	args: { id: v.id('projectReviews'), ...reviewRemovalArgs },
+	returns: v.null(),
+	handler: async (ctx, args) => {
+		const review = await ctx.db.get('projectReviews', args.id)
+		if (!review?.isActive) {
+			throw new ConvexError('Review not found')
+		}
+		const project = await ctx.db.get('projects', review.projectId)
+		if (!project) {
+			throw new ConvexError('Project not found')
+		}
+		const listing = {
+			targetType: 'project' as const,
+			targetId: project._id,
+			targetLabel: project.name,
+			isAffiliated: await isAffiliatedWithContent(
+				ctx,
+				project,
+				ctx.moderator._id,
+			),
+		}
+		assertCanRemoveReview(ctx.moderator, listing, args.reason)
+
+		await ctx.db.patch('projectReviews', review._id, { isActive: false })
+		await updateProjectReviewStats(ctx, review.projectId)
+		await recordReviewRemoval(ctx, ctx.moderator, listing, review, args.reason)
+		return null
 	},
 })
 
