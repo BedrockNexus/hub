@@ -51,6 +51,7 @@ mutation functions/plugins/publishing/model:selectWorkflow
 mutation functions/plugins/publishing/model:setOwner
 mutation functions/plugins/publishing/model:submitListingChanges
 mutation functions/plugins/publishing/model:submitRelease
+mutation functions/plugins/reviews:moderatorRemove
 mutation functions/plugins/reviews:remove
 mutation functions/plugins/reviews:upsert
 mutation functions/projects/categories:create
@@ -68,6 +69,7 @@ mutation functions/projects/projects:create
 mutation functions/projects/projects:remove
 mutation functions/projects/projects:requestChanges
 mutation functions/projects/projects:update
+mutation functions/projects/reviews:moderatorRemove
 mutation functions/projects/reviews:remove
 mutation functions/projects/reviews:upsert
 mutation functions/projects/versions:create
@@ -87,6 +89,7 @@ mutation functions/servers/gallery:generateUploadUrl
 mutation functions/servers/gallery:remove
 mutation functions/servers/gallery:reorder
 mutation functions/servers/gallery:updateCaption
+mutation functions/servers/reviews:moderatorRemove
 mutation functions/servers/reviews:remove
 mutation functions/servers/reviews:upsert
 mutation functions/servers/servers:create
